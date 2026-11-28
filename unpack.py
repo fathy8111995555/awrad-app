@@ -89,6 +89,17 @@ def unpack():
             with open(rel, 'w', encoding='utf-8', newline='\n') as fh:
                 fh.write(content)
     print(f'unpacked {len(files)} files from bundle')
+    # bundled tools web app: xz + base64, split in parts to stay under the web editor's size limit
+    here = os.path.dirname(os.path.abspath(__file__))
+    parts = sorted(f for f in os.listdir(here) if f.startswith('tools_html_') and f.endswith('.txt'))
+    if parts:
+        import lzma
+        raw = ''.join(open(os.path.join(here, f), encoding='ascii').read() for f in parts)
+        out = os.path.join(here, 'app/src/main/assets/tools/index.html')
+        os.makedirs(os.path.dirname(out), exist_ok=True)
+        with open(out, 'wb') as fh:
+            fh.write(lzma.decompress(base64.b64decode(raw)))
+        print('unpacked tools html from', len(parts), 'parts')
 
 
 if __name__ == '__main__':
