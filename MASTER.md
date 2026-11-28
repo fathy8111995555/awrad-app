@@ -312,3 +312,44 @@ Resolved during the build:
 - NEW Reminders.java: seeds the section-6 set (morning/evening/sleep/post-prayer adhkar, Friday, Monday/Thursday fasting, white days, Ashura, Arafah, six of Shawwal, Hijri month start, Ramadan nights) with weekday/Hijri fire-time filters (seeded disabled, user enables); pause-all switch; notification sound choice (default/silent/vibrate channels); snooze action "تأجيل ١٠ دقائق"; once-a-day open summary (ملخص اليوم) on Board/Menu with Hijri date, occasions, prayer times, wird/tasbeeh/quran progress. ReminderReceiver patched for filters/snooze/channels; NotificationActivity gets the new controls; filter labels show in list rows.
 - SKIPPED with reasons: أسباب النزول ومعاني الكلمات (no verified open-licensed machine-readable source found; structure can be added when he supplies files), التلاوة الصوتية دون إنترنت (full-mushaf audio is hundreds of MB, cannot ship in the APK; the audio library already plays any clips he attaches), تكرار الآية الصوتي (depends on recitation audio).
 - Local: VERSION_CODE=1029 build green, verify_apk OK (254 pages, 0 differ, 151 texts), quran assets present in APK, apk 37.6 MB sha256 3bfacad274bdbabf78a0ea68a61633343ce6366b97289717b83431e8d19e7798. Device-untested as always.
+
+
+## Phase 4 - library sciences + spiritual notebook (2026-11-28)
+
+Sections 7 (المكتبة العلمية والروحانية) and 10 (المفكرة الروحانية). vc 1031,
+verify_apk: 254 pages, 0 differ. apk sha256
+f97868b0c7121f04f1c56ac9d74562da15c0e80023f12c94b0ede95e7859f2e4.
+
+### Library (section 7)
+- `Library.java`: data layer. 12 shelves (كتب الطريقة الإخلاصية، التصوف
+  والسلوك، الحكم والمواعظ، الشروح والتفسيرات، السيرة، الشمائل، تراجم
+  المشايخ، المصطلحات الصوفية، المقامات والأحوال، آداب الطريق، آداب الذكر،
+  آداب الصحبة). Book records carry title/author/shelf/source/edition/
+  pages; index in SharedPreferences `awrad_library`, files copied into
+  filesDir/library/.
+- Ships EMPTY by design (boundary: no invented content). Importer takes
+  PDF or TXT via SAF, detects type by extension/MIME, counts PDF pages via
+  PdfRenderer, paginates TXT at 38 lines/page.
+- `LibraryActivity.java`: shelves with counts, global search row, فهرس
+  المؤلفات والمراجع grouped by author, per-book sheet with editable
+  metadata (title/author/source/edition), delete.
+- `BookReaderActivity.java`: internal PDF reader via
+  android.graphics.pdf.PdfRenderer (offline, minSdk 21) + paginated TXT
+  reader. Page nav, per-page bookmark, per-page note, reading-position
+  resume, bookmarks list, in-book full-text search for TXT imports.
+- Search: titles + authors + page notes across the library, and inside
+  TXT books. Honest limitation: Android renders PDF pages as images, so
+  in-PDF text search is not available; the reader says so.
+- Board quick row 4: المكتبة / المفكرة / فهرس الكتب.
+
+### Notebook (section 10)
+- `Notebook.java`: 8 categories (خواطر، فوائد الأوراد، دروس مستفادة،
+  ملاحظات يومية، متابعة السلوك، أهداف روحانية، محاسبة النفس، رؤى وأحلام
+  marked private). CRUD, category filter, search, PIN lock storing only a
+  SHA-256 hash (with the no-recovery warning stated in the dialog), export
+  of the whole notebook as a UTF-8 text file via SAF.
+- `NotebookActivity.java`: PIN gate, category chips, note editor with
+  category picker, delete, export row, set/change/remove PIN row.
+
+### Skipped / deferred in this phase
+- None of the listed items; both sections fully built.
