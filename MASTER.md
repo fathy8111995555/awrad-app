@@ -145,3 +145,8 @@ vc 1043, verify_apk: 254 pages, 0 differ. apk sha256
 - Settings/admin hub/dialogs in the Nova look; update card with content-only
   option (code fingerprint in assets/_code.sha; packs apply only over the same
   installed build; Java/res/manifest changes need the full APK).
+- Content pack checksum fix (29771935): the app verified delta packs
+  (pack.json + only changed files) against a full-manifest layout, so every
+  unchanged text counted as a mismatch ("151 file(s)"). Data.applyDeltaPack
+  now verifies only the listed files + root and reports failures by class
+  (texts / images / audio / data / missing).
