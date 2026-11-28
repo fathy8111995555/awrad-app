@@ -173,3 +173,33 @@ files; the workflow was created through Actions -> "set up a workflow yourself",
 `.github/workflows/main.yml`.
 
 Open: the APK has not been installed on a phone. Nothing has run on a device or emulator.
+
+## 10. Builds 1004-1010 and the crash work (28 Nov 2026)
+
+versionCode = run_number + 1000. Run numbers and the versions Fathy saw:
+
+| run | versionCode | what it carried |
+| --- | --- | --- |
+| 3 | 1003 | first build, original flat pages |
+| 8 | 1008 | banners, splash, black top bar, reader settings |
+| 9 | 1009 | crash guards, 2 s splash, crash report on disk |
+| 10 | 1010 | diagnostics screen, app log, crash screen link |
+
+Build 1008 crashed for Fathy right after the splash. The crash is not yet
+identified - there is no device or emulator here - so 1009 and 1010 make the
+app fail soft and report:
+
+- `AwradApp` installs an uncaught-exception handler that writes the stack trace
+  to `files/last-crash.txt` before the process dies.
+- On the next launch the splash sends the user straight to `CrashActivity`,
+  which shows that trace with copy and share.
+- `MenuActivity`, `PageActivity` and the menu adapter wrap their work in
+  try/catch and show a readable fallback screen instead of closing.
+- `LogActivity` ("سجل الأخطاء والتشخيص", in the admin area and from the crash
+  screen) shows app name, package, versionName, versionCode, Android version,
+  device model, ABI, page count, applied content version, the last crash and
+  the last 300 log lines, with نسخ / مشاركة / تفريغ.
+- `Data.log()` keeps that ring buffer and mirrors it to `files/app-log.txt`.
+
+Debug aids stay in the app for now. Fathy asked for them while the app is being
+fixed; in the final version they can stay admin-only or be removed - his call.
