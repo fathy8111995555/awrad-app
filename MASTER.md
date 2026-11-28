@@ -80,3 +80,35 @@ vc 1042, verify_apk: 254 pages, 0 differ. apk sha256
   اليوم - قرأت N صفحة" when done >= goal; header ornament 84dp at 0x18
   alpha top-left; tiny icons replaced with labeled gold chips (تخصيص
   always, الرئيسية only full-screen). Wisdom source line uses pageTitle.
+
+
+## Reader batch: font control, uniform lists, slim title strip, $ markers (2026-11-28)
+
+vc 1043, verify_apk: 254 pages, 0 differ. apk sha256
+63fa0a15a6ea38d5e6ae910018dbc061021e7ad2a4426e114502826094c678ab.
+
+- Font size control back on every reader page (Fathy 29103145): the
+  reader strip is now a dark slim bar with gold-outlined A- / size / A+
+  chips (tap the size for the classic dropdown), same 17-38 scale,
+  persisted via Data.setFontSize. A "حجم الخط" chip also opens the same
+  scale from the star toolbar in normal and admin modes.
+- Stray "$" at the top of ورد الاستغفار (a555): it is in the ORIGINAL
+  data - 7 text files carry $-only marker lines. Assets stay byte-exact
+  (0 differ), so Data.text() now drops lines that hold only $ and
+  spaces at render time, on originals and overlay edits alike.
+- Clipped first line under the banner (29115692): checked - the banner
+  is a separate view above the scroll area and cannot overlap text; the
+  clip was the restored reading position mid-line. Top padding intact.
+- Uniform list rows (29107076/29119031): Banners.row can now render a
+  clean uniform plank (pattern background + centered Arabic title in the
+  reader font, fixed height, same contrast) for lists whose original
+  strips are mixed or faint. Applied to أدعية اليوم والليلة الموصطفوية
+  (m56, 18 rows incl. دعاء المشي إلى المسجد وصلاة التسابيح) and آداب
+  أولياء الرحمن (m133, 7 rows). أحكام فقهية (m83) keeps its original
+  art - it is the uniform list he praised.
+- Reader title strip slimmer (29116198): fixed 52dp height, center-crop
+  keeps the calligraphy's middle band, consistent on every reader page.
+- New asset titles.json: Arabic titles for all 251 menu entries,
+  transcribed from the original calligraphy strips. Data.pageTitle()
+  now resolves real Arabic names from it (fixes the raw-id board titles
+  for good; menu-image paths and class ids never reach the screen).
