@@ -3,6 +3,8 @@ name: build
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - 'MASTER.md'
   workflow_dispatch:
 
 permissions:
@@ -115,6 +117,19 @@ jobs:
           path: build/awrad.apk
           if-no-files-found: error
 
+      - name: code fingerprint (decides if a content pack is enough)
+        run: |
+          python3 - <<'PY'
+          import hashlib, os
+          h = hashlib.sha256()
+          for root in ['app/src/main/java', 'app/src/main/res', 'app/src/main/AndroidManifest.xml']:
+              files = [root] if os.path.isfile(root) else sorted(
+                  os.path.join(d, f) for d, _, fs in os.walk(root) for f in fs)
+              for f in files:
+                  h.update(f.encode()); h.update(open(f, 'rb').read())
+          open('app/src/main/assets/_code.sha', 'w').write(h.hexdigest())
+          PY
+
       - name: keep assets for the content job
         uses: actions/upload-artifact@v4
         with:
@@ -129,30 +144,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: previous assets
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -e
-          api="$GITHUB_API_URL/repos/$GITHUB_REPOSITORY"
-          id=""
-          for cand in $(gh api "$api/actions/artifacts?per_page=100" \
-                 --jq '[.artifacts[] | select(.expired==false and .name=="Awrad-assets-snapshot")][0:5][].id'); do
-            run=$(gh api "$api/actions/artifacts/$cand" --jq '.workflow_run.id')
-            if [ "$run" != "$GITHUB_RUN_ID" ]; then id=$cand; break; fi
-          done
-          if [ -z "$id" ] || [ "$id" = "null" ]; then
-            echo "no previous snapshot: first build, no content pack"
-            echo "SKIP=1" >> "$GITHUB_ENV"
-            exit 0
-          fi
-          run=$(gh api "$api/actions/artifacts/$id" --jq '.workflow_run.id')
-          base=$(gh api "$api/actions/runs/$run" --jq '.run_number')
-          echo "BASE_RUN=$base" >> "$GITHUB_ENV"
-          gh api "$api/actions/artifacts/$id/zip" > /tmp/prev.zip
-          mkdir -p /tmp/prev-assets
-          python3 -c "import zipfile; zipfile.ZipFile('/tmp/prev.zip').extractall('/tmp/prev-assets')"
-
       - name: current assets
         uses: actions/download-artifact@v4
         with:
@@ -164,20 +155,52 @@ jobs:
           python3 unpack.py
           test -f tools/make_content_pack.py
 
-      - name: build pack
-        if: env.SKIP != '1'
+      - name: build packs against the last snapshots
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          python3 tools/make_content_pack.py \
-            --assets /tmp/new-assets \
-            --baseline /tmp/prev-assets \
-            --version "$GITHUB_RUN_NUMBER" \
-            --base "$BASE_RUN" \
-            --out build/content.zip
+          set -e
+          api="$GITHUB_API_URL/repos/$GITHUB_REPOSITORY"
+          mkdir -p build
+          seen=""
+          n=0
+          # one pack per earlier build still on record, so a phone on any of them has a small update
+          for cand in $(gh api "$api/actions/artifacts?per_page=100" \
+                 --jq '[.artifacts[] | select(.expired==false and .name=="Awrad-assets-snapshot")][].id'); do
+            run=$(gh api "$api/actions/artifacts/$cand" --jq '.workflow_run.id')
+            [ "$run" = "$GITHUB_RUN_ID" ] && continue
+            case " $seen " in *" $run "*) continue;; esac
+            seen="$seen $run"
+            n=$((n+1)); [ $n -gt 5 ] && break
+            base=$(gh api "$api/actions/runs/$run" --jq '.run_number')
+            rm -rf /tmp/prev-assets /tmp/prev.zip
+            gh api "$api/actions/artifacts/$cand/zip" > /tmp/prev.zip
+            mkdir -p /tmp/prev-assets
+            python3 -c "import zipfile; zipfile.ZipFile('/tmp/prev.zip').extractall('/tmp/prev-assets')"
+            suffix=""
+            if [ "$(cat /tmp/prev-assets/_code.sha 2>/dev/null)" != "$(cat /tmp/new-assets/_code.sha 2>/dev/null)" ]; then suffix="-code"; fi
+            rc=0
+            python3 tools/make_content_pack.py --assets /tmp/new-assets --baseline /tmp/prev-assets \
+              --version "$GITHUB_RUN_NUMBER" --base "$base" --out "build/pack-b$base$suffix.zip" || rc=$?
+            echo "base $base suffix '$suffix' rc $rc"
+          done
+          ls -la build
+          # artifact name lists the builds a pack exists for; "c" marks code changed since that build
+          bases=""
+          for f in build/pack-b*.zip; do
+            [ -e "$f" ] || continue
+            b=${f#build/pack-b}; b=${b%.zip}
+            case "$b" in
+              *-code) bases="$bases${bases:+_}${b%-code}c";;
+              *) bases="$bases${bases:+_}$b";;
+            esac
+          done
+          echo "BASES=$bases" >> "$GITHUB_ENV"
 
-      - name: upload content artifact
-        if: env.SKIP != '1'
+      - name: upload content packs
+        if: env.BASES != ''
         uses: actions/upload-artifact@v4
         with:
-          name: Awrad-content-v${{ github.run_number }}-b${{ env.BASE_RUN }}
-          path: build/content.zip
+          name: Awrad-content-v${{ github.run_number }}-b${{ env.BASES }}
+          path: build/pack-*.zip
           if-no-files-found: error
