@@ -56,3 +56,27 @@ Report to Main; **never message Fathy**; never send him the APK unless Main asks
 - Quran extras (memorization tracking, asbab al-nuzul, similar-ayat): future; mushaf + tafsir + khatm plan already in.
 - Home extras (rearranging board widgets beyond hide/order, daily wisdom source): board exists with reorder/hide; external wisdom source is offline-blocked.
 - Flagships mapping: مجلس الورد اليومي = لوحة اليوم (done, now a drawer); خزانة الطريقة = المكتبة (done); الأرشيف الإخلاصي = partly done via backup history + per-page restore-original.
+
+
+## Device-testing batch: drawer rebuild, cover cleanup, launch-on-home, board fixes (2026-11-28)
+
+vc 1042, verify_apk: 254 pages, 0 differ. apk sha256
+740fa42757f28e9e79f4065f9dec0289a7eb85962f6ec469e05c92a8b4e88e2f.
+
+- Side menu rebuilt in Fathy's reference style: flat dark panel (4/5
+  width), header with gold-ringed search circle (global search), title +
+  subtitle, close X, التنقل caption, full-width tinted rounded rows with
+  per-section icons over the live menu data (tap opens, long-press admin
+  menu); fixed bottom: إضافة ورد جديد (green, admin-only), تحميل الأوراد
+  المطلوبة (orange, runs the content-update check), الإعدادات + السجل
+  half-width. Board drawer preserved on the right edge.
+- MainActivity cover: all app-added overlays removed (gold rim, OrnView
+  star, gold app name); the portrait shows pure original art.
+- Launch: MainActivity.go() always opens MenuActivity with drawers
+  closed; simple-home routing removed and the الواجهة البسيطة toggle
+  dropped from settings.
+- Board: Data.pageTitle() (menu-tree title walk) replaces pageLabel for
+  all user-facing names; progress card reads "ما شاء الله، أتممت هدف
+  اليوم - قرأت N صفحة" when done >= goal; header ornament 84dp at 0x18
+  alpha top-left; tiny icons replaced with labeled gold chips (تخصيص
+  always, الرئيسية only full-screen). Wisdom source line uses pageTitle.
