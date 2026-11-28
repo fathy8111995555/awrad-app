@@ -127,8 +127,8 @@ every menu entry points at a real page, and (locally) 0 pages differ from the or
 - [x] Admin mode + settings + overlay + restore
 - [x] Self-update: artifacts client, token flow, APK + content pack, pack verification
 - [x] CI workflow written (apk + content pack jobs), asset bundle hosted, links verified anonymous
-- [ ] Push the repo to fathyoman/awrad-app (cloud browser, paced) and run the first CI build
-- [ ] Put the keystore in repo secrets (browser UI; needs Main/Fathy, never chat)
+- [x] Push the repo to fathyoman/awrad-app (cloud browser, paced) and run the first CI build
+- [x] Put the keystore in repo secrets (browser UI; needs Main/Fathy, never chat)
 - [ ] Fathy pastes the Actions-read token in admin mode once
 - [ ] Report: APK size, pages that differ, what is untested on a phone
 
@@ -142,3 +142,34 @@ every menu entry points at a real page, and (locally) 0 pages differ from the or
 - Artifact retention: GitHub keeps Actions artifacts 90 days; expired ones are filtered out.
 - Content packs cannot express deletions in v1 (a removed page still exists on devices that
   already applied it) - note if it ever matters.
+
+## 9. Repo state and first build (28 Nov 2026)
+
+Repo `fathyoman/awrad-app`, private, branch `main`. Layout:
+
+| path | what it is |
+| --- | --- |
+| `unpack.py` | expands the source bundle; reads `src_bundle.json`, `.json.gz` or `.json.gz.b64` |
+| `src_bundle.json.gz.b64` | base64 of the gzipped source bundle (34 files: java, res, manifest, build.sh, verify_apk.py, make_content_pack.py) |
+| `.github/workflows/main.yml` | CI: job `build apk` (assets -> unpack -> sign -> build -> verify -> artifact) and job `content pack` |
+| `MASTER.md`, `README.md` | docs |
+
+Secrets `KEYSTORE_BASE64` and `KEYSTORE_PASS` are set on the repo. versionCode = run_number + 1000.
+
+Run 46087321223 (commit 6475a0b) is the first fully green run, both jobs:
+
+- `Awrad-apk` 42.8 MB zip, sha256 `327853e3d3fdf68994eab963d3ebb4f3b966e8d9e12596d92d88a97f4ebcfa6d`
+- `Awrad-assets-snapshot` 42.7 MB, sha256 `418ef7af6b16acfbfc63e385f957b14c4cd3afb5cef294ce4760af505f905da4`
+- `Awrad-content-v3-b3` 9.1 KB, sha256 `a993650e95570f122561dea1d950db34d767dc6cd4e244863d31bf599b6aee14`
+
+The 42.8 MB is the artifact zip; the APK inside is 44,899,102 bytes (local build 44,951,530).
+Content gate: `verify_apk.py` runs inside CI and passed - 151 pages compared, 0 differences,
+manifest root `6d35e93ee6282b86faac75061a4ba1b1e0b2e239418198e1e7b9dba0f4e0e001` matches the
+shipped manifest, 0 missing assets, 253 menu items, 0 problems.
+
+How the files got there: the GitHub upload-files page returned HTTP 400 for every commit, so
+files were created through the code editor. The editor's name field only works for root-level
+files; the workflow was created through Actions -> "set up a workflow yourself", which lands at
+`.github/workflows/main.yml`.
+
+Open: the APK has not been installed on a phone. Nothing has run on a device or emulator.
