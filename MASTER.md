@@ -132,3 +132,13 @@ vc 1043, verify_apk: 254 pages, 0 differ. apk sha256
 - Side-menu reference screenshots (29377855, 29412001): the original app's
   menu. Lists left as is (m83 original art, m56/m133 clean planks). Portrait
   header for our drawer waits for his reference; not built.
+- Side drawers (29703313..29708013): left drawer (burger "القائمه" / left-edge
+  swipe) = the colored-rows list with Arabic titles from titles.json, never an
+  img/ path (Data.entryTitle, "قسم N" fallback; same guard in search, restore
+  list, page banner). It is the extensible one: admin gets إضافة ورد جديد and
+  إضافة قسم جديد there (overlay, persisted). Right drawer (gold "لوحة اليوم"
+  chip / right-edge swipe) = today board plus compact colored quick rows
+  (settings, log, tasbeeh, audio, calendar, library, quran, collections, notebook). Home image menu unchanged.
+- Settings/admin hub/dialogs in the Nova look; update card with content-only
+  option (code fingerprint in assets/_code.sha; packs apply only over the same
+  installed build; Java/res/manifest changes need the full APK).
