@@ -284,3 +284,18 @@ Resolved during the build:
 - The two home buttons are banner images in the original too.
 - No page in pages.json carries a banner field; the reader header is
   the menu entry's title image, passed as an intent extra.
+
+
+## Phase 2 - library, tasbeeh, audio (2026-11-28)
+- NEW Tasbeeh.java: counter store (defaults: سبحان الله، الحمد لله، الله أكبر، لا إله إلا الله، أستغفر الله، اللهم صل على محمد), up/down modes, tap/reset/rounds, day stats, sessions log, export, vibrate/sound/style prefs.
+- NEW RingView.java: animated circular counter ring, 3 styles (classic arc, 33-bead misbaha, double ring with gold head bead).
+- NEW TasbeehActivity.java: counter list + big-tap counting screen, vibrate/tone feedback (Vibrator + ToneGenerator), fullscreen misbaha mode (long-press exits), stats/sessions/export share, create/rename/retarget/delete counters.
+- NEW Player.java: shared audio queue for the whole app (built from page audio arrays + admin-attached overlay audio), repeat off/all/one, counted rounds, sleep timer, favorites store, playback speed (API 23+).
+- NEW AudioService.java: foreground service + low-priority notification with prev/play-pause/next/stop actions, tap opens the library.
+- NEW AudioLibraryActivity.java: كل المقاطع / المفضلة / القوائم tabs, named playlists with multi-select picker, counted-repeat dialog, sleep timer, now-playing bar with seek.
+- NEW CollectionsActivity.java: 10 auto-built themed collections (صباح/مساء/نوم/بعد الصلاة/جمعة/صلاة على النبي/استغفار/تهليل وأدعية/رقى) matched over the app's own pages only; personal tags with multi-select page picker; per-page source info + صفحات مشابهة.
+- NEW drawable ic_star_off.xml (outline star for favorites toggle).
+- BoardActivity: second quick-card row (التسبيح / المجموعات / الصوتيات).
+- Manifest: TasbeehActivity, AudioLibraryActivity, CollectionsActivity, AudioService; RECORD_AUDIO + VIBRATE permissions.
+- SKIPPED: voice search (needs device speech services, unreliable offline) - search screen text search remains; admin in-app audio recording deferred to a later phase (permission already declared).
+- Local: VERSION_CODE=1027 build green, verify_apk OK (254 pages, 0 differ, 151 texts), apk 39.3 MB sha256 99977946a0716f875d73baa6b505927b99e849e4e8e2169bd4fc92b5fff5a1c0. Device-untested as always.
