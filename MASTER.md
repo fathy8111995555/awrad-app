@@ -401,3 +401,23 @@ wasl8 -> bhf_5. Other repeated banners (nnfs_12, zxzx_2, nnj_7, bbbb_9,
 vvgh_8, bbbb_3) were inspected and are genuine original title strips, so
 they stay. The dark pattern banner (efae76...) already falls back to the
 menu title in PageActivity. Original art only; nothing new drawn.
+
+
+## Banner fix round 2 - hard guard + sweep (2026-11-28)
+
+Fathy kept seeing the "تكبير الخط" banner on wasl1/5/6/7/8 after 1034
+(almost certainly 1033 still installed, or a content pack / overlay
+carrying the old art: applied packs and overlay edits outrank shipped
+assets, and overlay survives app updates). vc 1035, verify_apk: 254
+pages, 0 differ. apk sha256
+c7988a9f399f28646ac321a67102ec186568c75e21ad4c45ed6d9a54a6b7510f.
+
+- PageActivity: img/vgfd.webp is now blocked at render time (like the
+  dark pattern) - from page data, an applied content pack, an overlay
+  edit, or the intent extra, the reader always falls back to the page's
+  own menu-title strip; if even the extra is the generic art, no banner.
+- Data sweep: pages2.json now carries zero references to img/vgfd.webp
+  (all 10 from round 1 verified). wasla3/wasla4 had a wrong banner
+  (img/nnfs_12.webp, another section's title strip) overriding their own
+  menu titles; realigned to img/vvvvvvvv_5.webp / img/vvvvvvvv_1.webp.
+  twasl keeps its original art (img/lkhd.webp, no menu title).
