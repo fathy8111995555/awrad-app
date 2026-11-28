@@ -70,8 +70,10 @@ jobs:
           export JAVA_HOME="$JAVA_HOME"
           export BT="$ANDROID_HOME/build-tools/33.0.2"
           export PLATFORM="$ANDROID_HOME/platforms/android-33/android.jar"
+          python3 tools/check_manifest.py .
           bash build.sh
           python3 tools/verify_apk.py build/awrad.apk
+          "$ANDROID_HOME/build-tools/33.0.2/aapt2" dump xmltree --file AndroidManifest.xml build/awrad.apk | grep -c 'E: activity'
 
       - name: upload apk artifact
         uses: actions/upload-artifact@v4
@@ -100,8 +102,12 @@ jobs:
         run: |
           set -e
           api="$GITHUB_API_URL/repos/$GITHUB_REPOSITORY"
-          id=$(gh api "$api/actions/artifacts?per_page=100" \
-                 --jq '[.artifacts[] | select(.expired==false and .name=="Awrad-assets-snapshot")][0].id' || true)
+          id=""
+          for cand in $(gh api "$api/actions/artifacts?per_page=100" \
+                 --jq '[.artifacts[] | select(.expired==false and .name=="Awrad-assets-snapshot")][0:5][].id'); do
+            run=$(gh api "$api/actions/artifacts/$cand" --jq '.workflow_run.id')
+            if [ "$run" != "$GITHUB_RUN_ID" ]; then id=$cand; break; fi
+          done
           if [ -z "$id" ] || [ "$id" = "null" ]; then
             echo "no previous snapshot: first build, no content pack"
             echo "SKIP=1" >> "$GITHUB_ENV"
