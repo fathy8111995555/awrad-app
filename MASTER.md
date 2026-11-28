@@ -383,3 +383,21 @@ deferred per Fathy's boundaries (offline only, no server features).
   admin password when the danger-lock is on; export/import overlay and
   restore-all actions are logged.
 - Entry: new row in AdminActivity.
+
+
+## Banner fix - generic "تكبير الخط" art (2026-11-28)
+
+Fathy's rule (28479174): reader pages must show the page's own title strip
+(the menu-title image) plus the small size control, never the generic
+"تكبير الخط" banner art (img/vgfd.webp). vc 1034, verify_apk: 254 pages,
+0 differ. apk sha256
+38837d6a9a69e033f23d026dfe7eb1064e68cdf73410f3397f60659ebab9b11d.
+
+Swept all 254 pages in pages2.json: exactly 10 carried the generic art.
+Each now uses its own menu-title image:
+jjjjjslat2 -> bhf_7, ssss -> bhf_11, wasl1/wasl2/wasl3 -> bhf_10,
+wasl4 -> ihiu, wasl5 -> bhf_1, wasl6 -> bhf_2, wasl7 -> bhf_4,
+wasl8 -> bhf_5. Other repeated banners (nnfs_12, zxzx_2, nnj_7, bbbb_9,
+vvgh_8, bbbb_3) were inspected and are genuine original title strips, so
+they stay. The dark pattern banner (efae76...) already falls back to the
+menu title in PageActivity. Original art only; nothing new drawn.
