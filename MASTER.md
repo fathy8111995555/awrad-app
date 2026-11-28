@@ -225,3 +225,62 @@ Builds 1009 and 1010 made the app fail soft and report:
 
 Debug aids stay in the app for now. Fathy asked for them while the app is being
 fixed; in the final version they can stay admin-only or be removed - his call.
+
+---
+
+# REBUILD FROM SCRATCH - ordered plan (Fathy, 2026-11-28 03:15+)
+
+Fathy's decision (msg 28306469 and follow-ups): rebuild the app fresh, his
+design brief screen by screen. Content stays programmatically extracted
+(never retyped). Same package `com.fathyoman.awrad`, same signing key,
+installs over. Keep: launcher icon (three-people photo), 2 s splash, admin
+mode (password), settings, self-update, diagnostics, manifest audit in CI.
+
+The plan, in build order:
+
+1. [x] Data bug: pages2.json had no menu (empty green area on build 15).
+   Data falls back per-key to pages.json; menu added to pages2.json.
+2. [x] Home page (msgs 28308983, 28309643, 28311571): full-screen photo
+   background = img/ghg.webp (the two-people photo from his screenshot).
+   Solid black top bar, never clipped: menu icon + "القائمه" on the LEFT,
+   settings + admin icons + "خروج" on the right (matches the original
+   home screenshot image-cbe36e33.jpg; bar direction fixed to LTR).
+   Two banner-image buttons over the photo at the bottom:
+   "أدعية اليوم والليلة المصطفويه" (img/bbvff.webp, right, opens section
+   m56) and "احكام فقهية" (img/ccgf.webp, left, opens section m83).
+3. [x] Side drawer (28308983, 28312343, 28311571): opens from the menu
+   icon AND by left-edge swipe, back-press closes. About 2/3 screen
+   width. Photo header at top (img/ggf_4.webp), then the menu banners
+   stacked in the exact original order (pages.json menu m1..m180), on
+   the dark green pattern (img/efae76f6c3f2b985090afa1f50900af8.webp).
+   Banner rows sized by image aspect (adjustViewBounds), no stretching.
+4. [x] Reader page (28312630, 28313698): the tapped entry's banner image
+   as the header (passed as an intent extra from drawer/section lists).
+   Below it a strip: the original "تكبير الخط" banner + current size
+   number (tap cycles), and an audio icon that opens/closes the bottom
+   player (player hidden by default; icon hidden when the page has no
+   audio). Text pages default to black text on the light grey-blue
+   #B0BEC5 background when the page has no background image of its own.
+   Back via system back / top bar in section lists.
+5. [x] Photos pages (28314341, 28314614): dark green pattern background,
+   entry banner at top (via the banner extra), photos stacked vertically
+   full-width aspect-fit, scrollable. (Existing PageActivity images path
+   kept; pattern is the window background.)
+6. [x] Section list pages (28315075): SectionActivity - slim black back
+   bar (RTL back arrow), pattern background, the section's own banner
+   pinned as the header row, children as stacked calligraphy banners
+   (same row renderer as drawer), recursion into sub-sections.
+7. [x] Settings + admin: keep function, same clean look (dark navy, gold
+   accent, vector icons, no emoji) - already on the shared Ui palette.
+8. [x] Build: local build green, verify_apk (254 pages, 0 text
+   differences), check_manifest OK, PIL mock screenshots of home,
+   drawer, section list and reader with real assets (mocks/*.png).
+   Bundle push and CI run next; report run URL + versionCode.
+
+Resolved during the build:
+- "ادعية اليوم والليلة المصطفويه" = banner img/bbvff.webp -> section
+  m56 (page yakoder, 18 children); "احكام فقهية" = img/ccgf.webp ->
+  section m83 (page ahkamfkhya, 48 children). Both visually verified.
+- The two home buttons are banner images in the original too.
+- No page in pages.json carries a banner field; the reader header is
+  the menu entry's title image, passed as an intent extra.
