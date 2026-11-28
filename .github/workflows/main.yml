@@ -73,6 +73,7 @@ jobs:
           python3 tools/check_manifest.py .
           bash build.sh
           python3 tools/verify_apk.py build/awrad.apk
+          sha256sum build/awrad.apk
           "$ANDROID_HOME/build-tools/33.0.2/aapt2" dump xmltree --file AndroidManifest.xml build/awrad.apk | grep -c 'E: activity'
 
       - name: upload apk artifact
