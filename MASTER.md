@@ -45,3 +45,14 @@ Report to Main; **never message Fathy**; never send him the APK unless Main asks
 ## Build log
 
 - vc 1036 (2026-11-28): StarFab toolbar overhaul per Fathy edits 28949567/28950578/28951793/28953599/28954350: panel now scrolls (ScrollView capped at 60% screen height); every pill is a labeled chip (vector icon + Arabic name); group captions for reader tools vs admin tools (admin chips gold-tinted); share buttons, copy button and favorites hidden in admin/developer mode (favorites and share still in normal reader mode; copy removed entirely as tap-to-copy covers it); auto-scroll (down arrow) kept in reading group; added exit-admin-mode pill. Bundle commit 3c54b1f. APK sha256 c76c699d733a9a4094a7e4ad17e85d289022d24240cab0adef293dc091c87c82. verify_apk: 254 pages, 0 differ.
+
+- vc 1040 (2026-11-28): Settings rebuilt in the approved Nova style (Fathy 29046752): clean top bar, small section captions, flat rounded cards with gold icon rows and real switches, no collapsing; user sections = reading, display, look, sound, notifications, tasbeeh, backup, about; admin block only while admin session is active (password-only card otherwise); counter reset moved to tasbeeh; backup now user-facing. Today board (لوحة اليوم) is now a side drawer on the home screen's right edge, opposite the awrad list drawer: right-edge swipe + gold chip button in the top bar; BoardView extracted from BoardActivity so the same content runs in both. APK sha256 a281eb939f3f1a43aeeef40099153b5ab54ca22852296b50069790000e69c71b. verify_apk: 254 pages, 0 differ.
+
+## Deferred from the ChatGPT 250-item list (28971468-28971471)
+
+- Section 12 AI: deferred entirely (Fathy's standing decision).
+- Sync, multi-user, multi-admin, other languages, update host (sections 13/15): online features, deferred.
+- Voice search, import HTML, export PDF/TXT, quote image cards, PDF book reader: future.
+- Quran extras (memorization tracking, asbab al-nuzul, similar-ayat): future; mushaf + tafsir + khatm plan already in.
+- Home extras (rearranging board widgets beyond hide/order, daily wisdom source): board exists with reorder/hide; external wisdom source is offline-blocked.
+- Flagships mapping: مجلس الورد اليومي = لوحة اليوم (done, now a drawer); خزانة الطريقة = المكتبة (done); الأرشيف الإخلاصي = partly done via backup history + per-page restore-original.
