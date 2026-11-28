@@ -112,3 +112,23 @@ vc 1043, verify_apk: 254 pages, 0 differ. apk sha256
   transcribed from the original calligraphy strips. Data.pageTitle()
   now resolves real Arabic names from it (fixes the raw-id board titles
   for good; menu-image paths and class ids never reach the screen).
+## Image editing, updater card, dialogs, flat settings (2026-11-28)
+- Admin image menu (29362743): in admin mode, tapping a page photo opens
+  replace / delete / restore-original. Edits persist in the overlay
+  (pages.<id>.imageEdits, index -> file or deleted) like text edits; undo
+  works. Inline images get the same menu (replace keeps position). Readers
+  still tap to zoom. The gray square on a2222 was img/default_image.webp,
+  a 96x96 gray placeholder (its only use): hidden for readers, a labeled
+  replaceable stub for admin.
+- Settings "التحديث" card (29509795): version, status line, check button,
+  GitHub token row (on device only), states for no token / up to date /
+  new version (download+install or content only) / rejected token / no
+  repo access / no internet. Admin-center copy kept.
+- App-wide dark+gold dialog theme (29515001): AppTheme alertDialogTheme ->
+  AwradDialog (res/values/styles.xml, drawable/dialog_bg.xml).
+- Flat main Settings (29604415): no nested admin list. Admin mode shows one
+  entry, "مركز المشرف", opening AdminHubActivity with all admin tools and
+  the exit-admin row. Backup stays a launcher row to its own screen.
+- Side-menu reference screenshots (29377855, 29412001): the original app's
+  menu. Lists left as is (m83 original art, m56/m133 clean planks). Portrait
+  header for our drawer waits for his reference; not built.
