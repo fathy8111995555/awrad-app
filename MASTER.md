@@ -1,0 +1,144 @@
+# الأوراد الإخلاصية — master reference (single source of truth)
+
+> Re-read this file before every edit. Update it after every step. If it disagrees with anything
+> else in memory, this file wins for facts; the user's own messages win over this file.
+> Provenance note: every decision below reached me through Main (my parent), which relays
+> Fathy's own Telegram messages by message id. Where a row cites Telegram <id>, that is the
+> original message Main relayed; nothing in this file is an approval I invented.
+
+Last updated: 2026-11-28 01:44 EET
+
+---
+
+## 1. What this is
+
+Rebuilding Fathy's Sketchware app **الأوراد الإخلاصية** (original: package `com.my.al`,
+versionName 2.0, label "6.4راد الطريقه الاخلاصيه.....", 219 MB) as a clean app with the same
+145 text pages, byte-exact Arabic texts, the same image menu, the same 4 recordings and 8
+counters, plus a premium Settings screen with an admin mode and in-app self-update.
+
+New package **`com.fathyoman.awrad`**, app name **الأوراد الإخلاصية**.
+Report to Main; **never message Fathy**; never send him the APK unless Main asks.
+
+## 2. Decisions
+
+| # | Decision | Source |
+|---|----------|--------|
+| D1 | Admin mode ships in the **first** build: premium Settings page (sci-fi/luxurious, vector icons, no emoji), "وضع المشرف" behind a password, broad powers (edit any text, add/delete pages, add images and audio, reorder menu, change colours and font, restore original). Password security not a concern. Originals immutable + manifest-verified, edits in an on-device overlay. | Telegram 28025824 |
+| D2 | Keep this master file, updated every step, recoverable after a restart, also in the repo. Default admin password 1234 is fine. | Telegram 28028540 |
+| D3 | Build the first version now; all text edits by us on request and rebuilt. | 28013803, 28016645 |
+| D4 | Audio embedded at **Opus 32 kbps** (he confirmed compressed audio is clear). | 28009615, 28016645 |
+| D5 | ONE app, not two. | 28010320 |
+| D6 | Build on **GitHub Actions**, private repo `fathyoman/awrad-app`, fixed signing key in repo secrets, never ask him to paste keys in chat. | 28016645 |
+| D7 | Drop the Drive share-revoke issue; stop retrying revocation. | Main 01:27 |
+| D8 | Do not message Fathy; do not send the APK without Main asking first. | Main 01:33 |
+| D9 | Self-update mirrors Nova: **no update host, no version.json**. Private repo Actions artifacts, read with a token Fathy pastes inside admin mode only (never in chat). Newest non-expired artifact named `Awrad-apk`; compare stored run id; `versionCode = run_number + 1000`. | Main 01:42 (Nova builder) |
+| D10 | Self-update must offer **both**: a full APK when code changed, and a content-only pack (texts/images/audio) when only content changed; he picks. Content packs still verified against the manifest. | Telegram 28044991 |
+| D11 | Repo name `fathyoman/awrad-app` approved. | Main 01:42 |
+
+## 3. Source of truth files
+
+| What | Path | Size / hash |
+|------|------|-------------|
+| Original APK (immutable, chmod 444) | `/downloads/work/awrad/awrad_source_v6.4.apk` | 218,954,584 B, sha256 `fa7fdcff6a5974097d95b9471e1e2390a998bc13d8c442e0a3b0d2ca17fecce2` |
+| Drive file of the original | id `1KphoZOB-HPwwce8TDNYmUhmL2kGEmRTF` | account fathyoman44@gmail.com |
+| Text extraction + manifest | `out/pages/`, `out/pages_manifest.json` | 145 classes / 156 strings / 1,008,706 chars / 1,814,325 UTF-8 bytes |
+| Menu tree / sitemap / layouts | `out/nav_tree.json`, `out/sitemap.json`, `out/layouts_all.json`, `out/menu_geometry.json` | 253 menu entries |
+| App assets (generated) | `app/src/main/assets/` | 485 files, 46.7 MB |
+| Built APK | `build/awrad.apk` | 46.9 MB unpacked, 44.95 MB file |
+| Asset bundle for CI, part 1 | Drive id `1fm3jEMVeyJY4h_f4t4RHbHiPGCrCRjwq` | 20.3 MB, 99 files |
+| part 2 | Drive id `1EdwEFSdVnCI3TBFcTBCyXIm_p1B6LiTM` | 20.9 MB, 80 files |
+| part 3 | Drive id `1N4I5eFuNBVlTOrScW9ZB85okw-uqOvPG` | 3.5 MB, 306 files |
+
+Text manifest root as shipped: **`6d35e93ee6282b86faac75061a4ba1b1e0b2e239418198e1e7b9dba0f4e0e001`**
+(definition: sha256 over sorted lines `"<file>  <sha256>\n"`). An earlier ad-hoc value
+`24ece2ee…` was produced by a script whose exact definition was never recorded; the underlying
+files and per-file hashes are unchanged, and the current root is reproducible by
+`tools/verify_apk.py`.
+
+## 4. Repo layout (fathyoman/awrad-app, private)
+
+```
+build.sh                     aapt2 -> javac -> d8 -> zipalign -> apksigner (no Gradle)
+app/src/main/AndroidManifest.xml
+app/src/main/res/            strings, colours, theme, 14 vector icons, launcher icon
+app/src/main/java/com/fathyoman/awrad/
+  Data.java                  assets + overlay + content packs + manifest verify
+  Ui.java                    shared view helpers (cards, pills, rows)
+  MenuActivity.java          drawer / submenu (original images, order, per-button heights)
+  MainActivity.java          launcher = root menu
+  PageActivity.java          page: background, text blocks, images, audio bars, 8 counters
+  SettingsActivity.java      premium settings + admin gate
+  AdminActivity.java         admin root + page list + update flow
+  PageAdminActivity.java     edit texts, pick background image / audio, restore page
+  MenuAdminActivity.java     reorder, delete, add menu entries
+  Update.java                GitHub Actions artifacts client (token, apk + content pack)
+  ApkProvider.java           content:// for the installer
+tools/make_content_pack.py   content-only pack builder (diff vs baseline)
+tools/verify_apk.py          static checks, used by CI
+.github/workflows/build.yml  apk job + content-pack job
+MASTER.md                    this file
+```
+
+**Assets are not in the repo.** CI downloads the three Drive parts above (public read-only)
+and unpacks them into `app/src/main/assets`. Nothing personal is in them: only the app's own
+pages, images and audio.
+
+## 5. Build
+
+Local: `VERSION_CODE=1001 VERSION_NAME=1.1 ./build.sh` (JAVA_HOME=jdk-17, build-tools 33.0.2,
+platform android-33). CI sets `VERSION_CODE = run_number + 1000` (D9) and signs with the
+keystore from secrets `KEYSTORE_BASE64` / `KEYSTORE_PASS` (alias `awrad`).
+
+Local test key: `~/awrad-keys/release.jks`, pass `awrad2026`, alias `awrad`,
+SHA-256 `497d0cc2a833a105c46825f23352091dffe78a992f39b405f0c8fdfe2efa7a6c`.
+**The same key must be used for every build** or Android refuses to install over the app.
+
+Checks that must pass before a build counts (`tools/verify_apk.py`):
+151 text files match the manifest, manifest root reproduces, every referenced asset exists,
+every menu entry points at a real page, and (locally) 0 pages differ from the original extraction.
+
+## 6. App design (v1)
+
+- Drawer: original 180 entries, original title images, original per-button heights/margins
+  (100/111/120/130 dp variants), header banner 300 dp, container background, RTL.
+- Pages: original background image, `yyyy.ttf`, per-block size/colour/bold from the original
+  layouts, selectable text; audio bars with play/pause + seek; 8 counters on الوظيفة (tap +1,
+  long-press reset, reset-all); image pages (Quran mushaf, 63 page images) as a scroll.
+- Settings: dark gradient + gold, vector icons, rows for admin mode, font + size, colours,
+  restore all, about (pages count, manifest check result, whether edits exist).
+- Admin: edit any text block, add/delete pages, add background image, add audio, reorder/add
+  menu entries, change font and colours, change password, restore per page or all.
+- Data: `assets/text/<page>/s<i>.txt` byte-exact + `assets/manifest.json`;
+  overlay in `filesDir/overlay/`; content packs in `filesDir/content/` (override assets,
+  cleared automatically when the installed versionCode changes).
+- Self-update (D9/D10): admin pastes a GitHub token once (stored on device), app lists
+  Actions artifacts, offers `Awrad-apk` when the run differs from the last installed run, and
+  `Awrad-content-v<N>-b<base>` when N > applied content version and base matches the installed
+  run; content packs are verified (per-file sha256 + pack root) before being applied.
+
+## 7. Status
+
+- [x] Source APK download + integrity
+- [x] Inventory, audio extraction, text extraction + manifest
+- [x] Menu tree, sitemap, page layouts, per-button geometry
+- [x] Assets generated (WebP q80 images, Opus 32k audio, 485 files, 46.7 MB)
+- [x] App sources, local APK build, signing (46.9 MB, verify OK, 0 pages differ)
+- [x] Admin mode + settings + overlay + restore
+- [x] Self-update: artifacts client, token flow, APK + content pack, pack verification
+- [x] CI workflow written (apk + content pack jobs), asset bundle hosted, links verified anonymous
+- [ ] Push the repo to fathyoman/awrad-app (cloud browser, paced) and run the first CI build
+- [ ] Put the keystore in repo secrets (browser UI; needs Main/Fathy, never chat)
+- [ ] Fathy pastes the Actions-read token in admin mode once
+- [ ] Report: APK size, pages that differ, what is untested on a phone
+
+## 8. Open items
+
+- Nothing has run on a device or emulator yet: this box has no KVM and 1 GB RAM. First-launch
+  behaviour is the one thing not proven; say so plainly in the handoff.
+- Pushing the repo goes through the cloud browser signed in as fathyoman (config-h,
+  `--save-cookies`), 35–45 s between actions, one build at a time.
+- GitHub is not connected as a tool here, so the repo cannot be read or written through it.
+- Artifact retention: GitHub keeps Actions artifacts 90 days; expired ones are filtered out.
+- Content packs cannot express deletions in v1 (a removed page still exists on devices that
+  already applied it) - note if it ever matters.
