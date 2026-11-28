@@ -128,6 +128,8 @@ every menu entry points at a real page, and (locally) 0 pages differ from the or
 - [x] Self-update: artifacts client, token flow, APK + content pack, pack verification
 - [x] CI workflow written (apk + content pack jobs), asset bundle hosted, links verified anonymous
 - [x] Push the repo to fathyoman/awrad-app (cloud browser, paced) and run the first CI build
+- [x] Fix the MenuActivity startup crash (manifest declaration + CI manifest audit)
+- [x] Launcher icon from Fathy's photo (all densities + adaptive icon)
 - [x] Put the keystore in repo secrets (browser UI; needs Main/Fathy, never chat)
 - [ ] Fathy pastes the Actions-read token in admin mode once
 - [ ] Report: APK size, pages that differ, what is untested on a phone
@@ -184,10 +186,30 @@ versionCode = run_number + 1000. Run numbers and the versions Fathy saw:
 | 8 | 1008 | banners, splash, black top bar, reader settings |
 | 9 | 1009 | crash guards, 2 s splash, crash report on disk |
 | 10 | 1010 | diagnostics screen, app log, crash screen link |
+| 11 | 1011 | MASTER.md refresh (docs only) |
+| 12 | 1012 | startup crash fixed (MenuActivity added to the manifest), launcher
+icon from Fathy's photo, manifest audit in CI |
+| 13 | 1013 | content-pack base skips the current run's own snapshot |
 
-Build 1008 crashed for Fathy right after the splash. The crash is not yet
-identified - there is no device or emulator here - so 1009 and 1010 make the
-app fail soft and report:
+Build 1008 (and 1011) crashed for Fathy right after the splash:
+ActivityNotFoundException for MenuActivity, thrown from MainActivity.go.
+Root cause: MainActivity used to inherit MenuActivity, so MenuActivity was
+never started directly and was never declared in AndroidManifest.xml; the
+splash rework in 1009 started it with an explicit Intent. Fixed in 1012 by
+declaring it, and `tools/check_manifest.py` now fails the build if any class
+started via an explicit Intent is missing from the manifest (runs in build.sh
+and as its own CI step, with an aapt2 dump of the built APK's manifest).
+
+Launcher icon (1012): Fathy's photo of the three, square-cropped with the
+faces inside the adaptive safe zone, all mipmap densities (mdpi..xxxhdpi) as
+WebP, plus mipmap-anydpi-v26 adaptive icon (foreground on a sky-blue
+background sampled from the photo).
+
+A second CI bug surfaced in run 12: the content job picked the run's own
+assets snapshot as its diff base, so the pack would always come out empty.
+Run 13 makes the previous-assets step skip artifacts from the current run.
+
+Builds 1009 and 1010 made the app fail soft and report:
 
 - `AwradApp` installs an uncaught-exception handler that writes the stack trace
   to `files/last-crash.txt` before the process dies.
