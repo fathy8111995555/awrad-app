@@ -150,3 +150,30 @@ vc 1043, verify_apk: 254 pages, 0 differ. apk sha256
   unchanged text counted as a mismatch ("151 file(s)"). Data.applyDeltaPack
   now verifies only the listed files + root and reports failures by class
   (texts / images / audio / data / missing).
+- Left plank drawer: portrait is now the list's header row (scrolls with the
+  planks), 64% of the old height (29810023).
+- Updates: launch prompt asks once per version ("لاحقًا" remembered; installed
+  build not re-offered: run-number compare, versionCode = run + 1000);
+  hourly background check (UpdateJob, JobScheduler, persisted) posts a system
+  notification once per version, tap opens the update dialog; Settings toggle
+  "إشعار التحديثات" (default on, asks POST_NOTIFICATIONS on Android 13+).
+  Xiaomi/MIUI and battery savers may delay background jobs.
+- Downloader (29806468): artifact zip downloads to a .part file, resumes with
+  HTTP Range, 6 retries with backoff, 30 s read timeout, redirects followed by
+  hand (token only to api.github.com, never to the blob host), progress text,
+  friendly Arabic errors, zip unpacked from disk (no 75 MB in memory).
+- Auto-update (29817302): UpdateJob also applies content packs silently
+  (notice "تم تحديث المحتوى") and downloads new APKs in the background, then
+  notifies "نسخة جديدة جاهزة، اضغط للتثبيت"; the tap opens the system
+  installer (Android always needs the user's confirmation). Settings toggle
+  "تحديث تلقائي" (default on). Downloads retry with backoff (80 tries in the
+  app, 12 per hourly job) and resume from the .part file.
+- Admin edits and updates (29822243): edits live in files/overlay (overlay.json
+  + images), separate from the shipped assets and from files/content (content
+  packs). An APK upgrade keeps app data (same package, same CI signing key);
+  content packs and the same-build check only clear files/content, never the
+  overlay. Overlay wins over shipped text, so an edit hides a later shipped
+  change on that same block (the compare-with-original screen shows it).
+  Data.safetyBackup() saves a local backup before a pack applies or an APK
+  installs. Only uninstalling the app, "restore all", or clearing app data
+  removes edits.
