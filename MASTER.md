@@ -353,3 +353,33 @@ f97868b0c7121f04f1c56ac9d74562da15c0e80023f12c94b0ede95e7859f2e4.
 
 ### Skipped / deferred in this phase
 - None of the listed items; both sections fully built.
+
+
+## Phase 5 - backup and protection (2026-11-28)
+
+Section 13 (النسخ الاحتياطي والحماية). vc 1033, verify_apk: 254 pages,
+0 differ. apk sha256
+645bbd910e25b5c1a160253def8948a621df8902e0fe231d45fdefa6219051a9.
+Sections 12 (AI) and 15 (sync) stay
+deferred per Fathy's boundaries (offline only, no server features).
+
+- `Backup.java`: full backup = overlay edits + all app prefs namespaces
+  (favs/notes/reminders/tasbeeh/theme/quran/library/notebook) with typed
+  values; local rotation keeps 7; silent daily auto-backup
+  (BoardActivity hook); AES-256-GCM + PBKDF2 (60k) encrypted export/import
+  with password; validation before restore; admin ops log (200 entries);
+  danger-lock flag.
+- `BackupActivity.java`: manual backup, export (encrypted or plain) via
+  SAF, export-edits-only, import, restore from latest local copy, restore
+  an individual edited page (new `Data.editedPageIds()`), integrity scan,
+  log viewer, danger-lock toggle, local backups list.
+- File integrity + corruption detection: build.sh now writes
+  assets/integrity.json (sha256 of all 259 bundled text/quran/json
+  assets); `Backup.checkIntegrity()` compares live bytes on device and
+  lists corrupted paths. Original content protection = immutable assets +
+  overlay + this check; update integrity = verify_apk gating content
+  packs at CI plus the same runtime check after a pack lands.
+- Admin hardening: Backup screen under Admin; restore-all asks for the
+  admin password when the danger-lock is on; export/import overlay and
+  restore-all actions are logged.
+- Entry: new row in AdminActivity.
