@@ -70,6 +70,10 @@ jobs:
             adb shell am start -n $P/.PostPrayerActivity --ei k 1
             sleep 4
             shot ${K}_20_post
+            adb shell "am start -n $P/.ToolsActivity --es js \"awOpenTool('awShowPlanner')\""
+            sleep 20
+            shot ${K}_30_tools
+            adb shell input keyevent 4
           done
           adb logcat -d > $S/logcat.txt
           EOF
