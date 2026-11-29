@@ -1,0 +1,44 @@
+name: prune
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: [build]
+    types: [completed]
+permissions:
+  actions: write
+  contents: read
+jobs:
+  prune:
+    runs-on: ubuntu-latest
+    steps:
+      - name: delete old artifacts and caches
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          api="$GITHUB_API_URL/repos/$GITHUB_REPOSITORY"
+          gh api --paginate "$api/actions/artifacts?per_page=100" --jq '.artifacts[]|select(.expired==false)|{id,name,created_at,size:.size_in_bytes}' > /tmp/arts.jsonl
+          python3 - <<'PY' > /tmp/del.txt
+          import json
+          keep={"Awrad-apk":2,"Awrad-assets-snapshot":4,"Awrad-content-":2}
+          arts=[json.loads(l) for l in open('/tmp/arts.jsonl') if l.strip()]
+          arts.sort(key=lambda a:a["created_at"],reverse=True)
+          seen={}
+          for a in arts:
+              k=None
+              for p in keep:
+                  if a["name"]==p or (p.endswith("-") and a["name"].startswith(p)):
+                      k=p
+              if k is None:
+                  print(a["id"],a["size"]); continue
+              seen[k]=seen.get(k,0)+1
+              if seen[k]>keep[k]:
+                  print(a["id"],a["size"])
+          PY
+          tot=0
+          while read id size; do
+            [ -z "$id" ] && continue
+            gh api -X DELETE "$api/actions/artifacts/$id" >/dev/null && tot=$((tot+size))
+          done < /tmp/del.txt
+          echo "freed bytes: $tot"
+          gh api -X DELETE "$api/actions/caches?key=" >/dev/null 2>&1 || true
+          for cid in $(gh api --paginate "$api/actions/caches?per_page=100" --jq '.actions_caches[].id'); do gh api -X DELETE "$api/actions/caches/$cid" >/dev/null || true; done
