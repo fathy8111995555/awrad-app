@@ -53,12 +53,12 @@ jobs:
           adb shell input tap 819 1512
           sleep 2
           shot 01b_home_clean
-          adb shell input tap 389 189
+          adb shell input tap 500 198
           sleep 3
           shot 02_drawer_right
           adb shell input keyevent 4
           sleep 2
-          adb shell input tap 83 189
+          adb shell input tap 84 198
           sleep 3
           shot 02c_drawer_left
           adb shell input keyevent 4
@@ -91,6 +91,12 @@ jobs:
           adb shell input swipe 540 1700 540 700 400
           sleep 2
           shot 05_prayer_low
+          adb shell "am start -n $P/.ToolsActivity --es js \"awOpenTool('awShowSituations')\""
+          sleep 12
+          shot 06_sleep
+          adb shell "am start -n $P/.ToolsActivity --es js \"AwBridge.openSurah(67)\""
+          sleep 8
+          shot 07_mulk
           adb logcat -d > $S/logcat.txt
           adb shell dumpsys activity activities | grep -i "mResumedActivity" > $S/resumed.txt
           EOF
