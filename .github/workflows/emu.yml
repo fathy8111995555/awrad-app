@@ -1,0 +1,85 @@
+name: emulator
+on:
+  workflow_run:
+    workflows: [build]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: build run id
+        required: true
+permissions:
+  contents: read
+  actions: read
+jobs:
+  shots:
+    name: emulator screenshots
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    steps:
+      - name: kvm
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: apk
+        uses: actions/download-artifact@v4
+        with:
+          name: Awrad-apk
+          path: apk
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: ${{ github.event.workflow_run.id || inputs.run_id }}
+      - name: script
+        run: |
+          mkdir -p shots
+          cat > /tmp/emu.sh <<'EOF'
+          P=com.fathyoman.awrad
+          S=$GITHUB_WORKSPACE/shots
+          shot() { adb exec-out screencap -p > "$S/$1.png"; }
+          adb install -r $GITHUB_WORKSPACE/apk/awrad.apk
+          adb shell wm size > $S/wm.txt
+          adb shell pm grant $P android.permission.ACCESS_FINE_LOCATION
+          adb shell pm grant $P android.permission.POST_NOTIFICATIONS
+          adb root
+          adb wait-for-device
+          sleep 3
+          adb shell am start -n $P/.MainActivity
+          sleep 12
+          shot 01_home
+          adb shell uiautomator dump /sdcard/u.xml
+          adb pull /sdcard/u.xml $S/home_ui.xml
+          adb shell input swipe 1075 1300 300 1300 300
+          sleep 3
+          shot 02_drawer_swipe
+          adb shell input swipe 1075 1300 300 1300 300
+          sleep 3
+          shot 02b_drawer_swipe2
+          adb shell am start -n $P/.ToolsActivity --es js "sidebarGo('plus');AWP.go('pray')"
+          sleep 20
+          shot 03_prayer_top
+          adb shell input swipe 540 1700 540 700 400
+          sleep 2
+          shot 04_prayer_mid
+          adb shell input swipe 540 1700 540 700 400
+          sleep 2
+          shot 05_prayer_low
+          adb logcat -d > $S/logcat.txt
+          adb shell dumpsys activity activities | grep -i "mResumedActivity" > $S/resumed.txt
+          EOF
+          echo done
+      - name: run
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: default
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          script: bash /tmp/emu.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: emulator-shots
+          path: shots
