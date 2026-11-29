@@ -9,7 +9,7 @@ on:
         description: build run id
         required: true
 permissions:
-  contents: read
+  contents: write
   actions: read
 jobs:
   shots:
@@ -55,7 +55,7 @@ jobs:
           adb shell input swipe 1075 1300 300 1300 300
           sleep 3
           shot 02b_drawer_swipe2
-          adb shell am start -n $P/.ToolsActivity --es js "sidebarGo('plus');AWP.go('pray')"
+          adb shell "am start -n $P/.ToolsActivity --es js \"sidebarGo('plus');AWP.go('pray')\""
           sleep 20
           shot 03_prayer_top
           adb shell input swipe 540 1700 540 700 400
@@ -83,3 +83,12 @@ jobs:
         with:
           name: emulator-shots
           path: shots
+      - name: publish shots branch
+        if: always()
+        run: |
+          cd shots
+          git init -q
+          git checkout -q -b shots
+          git add -A
+          git -c user.email=ci@example.com -c user.name=ci commit -qm shots
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" shots
