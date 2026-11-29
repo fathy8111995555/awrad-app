@@ -122,6 +122,7 @@ jobs:
         with:
           name: Awrad-apk
           path: build/awrad.apk
+          retention-days: 14
           if-no-files-found: error
 
       - name: code fingerprint (decides if a content pack is enough)
@@ -210,4 +211,5 @@ jobs:
         with:
           name: Awrad-content-v${{ github.run_number }}-b${{ env.BASES }}
           path: build/pack-*.zip
+          retention-days: 14
           if-no-files-found: error
