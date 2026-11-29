@@ -1,0 +1,100 @@
+name: skins
+on:
+  workflow_run:
+    workflows: [build]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: build run id
+        required: true
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: skins
+  cancel-in-progress: true
+jobs:
+  shots:
+    name: skin screenshots
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    steps:
+      - name: kvm
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: apk
+        uses: actions/download-artifact@v4
+        with:
+          name: Awrad-apk
+          path: apk
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: ${{ github.event.workflow_run.id || inputs.run_id }}
+      - name: script
+        run: |
+          mkdir -p shots
+          cat > /tmp/skin.sh <<'EOF'
+          P=com.fathyoman.awrad
+          S=$GITHUB_WORKSPACE/shots
+          shot() { adb exec-out screencap -p > "$S/$1.png"; }
+          adb install -r $GITHUB_WORKSPACE/apk/awrad.apk
+          adb shell pm grant $P android.permission.POST_NOTIFICATIONS
+          adb root
+          adb wait-for-device
+          sleep 3
+          adb shell am start -n $P/.MainActivity
+          sleep 10
+          adb shell am force-stop $P
+          U=$(adb shell stat -c %u /data/data/$P | tr -d '\r')
+          for K in emerald noor parchment cosmic; do
+            adb shell "printf '<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\" ?>\n<map><string name=\"skin\">$K</string></map>\n' > /data/data/$P/shared_prefs/awrad_theme.xml; chown $U:$U /data/data/$P/shared_prefs/awrad_theme.xml; chmod 660 /data/data/$P/shared_prefs/awrad_theme.xml; restorecon /data/data/$P/shared_prefs/awrad_theme.xml"
+            adb shell am force-stop $P
+            adb shell am start -n $P/.MainActivity
+            sleep 12
+            shot ${K}_01_home
+            adb shell input tap 500 198
+            sleep 3
+            shot ${K}_02_drawer
+            adb shell input keyevent 4
+            sleep 1
+            for A in SettingsActivity TasbeehActivity QuranActivity CalendarActivity AudioLibraryActivity; do
+              adb shell am start -n $P/.$A
+              sleep 6
+              shot ${K}_10_$A
+              adb shell input keyevent 4
+              sleep 1
+            done
+            adb shell am start -n $P/.PostPrayerActivity --ei k 1
+            sleep 4
+            shot ${K}_20_post
+          done
+          adb logcat -d > $S/logcat.txt
+          EOF
+          echo done
+      - name: run
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: default
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          script: bash /tmp/skin.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: skin-shots
+          path: shots
+      - name: publish shots branch
+        if: always()
+        run: |
+          cd shots
+          git init -q
+          git checkout -q -b skins
+          git add -A
+          git -c user.email=ci@example.com -c user.name=ci commit -qm skins
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" skins
