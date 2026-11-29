@@ -47,6 +47,13 @@ jobs:
           test -f app/src/main/assets/pages.json
           test -f app/src/main/assets/manifest.json
 
+      - name: awliya pack (people guide, text and webp photos)
+        run: |
+          cat awliya_zip_1.txt awliya_zip_2.txt | base64 -d > /tmp/awliya.zip
+          mkdir -p app/src/main/assets/awliya
+          python3 -c "import zipfile; z=zipfile.ZipFile('/tmp/awliya.zip'); z.extractall('app/src/main/assets/awliya'); print(len(z.namelist()),'awliya files')"
+          test -f app/src/main/assets/awliya/index.html
+
       - name: verify assets are complete
         run: |
           python3 - <<'PY'
