@@ -65,6 +65,23 @@ jobs:
           sleep 2
           adb shell am start -n $P/.MainActivity
           sleep 2
+          i=0
+          for A in SettingsActivity TasbeehActivity AudioLibraryActivity CollectionsActivity QuranActivity CalendarActivity LibraryActivity NotebookActivity MyAwradActivity NotificationActivity CenterActivity; do
+            i=$((i+1))
+            adb shell am start -n $P/.$A
+            sleep 6
+            shot "10_$A"
+            adb shell input keyevent 4
+            sleep 1
+          done
+          for J in "awOpenTool('awShowPlanner')" "awOpenTool('awShowGoals')" "awOpenTool('awShowHijriCal')" "awOpenTool('awShowFavorites')" "awOpenTool('awShowJournal')" "sidebarGo('wird')"; do
+            n=$(echo "$J" | tr -cd 'A-Za-z')
+            adb shell "am start -n $P/.ToolsActivity --es js \"$J\""
+            sleep 10
+            shot "20_$n"
+            adb shell input keyevent 4
+            sleep 1
+          done
           adb shell "am start -n $P/.ToolsActivity --es js \"sidebarGo('plus');AWP.go('pray')\""
           sleep 20
           shot 03_prayer_top
