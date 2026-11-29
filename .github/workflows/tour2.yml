@@ -1,0 +1,124 @@
+name: tour2
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: build run id
+        required: true
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: tour2
+  cancel-in-progress: false
+jobs:
+  shots:
+    name: tour screenshots
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: kvm
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: apk
+        uses: actions/download-artifact@v4
+        with:
+          name: Awrad-apk
+          path: apk
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: ${{ inputs.run_id }}
+      - name: script
+        run: |
+          mkdir -p shots
+          cat > /tmp/emu.sh <<'EOF'
+          P=com.fathyoman.awrad
+          S=$GITHUB_WORKSPACE/shots
+          shot() { adb exec-out screencap -p > "$S/$1.png"; }
+          adb install -r $GITHUB_WORKSPACE/apk/awrad.apk
+          adb shell wm size > $S/wm.txt
+          adb shell settings put global hide_error_dialogs 1
+          adb shell pm grant $P android.permission.ACCESS_FINE_LOCATION
+          adb shell pm grant $P android.permission.POST_NOTIFICATIONS
+          adb shell am start -n $P/.MainActivity
+          sleep 15
+          adb shell input tap 819 1512
+          sleep 2
+          adb shell am force-stop $P
+          sleep 2
+          adb shell am start -n $P/.MyAwradActivity
+          sleep 12
+          shot t12
+          adb shell am force-stop $P
+          sleep 2
+          adb shell am start -n $P/.SufiGuideActivity
+          sleep 12
+          shot t15
+          adb shell am force-stop $P
+          sleep 2
+          adb shell "am start -n $P/.ToolsActivity --es js \"awOpenTool('awHubHifz')\""
+          sleep 30
+          shot t23
+          adb shell am force-stop $P
+          sleep 2
+          adb shell "am start -n $P/.ToolsActivity --es js \"sidebarGo('plus');AWP.go('pray')\""
+          sleep 30
+          shot t25
+          adb shell am force-stop $P
+          sleep 2
+          adb shell "am start -n $P/.ToolsActivity --es js \"awOpenTool('awOpenSearch')\""
+          sleep 30
+          shot t27
+          adb shell am force-stop $P
+          sleep 2
+          adb shell "am start -n $P/.ToolsActivity --es js \"awOpenTool('awShowSalahTrack')\""
+          sleep 30
+          shot t29
+          adb shell am force-stop $P
+          sleep 2
+          adb shell "am start -n $P/.ToolsActivity --es js \"awOpenTool('awShowPostSalah')\""
+          sleep 30
+          shot t30
+          adb shell am force-stop $P
+          sleep 2
+          adb shell "am start -n $P/.ToolsActivity --es js \"awOpenTool('awShowGoals')\""
+          sleep 30
+          shot t31
+          adb shell am force-stop $P
+          sleep 2
+          adb shell "am start -n $P/.ToolsActivity --es js \"awOpenTool('awShowSufi')\""
+          sleep 30
+          shot t32
+          adb shell am force-stop $P
+          sleep 2
+          adb shell "am start -n $P/.ToolsActivity --es js \"awOpenTool('awShowKhatma')\""
+          sleep 30
+          shot t33
+          adb logcat -d > $S/logcat.txt
+          EOF
+          echo done
+      - name: run
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: default
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          script: bash /tmp/emu.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tour2-shots
+          path: shots
+      - name: publish tour branch
+        if: always()
+        run: |
+          cd shots
+          git init -q
+          git checkout -q -b tour2
+          git add -A
+          git -c user.email=ci@example.com -c user.name=ci commit -qm tour2
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" tour2
