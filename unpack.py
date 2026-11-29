@@ -78,6 +78,11 @@ def unpack():
         files = json.loads(gzip.decompress(raw).decode('utf-8'))
     else:
         raise SystemExit('no src_bundle.json, .gz or .gz.b64')
+    _here = os.path.dirname(os.path.abspath(__file__))
+    for _n in sorted(os.listdir(_here)):
+        if _n.startswith('bundle_') and _n.endswith('.json.gz.b64'):
+            with open(os.path.join(_here, _n), encoding='utf-8') as fh:
+                files.update(json.loads(gzip.decompress(base64.b64decode(fh.read())).decode('utf-8')))
     for rel, content in sorted(files.items()):
         folder = os.path.dirname(rel)
         if folder:
