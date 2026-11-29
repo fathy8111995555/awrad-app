@@ -38,6 +38,9 @@ jobs:
           shot() { adb exec-out screencap -p > "$S/$1.png"; }
           adb install -r $GITHUB_WORKSPACE/apk/awrad.apk
           adb shell wm size > $S/wm.txt
+          adb root
+          adb wait-for-device
+          sleep 3
           adb shell settings put global hide_error_dialogs 1
           adb shell pm grant $P android.permission.ACCESS_FINE_LOCATION
           adb shell pm grant $P android.permission.POST_NOTIFICATIONS
