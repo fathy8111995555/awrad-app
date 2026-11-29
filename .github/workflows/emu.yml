@@ -127,6 +127,7 @@ jobs:
         with:
           name: emulator-shots
           path: shots
+          retention-days: 1
       - name: publish shots branch
         if: always()
         run: |
