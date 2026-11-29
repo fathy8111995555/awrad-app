@@ -11,6 +11,9 @@ on:
 permissions:
   contents: write
   actions: read
+concurrency:
+  group: emu
+  cancel-in-progress: true
 jobs:
   shots:
     name: emulator screenshots
@@ -47,14 +50,21 @@ jobs:
           adb shell am start -n $P/.MainActivity
           sleep 12
           shot 01_home
-          adb shell uiautomator dump /sdcard/u.xml
-          adb pull /sdcard/u.xml $S/home_ui.xml
-          adb shell input swipe 1075 1300 300 1300 300
+          adb shell input tap 819 1512
+          sleep 2
+          shot 01b_home_clean
+          adb shell input tap 389 189
           sleep 3
-          shot 02_drawer_swipe
-          adb shell input swipe 1075 1300 300 1300 300
+          shot 02_drawer_right
+          adb shell input keyevent 4
+          sleep 2
+          adb shell input tap 83 189
           sleep 3
-          shot 02b_drawer_swipe2
+          shot 02c_drawer_left
+          adb shell input keyevent 4
+          sleep 2
+          adb shell am start -n $P/.MainActivity
+          sleep 2
           adb shell "am start -n $P/.ToolsActivity --es js \"sidebarGo('plus');AWP.go('pray')\""
           sleep 20
           shot 03_prayer_top
