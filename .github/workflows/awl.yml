@@ -18,7 +18,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   shots:
-    name: awliya screenshots
+    name: Quran bead menu screenshots
     runs-on: ubuntu-latest
     timeout-minutes: 30
     if: github.event_name == 'workflow_dispatch' || github.event_name == 'push' || github.event.workflow_run.conclusion == 'success'
@@ -34,7 +34,7 @@ jobs:
           name: Awrad-apk
           path: apk
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          run-id: ${{ github.event.workflow_run.id || inputs.run_id || 46405138330 }}
+          run-id: ${{ github.event.workflow_run.id || inputs.run_id || 46444320074 }}
       - name: script
         run: |
           mkdir -p shots
@@ -46,49 +46,24 @@ jobs:
           adb root
           adb wait-for-device
           sleep 3
-          adb shell am start -n $P/.MainActivity
-          sleep 12
-          cat > /tmp/tapd.py <<'PY'
-          import re,sys,subprocess
-          desc=sys.argv[1]
-          subprocess.run(['adb','shell','uiautomator','dump','/sdcard/u.xml'],capture_output=True)
-          t=subprocess.run(['adb','exec-out','cat','/sdcard/u.xml'],capture_output=True).stdout.decode('utf8','ignore')
-          for m in re.finditer(r'<node[^>]*>',t):
-              n=m.group(0)
-              if 'content-desc="'+desc+'"' in n:
-                  b=re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',n)
-                  x1,y1,x2,y2=map(int,b.groups())
-                  print((x1+x2)//2,(y1+y2)//2)
+          adb shell am start -n $P/.QuranActivity --ei surah 1
+          sleep 18
+          shot bead_closed
+          adb shell uiautomator dump /sdcard/ui.xml
+          adb pull /sdcard/ui.xml $S/ui_closed.xml
+          python3 - <<'PYCODE'
+          import xml.etree.ElementTree as E,subprocess,re
+          t=E.parse('shots/ui_closed.xml')
+          for n in t.iter('node'):
+              if n.get('content-desc')=='Menu':
+                  z=list(map(int,re.findall(r'\d+',n.get('bounds'))))
+                  subprocess.run(['adb','shell','input','tap',str((z[0]+z[2])//2),str((z[1]+z[3])//2)])
                   break
-          PY
-          adb shell am force-stop $P
-          adb shell am start -n $P/.MainActivity
-          sleep 14
-          adb shell input tap $(python3 /tmp/tapd.py N)
-          sleep 3
-          shot w_01_drawer
-          adb shell uiautomator dump /sdcard/u.xml; adb exec-out cat /sdcard/u.xml | grep -o 'text="[^"]*"' | head -60 > $S/w_01_drawer_texts.txt
-          cat > /tmp/dbg.js <<'JSX'
-          var dbg=function(m){var d=document.getElementById('dbgx');if(!d){d=document.createElement('div');d.id='dbgx';d.style.cssText='position:fixed;top:40px;left:0;right:0;z-index:99999;background:#fff;color:#000;font:12px monospace;white-space:pre-wrap';document.body.appendChild(d)}d.textContent+=m+' | '};
-          var st=function(t){var m=document.getElementById('awToolsModal');dbg(t+' m='+!!m+' cls='+(m&&m.className)+' len='+(m&&m.innerText.length))};
-          dbg('D0 '+typeof awOpenTool+' '+typeof awShowPrayerTimes+' '+typeof AwBridge);
-          try{awOpenTool('FNX')}catch(e){dbg('ERR '+e)}
-          st('D1');setTimeout(function(){st('D2')},1500);setTimeout(function(){st('D3')},4500);
-          JSX
-          sed -i 's/^ *//' /tmp/dbg.js
-          tool() { # name fn
-            (echo "setTimeout(function(){"; sed "s/FNX/$2/" /tmp/dbg.js; echo "},6000);") > /tmp/d2.js
-            adb push /tmp/d2.js /sdcard/js.txt
-            adb shell am force-stop $P
-            adb logcat -c
-            adb shell 'am start -W -n com.fathyoman.awrad/.ToolsActivity --es js "$(cat /sdcard/js.txt)"' | grep -E "TotalTime" > $S/$1_time.txt
-            sleep 5
-            shot $1_a
-            sleep 7
-            shot $1_b
-          }
-          tool x1_pray awShowPrayerTimes
-          tool x2_notebook awShowJournal
+          PYCODE
+          sleep 2
+          shot bead_open
+          adb shell uiautomator dump /sdcard/ui.xml
+          adb pull /sdcard/ui.xml $S/ui_open.xml
           adb logcat -d > $S/logcat.txt
           EOF
           echo done
