@@ -18,7 +18,7 @@ jobs:
   shots:
     name: awliya screenshots
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 30
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     steps:
       - name: kvm
@@ -36,35 +36,33 @@ jobs:
       - name: script
         run: |
           mkdir -p shots
-          cat > /tmp/awl.sh <<'EOF'
+          cat > /tmp/emu.sh <<'EOF'
           P=com.fathyoman.awrad
           S=$GITHUB_WORKSPACE/shots
           shot() { adb exec-out screencap -p > "$S/$1.png"; }
           adb install -r $GITHUB_WORKSPACE/apk/awrad.apk
-          adb shell pm grant $P android.permission.POST_NOTIFICATIONS
+          adb root
+          adb wait-for-device
+          sleep 3
           adb shell am start -n $P/.MainActivity
-          sleep 10
-          adb shell am force-stop $P
+          sleep 12
           adb shell am start -n $P/.AwliyaActivity --es id credits
           sleep 8
+          adb shell dumpsys activity activities | grep -i "mResumedActivity" > $S/resumed1.txt
           shot awl_01_credits_top
-          adb shell input tap 540 1000
-          sleep 2
+          adb shell input tap 180 700
+          sleep 3
           shot awl_02_viewer
           adb shell input keyevent 4
           sleep 1
-          adb shell input swipe 540 1800 540 600 400
-          sleep 1
+          adb shell input swipe 540 1700 540 600 400
+          sleep 2
           shot awl_03_credits_scrolled
-          adb shell am force-stop $P
-          adb shell am start -n $P/.AwliyaActivity --es id nt15
-          sleep 8
-          shot awl_04_abu_hurayra
-          adb shell am force-stop $P
-          adb shell am start -n $P/.AwliyaActivity --es id qasim
-          sleep 8
-          shot awl_05_qasim
+          adb shell input swipe 540 1700 540 600 400
+          sleep 2
+          shot awl_04_credits_more
           adb logcat -d > $S/logcat.txt
+          adb shell dumpsys activity activities | grep -i "mResumedActivity" > $S/resumed.txt
           EOF
           echo done
       - name: run
@@ -76,18 +74,13 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
-          script: bash /tmp/awl.sh
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: awl-shots
-          path: shots
-      - name: publish shots branch
+          script: bash /tmp/emu.sh
+      - name: publish awl branch
         if: always()
         run: |
           cd shots
           git init -q
           git checkout -q -b awl
           git add -A
-          git -c user.email=ci@example.com -c user.name=ci commit -qm awl
+          git -c user.email=ci@example.com -c user.name=ci commit -qm shots
           git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" awl
