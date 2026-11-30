@@ -34,7 +34,7 @@ jobs:
           name: Awrad-apk
           path: apk
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          run-id: ${{ github.event.workflow_run.id || inputs.run_id || 46393719435 }}
+          run-id: ${{ github.event.workflow_run.id || inputs.run_id || 46405138330 }}
       - name: script
         run: |
           mkdir -p shots
@@ -65,25 +65,23 @@ jobs:
           adb shell am start -n $P/.MainActivity
           sleep 14
           adb shell input tap $(python3 /tmp/tapd.py N)
-          sleep 2
-          shot v_01_drawer
-          adb shell input tap 86 1539
-          sleep 4
-          shot v_02_search_panel
+          sleep 3
+          shot w_01_drawer
+          adb shell uiautomator dump /sdcard/u.xml; adb exec-out cat /sdcard/u.xml | grep -o 'text="[^"]*"' | head -60 > $S/w_01_drawer_texts.txt
           tool() { # name js
             adb shell am force-stop $P
             adb logcat -c
             adb shell "am start -W -n $P/.ToolsActivity --es js \"$2\"" | grep -E "TotalTime" > $S/$1_time.txt
-            sleep 9
-            shot $1
+            sleep 2
+            shot $1_a
+            sleep 6
+            shot $1_b
+            adb shell uiautomator dump /sdcard/u.xml; adb exec-out cat /sdcard/u.xml | grep -o 'text="[^"]*"' | head -25 >> $S/$1_time.txt
             adb logcat -d | grep -E "AWT|CONSOLE" | head -20 >> $S/$1_time.txt
           }
-          tool t1_pray "sidebarGo('plus');AWP.go('pray')"
-          tool t2_pray_again "sidebarGo('plus');AWP.go('pray')"
-          tool t3_notebook "awOpenTool('awShowJournal')"
-          tool t4_dhikr "sidebarGo('dhikr')"
-          tool t5_wird "sidebarGo('wird')"
-          tool t6_planetary "sidebarGo('planetary')"
+          tool x1_pray "awOpenTool('awShowPrayerTimes')"
+          tool x2_notebook "awOpenTool('awShowJournal')"
+          tool x3_prayfn "awShowPrayerTimes();openAwTools()"
           adb logcat -d > $S/logcat.txt
           EOF
           echo done
