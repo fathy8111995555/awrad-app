@@ -46,53 +46,32 @@ jobs:
           sleep 3
           adb shell am start -n $P/.MainActivity
           sleep 12
-          adb shell am start -n $P/.AwliyaActivity
-          sleep 10
-          shot awl_00_home
-          for i in 1 2 3 4 5 6 7 8; do adb shell input swipe 540 1800 540 500 300; sleep 1; done
-          sleep 2
-          shot awl_00b_home_bottom
-          adb shell uiautomator dump /sdcard/ui.xml
-          adb pull /sdcard/ui.xml $S/ui.xml
-          python3 - <<'PY' > /tmp/tap.txt
-          import re,os
-          t=open(os.environ['GITHUB_WORKSPACE']+'/shots/ui.xml',encoding='utf8').read()
-          for m in re.finditer(r'<node[^>]*>',t):
-              n=m.group(0)
-              if 'الصور والتراخيص' in n:
-                  b=re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',n)
-                  x1,y1,x2,y2=map(int,b.groups())
-                  print((x1+x2)//2,(y1+y2)//2)
-                  break
-          PY
-          cat /tmp/tap.txt
-          adb shell input tap $(cat /tmp/tap.txt)
-          sleep 12
-          shot awl_01_credits_top
-          sleep 10
-          shot awl_02_credits_t22
-          adb shell input swipe 540 1700 540 700 400
-          sleep 3
-          shot awl_03_credits_scrolled
-          adb shell input swipe 540 1700 540 700 400
-          sleep 3
-          shot awl_04_credits_more
-          adb shell uiautomator dump /sdcard/ui2.xml
-          adb pull /sdcard/ui2.xml $S/ui2.xml
-          adb shell am force-stop $P
-          adb shell am start -n $P/.AwliyaActivity --es id nt15
-          sleep 12
-          shot awl_05_abu_hurayra
-          adb shell input swipe 540 1700 540 700 400
-          sleep 3
-          shot awl_05b_abu_hurayra2
-          adb shell am force-stop $P
-          adb shell am start -n $P/.AwliyaActivity --es id qasim
-          sleep 12
-          shot awl_06_qasim
-          adb shell input swipe 540 1700 540 700 400
-          sleep 3
-          shot awl_06b_qasim2
+          cat > /tmp/diag.js <<'JS'
+          (function(){var iw=innerWidth,r=[];var all=document.querySelectorAll('body *');
+          for(var i=0;i<all.length;i++){var e=all[i],b=e.getBoundingClientRect();if(b.width>iw+2||b.right>iw+2||b.left<-2){var cs=getComputedStyle(e);r.push([e.tagName,e.id,String(e.className).slice(0,30),Math.round(b.left),Math.round(b.right),Math.round(b.width),cs.position,cs.display,cs.transform!='none'?cs.transform:'',cs.backdropFilter&&cs.backdropFilter!='none'?'bf':'']);if(r.length>14)break}}
+          var d=document.documentElement;
+          return JSON.stringify({ua:navigator.userAgent,iw:iw,ih:innerHeight,dpr:devicePixelRatio,cw:d.clientWidth,sw:d.scrollWidth,bsw:document.body.scrollWidth,sx:scrollX,sy:scrollY,vv:window.visualViewport?[visualViewport.width,visualViewport.scale]:null,title:(document.getElementById('tt')||{}).textContent,h2:(document.querySelector('.dh h2')||{}).textContent,wide:r})})()
+          JS
+          base64 -w0 /tmp/diag.js > /tmp/d.b64
+          D="eval(atob('$(cat /tmp/d.b64)'))"
+          D2="awlCredits();1"
+          run_one() { # name id js js2
+            adb shell am force-stop $P
+            adb shell "am start -n $P/.AwliyaActivity ${2:+--es id $2} --es js \"$3\" ${4:+--es js2 \"$4\"}"
+            sleep 11
+            shot "$1_a"
+            sleep 9
+            shot "$1_b"
+            adb shell input swipe 540 1700 540 700 400
+            sleep 3
+            shot "$1_c"
+          }
+          run_one nt15 nt15 "$D"
+          run_one qasim qasim "$D"
+          run_one cred "" "awlCredits();1" "$D"
+          adb logcat -d | grep AWLDBG > $S/awldbg.txt
+          adb shell dumpsys webviewupdate | head -30 > $S/webview.txt
+          adb shell pm list packages | grep -i webview >> $S/webview.txt
           adb logcat -d > $S/logcat.txt
           adb shell dumpsys activity activities | grep -i "mResumedActivity" > $S/resumed.txt
           EOF
