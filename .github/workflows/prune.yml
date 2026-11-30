@@ -6,20 +6,20 @@ on:
     types: [completed]
 permissions:
   actions: write
-  contents: write
+  contents: read
 jobs:
   prune:
     runs-on: ubuntu-latest
     steps:
-      - name: archive old APKs to a release, then remove old artifacts, keep latest two builds
+      - name: remove old build artifacts, keep the latest three builds
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -e
           R="repos/$GITHUB_REPOSITORY"
           gh api --paginate "$R/actions/artifacts?per_page=100" --jq '.artifacts[] | select(.expired==false) | {id,name,size_in_bytes,run:.workflow_run.id}' | jq -s '.' > /tmp/arts.json
-          # builds = runs that produced an APK artifact; keep the newest two of them
-          KEEP=$(jq -r '[.[] | select(.name=="Awrad-apk") | .run] | unique | sort | reverse | .[0:2] | .[]' /tmp/arts.json)
+          # builds = runs that produced an APK artifact; keep the newest three of them
+          KEEP=$(jq -r '[.[] | select(.name=="Awrad-apk") | .run] | unique | sort | reverse | .[0:3] | .[]' /tmp/arts.json)
           FLOOR=$(echo "$KEEP" | sort -n | head -1)
           echo "Kept build runs: $KEEP"
           echo "Artifacts before: $(jq length /tmp/arts.json) bytes: $(jq '[.[].size_in_bytes]|add' /tmp/arts.json)"
@@ -27,24 +27,6 @@ jobs:
           # old = artifacts of runs older than the oldest kept build (newer in-flight runs are untouched)
           jq --argjson f "$FLOOR" '[.[] | select(.run < $f)]' /tmp/arts.json > /tmp/old.json
           echo "Old artifacts to remove: $(jq length /tmp/old.json) bytes: $(jq '[.[].size_in_bytes]|add // 0' /tmp/old.json)"
-          if [ "$(jq length /tmp/old.json)" = "0" ]; then echo "nothing to prune"; exit 0; fi
-          gh release view build-archive >/dev/null 2>&1 || gh release create build-archive --prerelease --title "Old builds (APK archive)" --notes "Old Awrad APKs saved before their Actions artifacts were pruned."
-          # 1) save each old APK to the release first (release files do not use Actions storage)
-          jq -r '.[] | select(.name=="Awrad-apk") | "\(.id) \(.run)"' /tmp/old.json > /tmp/apks.txt
-          while read -r aid rid; do
-            num=$(gh api "$R/actions/runs/$rid" --jq '.run_number')
-            name="awrad-build-$num.apk"
-            if gh release view build-archive --json assets --jq '.assets[].name' | grep -qx "$name"; then echo "already archived $name"; continue; fi
-            rm -rf /tmp/a && mkdir /tmp/a
-            gh api "$R/actions/artifacts/$aid/zip" > /tmp/a/z.zip
-            (cd /tmp/a && unzip -q z.zip && mv awrad.apk "$name")
-            gh release upload build-archive "/tmp/a/$name"
-            size=$(gh release view build-archive --json assets --jq ".assets[] | select(.name==\"$name\") | .size")
-            if [ "${size:-0}" -lt 1000000 ]; then echo "archive check failed for $name"; exit 1; fi
-            echo "archived $name ($size bytes)"
-          done < /tmp/apks.txt
-          # 2) only now delete the old artifacts (any failure above stops before this point)
-          total=0
           for id in $(jq -r '.[].id' /tmp/old.json); do
             gh api -X DELETE "$R/actions/artifacts/$id"
           done
