@@ -18,7 +18,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   shots:
-    name: Quran bead menu screenshots
+    name: Admin tree menu screenshots
     runs-on: ubuntu-latest
     timeout-minutes: 30
     if: github.event_name == 'workflow_dispatch' || github.event_name == 'push' || github.event.workflow_run.conclusion == 'success'
@@ -34,7 +34,7 @@ jobs:
           name: Awrad-apk
           path: apk
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          run-id: ${{ github.event.workflow_run.id || inputs.run_id || 46444320074 }}
+          run-id: ${{ github.event.workflow_run.id || inputs.run_id || 46450456460 }}
       - name: script
         run: |
           mkdir -p shots
@@ -47,21 +47,25 @@ jobs:
           adb wait-for-device
           sleep 3
           adb shell am start -n $P/.QuranActivity --ei surah 1
+          sleep 6
+          adb shell am force-stop $P
+          adb shell "sed -i 's#</map>#<long name=\"adminUntil\" value=\"9999999999999\" /></map>#' /data/data/$P/shared_prefs/awrad.xml"
+          adb shell am start -n $P/.QuranActivity --ei surah 1
           sleep 18
-          shot bead_closed
+          shot admin_closed
           adb shell uiautomator dump /sdcard/ui.xml
           adb pull /sdcard/ui.xml $S/ui_closed.xml
           python3 - <<'PYCODE'
           import xml.etree.ElementTree as E,subprocess,re
           t=E.parse('shots/ui_closed.xml')
           for n in t.iter('node'):
-              if n.get('content-desc')=='Menu':
+              if n.get('content-desc')=='Admin menu':
                   z=list(map(int,re.findall(r'\d+',n.get('bounds'))))
                   subprocess.run(['adb','shell','input','tap',str((z[0]+z[2])//2),str((z[1]+z[3])//2)])
                   break
           PYCODE
           sleep 2
-          shot bead_open
+          shot admin_open
           adb shell uiautomator dump /sdcard/ui.xml
           adb pull /sdcard/ui.xml $S/ui_open.xml
           adb logcat -d > $S/logcat.txt
