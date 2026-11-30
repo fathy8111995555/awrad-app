@@ -1,38 +1,52 @@
 name: prune
 on:
   workflow_dispatch:
+  workflow_run:
+    workflows: [build]
+    types: [completed]
 permissions:
   actions: write
-  contents: read
+  contents: write
 jobs:
   prune:
     runs-on: ubuntu-latest
     steps:
-      - name: remove old run artifacts, preserve latest three builds
+      - name: archive old APKs to a release, then remove old artifacts, keep latest two builds
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/workflows/main.yml/runs?per_page=100" --jq '.workflow_runs[] | {id,run_number}' > /tmp/runs.jsonl
-          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" --jq '.artifacts[] | {id,name,size_in_bytes,workflow_run}' > /tmp/artifacts.jsonl
-          python3 - <<'PY'
-          import json
-          runs=[json.loads(x) for x in open('/tmp/runs.jsonl') if x.strip()]
-          runs.sort(key=lambda x:x['run_number'],reverse=True)
-          keep={x['id'] for x in runs[:3]}
-          # Preserve the latest three versions that existed at approval as well.
-          keep.update([46469124103,46454370576,46452690199])
-          arts=[json.loads(x) for x in open('/tmp/artifacts.jsonl') if x.strip()]
-          delete=[x for x in arts if x.get('workflow_run',{}).get('id') not in keep]
-          with open('/tmp/delete.txt','w') as f:
-              for x in delete:f.write(str(x['id'])+' '+str(x['size_in_bytes'])+'\n')
-          print('Protected run IDs:',sorted(keep))
-          print('Artifacts before:',len(arts),'bytes:',sum(x['size_in_bytes'] for x in arts))
-          print('Planned removals:',len(delete),'bytes:',sum(x['size_in_bytes'] for x in delete))
-          PY
+          set -e
+          R="repos/$GITHUB_REPOSITORY"
+          gh api --paginate "$R/actions/artifacts?per_page=100" --jq '.artifacts[] | select(.expired==false) | {id,name,size_in_bytes,run:.workflow_run.id}' | jq -s '.' > /tmp/arts.json
+          # builds = runs that produced an APK artifact; keep the newest two of them
+          KEEP=$(jq -r '[.[] | select(.name=="Awrad-apk") | .run] | unique | sort | reverse | .[0:2] | .[]' /tmp/arts.json)
+          FLOOR=$(echo "$KEEP" | sort -n | head -1)
+          echo "Kept build runs: $KEEP"
+          echo "Artifacts before: $(jq length /tmp/arts.json) bytes: $(jq '[.[].size_in_bytes]|add' /tmp/arts.json)"
+          if [ -z "$FLOOR" ]; then echo "no build with APK found, nothing to do"; exit 0; fi
+          # old = artifacts of runs older than the oldest kept build (newer in-flight runs are untouched)
+          jq --argjson f "$FLOOR" '[.[] | select(.run < $f)]' /tmp/arts.json > /tmp/old.json
+          echo "Old artifacts to remove: $(jq length /tmp/old.json) bytes: $(jq '[.[].size_in_bytes]|add // 0' /tmp/old.json)"
+          if [ "$(jq length /tmp/old.json)" = "0" ]; then echo "nothing to prune"; exit 0; fi
+          gh release view build-archive >/dev/null 2>&1 || gh release create build-archive --prerelease --title "Old builds (APK archive)" --notes "Old Awrad APKs saved before their Actions artifacts were pruned."
+          # 1) save each old APK to the release first (release files do not use Actions storage)
+          jq -r '.[] | select(.name=="Awrad-apk") | "\(.id) \(.run)"' /tmp/old.json > /tmp/apks.txt
+          while read -r aid rid; do
+            num=$(gh api "$R/actions/runs/$rid" --jq '.run_number')
+            name="awrad-build-$num.apk"
+            if gh release view build-archive --json assets --jq '.assets[].name' | grep -qx "$name"; then echo "already archived $name"; continue; fi
+            rm -rf /tmp/a && mkdir /tmp/a
+            gh api "$R/actions/artifacts/$aid/zip" > /tmp/a/z.zip
+            (cd /tmp/a && unzip -q z.zip && mv awrad.apk "$name")
+            gh release upload build-archive "/tmp/a/$name"
+            size=$(gh release view build-archive --json assets --jq ".assets[] | select(.name==\"$name\") | .size")
+            if [ "${size:-0}" -lt 1000000 ]; then echo "archive check failed for $name"; exit 1; fi
+            echo "archived $name ($size bytes)"
+          done < /tmp/apks.txt
+          # 2) only now delete the old artifacts (any failure above stops before this point)
           total=0
-          while read -r id size; do
-            gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id"
-            total=$((total+size))
-          done < /tmp/delete.txt
-          echo "Deleted artifact bytes: $total"
-          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" --jq '.artifacts[] | {id,name,size_in_bytes,workflow_run}'
+          for id in $(jq -r '.[].id' /tmp/old.json); do
+            gh api -X DELETE "$R/actions/artifacts/$id"
+          done
+          echo "Deleted artifact bytes: $(jq '[.[].size_in_bytes]|add // 0' /tmp/old.json)"
+          gh api --paginate "$R/actions/artifacts?per_page=100" --jq '.artifacts[] | {id,name,size_in_bytes}'
