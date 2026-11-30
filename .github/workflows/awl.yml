@@ -47,20 +47,22 @@ jobs:
           adb shell am start -n $P/.MainActivity
           sleep 12
           adb shell am start -n $P/.AwliyaActivity --es id credits
-          sleep 8
-          adb shell dumpsys activity activities | grep -i "mResumedActivity" > $S/resumed1.txt
+          sleep 10
           shot awl_01_credits_top
-          adb shell input tap 180 700
+          sleep 15
+          shot awl_02_credits_t25
+          adb shell input swipe 540 1700 540 700 400
           sleep 3
-          shot awl_02_viewer
-          adb shell input keyevent 4
-          sleep 1
-          adb shell input swipe 540 1700 540 600 400
-          sleep 2
           shot awl_03_credits_scrolled
-          adb shell input swipe 540 1700 540 600 400
-          sleep 2
+          adb shell input swipe 540 1700 540 700 400
+          sleep 3
           shot awl_04_credits_more
+          adb shell input swipe 540 700 540 1800 400
+          adb shell input swipe 540 700 540 1800 400
+          sleep 2
+          adb shell input tap 960 700
+          sleep 4
+          shot awl_05_tap_photo
           adb logcat -d > $S/logcat.txt
           adb shell dumpsys activity activities | grep -i "mResumedActivity" > $S/resumed.txt
           EOF
