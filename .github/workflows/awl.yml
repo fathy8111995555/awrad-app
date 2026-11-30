@@ -46,61 +46,32 @@ jobs:
           sleep 3
           adb shell am start -n $P/.MainActivity
           sleep 12
-          cat > /tmp/diag.js <<'JS'
-          (function(){var iw=innerWidth,r=[];var all=document.querySelectorAll('body *');
-          for(var i=0;i<all.length;i++){var e=all[i],b=e.getBoundingClientRect();if(b.width>iw+2||b.right>iw+2||b.left<-2){var cs=getComputedStyle(e);r.push([e.tagName,e.id,String(e.className).slice(0,30),Math.round(b.left),Math.round(b.right),Math.round(b.width),cs.position,cs.display,cs.transform!='none'?cs.transform:'',cs.backdropFilter&&cs.backdropFilter!='none'?'bf':'']);if(r.length>14)break}}
-          var d=document.documentElement;
-          return JSON.stringify({ua:navigator.userAgent,iw:iw,ih:innerHeight,dpr:devicePixelRatio,cw:d.clientWidth,sw:d.scrollWidth,bsw:document.body.scrollWidth,sx:scrollX,sy:scrollY,vv:window.visualViewport?[visualViewport.width,visualViewport.scale]:null,title:(document.getElementById('tt')||{}).textContent,h2:(document.querySelector('.dh h2')||{}).textContent,wide:r})})()
-          JS
-          base64 -w0 /tmp/diag.js > /tmp/d.b64
-          D="eval(atob('$(cat /tmp/d.b64)'))"
-          D2="awlCredits();1"
-          run_one() { # name id js js2
+          qopen() { # name extras js
             adb shell am force-stop $P
-            adb shell "am start -n $P/.AwliyaActivity ${2:+--es id $2} --es js \"$3\" ${4:+--es js2 \"$4\"}"
-            sleep 11
-            shot "$1_a"
-            sleep 9
-            shot "$1_b"
-            adb shell input swipe 540 1700 540 700 400
-            sleep 3
-            shot "$1_c"
+            adb logcat -c
+            adb shell "am start -W -n $P/.QuranActivity $2 --es js \"$3\"" | grep -E "TotalTime|WaitTime" > $S/$1_time.txt
+            sleep 6
+            shot $1
+            adb logcat -d | grep AWQ >> $S/$1_time.txt
           }
-          run_one nt15 nt15 "$D"
-          run_one qasim qasim "$D"
-          run_one cred "" "awlCredits();1" "$D"
-          cat > /tmp/tapd.py <<'PY'
-          import re,sys,subprocess
-          desc=sys.argv[1]
-          subprocess.run(['adb','shell','uiautomator','dump','/sdcard/u.xml'],capture_output=True)
-          t=subprocess.run(['adb','exec-out','cat','/sdcard/u.xml'],capture_output=True).stdout.decode('utf8','ignore')
-          for m in re.finditer(r'<node[^>]*>',t):
-              n=m.group(0)
-              if 'content-desc="'+desc+'"' in n:
-                  b=re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',n)
-                  x1,y1,x2,y2=map(int,b.groups())
-                  print((x1+x2)//2,(y1+y2)//2)
-                  break
-          PY
+          qopen q1_home ""  "1"
+          qopen q2_baqara "--ei surah 2" "1"
+          qopen q3_kahf50 "--ei surah 18 --ei ayah 50" "1"
+          # scroll jank on Al-Baqara
           adb shell am force-stop $P
-          adb shell am start -n $P/.MainActivity
-          sleep 14
-          shot m_01_home
-          adb shell input tap $(python3 /tmp/tapd.py N)
-          sleep 2
-          shot m_02_menu_open
-          adb exec-out uiautomator dump /dev/tty > $S/menu_ui.xml
-          adb shell input tap 86 1836
-          sleep 2
-          shot m_03_admin_dialog
-          adb shell input keyevent 4
+          adb shell "am start -W -n $P/.QuranActivity --ei surah 2" > /dev/null
+          sleep 8
+          adb shell dumpsys gfxinfo $P reset > /dev/null
+          for i in 1 2 3 4 5 6 7 8 9 10 11 12; do adb shell input swipe 540 1700 540 500 250; done
           sleep 1
-          adb shell input tap 86 1539
-          sleep 4
-          shot m_04_search_panel
-          adb logcat -d | grep AWLDBG > $S/awldbg.txt
-          adb shell dumpsys webviewupdate | head -30 > $S/webview.txt
-          adb shell pm list packages | grep -i webview >> $S/webview.txt
+          adb shell dumpsys gfxinfo $P | head -25 > $S/scroll_gfx.txt
+          shot q4_after_scroll
+          qopen q5_settings "--ei surah 1" "sheet();1"
+          qopen q6_dark "--ei surah 1" "st.theme='dark';sv('theme','dark');apply();1"
+          qopen q7_search "" "var q=document.querySelector('#q');q.value='الصبر';q.dispatchEvent(new Event('input'));1"
+          qopen q8_audio "--ei surah 1" "playAyah(1,1);1"
+          sleep 6
+          shot q9_audio_later
           adb logcat -d > $S/logcat.txt
           adb shell dumpsys activity activities | grep -i "mResumedActivity" > $S/resumed.txt
           EOF
