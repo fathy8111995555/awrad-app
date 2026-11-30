@@ -1,5 +1,7 @@
 name: awl
 on:
+  push:
+    paths: ['.github/workflows/awl.yml']
   workflow_run:
     workflows: [build]
     types: [completed]
@@ -19,7 +21,7 @@ jobs:
     name: awliya screenshots
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push' || github.event.workflow_run.conclusion == 'success'
     steps:
       - name: kvm
         run: |
@@ -32,7 +34,7 @@ jobs:
           name: Awrad-apk
           path: apk
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          run-id: ${{ github.event.workflow_run.id || inputs.run_id }}
+          run-id: ${{ github.event.workflow_run.id || inputs.run_id || 46393719435 }}
       - name: script
         run: |
           mkdir -p shots
@@ -46,34 +48,43 @@ jobs:
           sleep 3
           adb shell am start -n $P/.MainActivity
           sleep 12
-          qopen() { # name extras js
+          cat > /tmp/tapd.py <<'PY'
+          import re,sys,subprocess
+          desc=sys.argv[1]
+          subprocess.run(['adb','shell','uiautomator','dump','/sdcard/u.xml'],capture_output=True)
+          t=subprocess.run(['adb','exec-out','cat','/sdcard/u.xml'],capture_output=True).stdout.decode('utf8','ignore')
+          for m in re.finditer(r'<node[^>]*>',t):
+              n=m.group(0)
+              if 'content-desc="'+desc+'"' in n:
+                  b=re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',n)
+                  x1,y1,x2,y2=map(int,b.groups())
+                  print((x1+x2)//2,(y1+y2)//2)
+                  break
+          PY
+          adb shell am force-stop $P
+          adb shell am start -n $P/.MainActivity
+          sleep 14
+          adb shell input tap $(python3 /tmp/tapd.py N)
+          sleep 2
+          shot v_01_drawer
+          adb shell input tap 86 1539
+          sleep 4
+          shot v_02_search_panel
+          tool() { # name js
             adb shell am force-stop $P
             adb logcat -c
-            adb shell "am start -W -n $P/.QuranActivity $2 --es js \"$3\"" | grep -E "TotalTime|WaitTime" > $S/$1_time.txt
-            sleep 6
+            adb shell "am start -W -n $P/.ToolsActivity --es js \"$2\"" | grep -E "TotalTime" > $S/$1_time.txt
+            sleep 9
             shot $1
-            adb logcat -d | grep AWQ >> $S/$1_time.txt
+            adb logcat -d | grep -E "AWT|CONSOLE" | head -20 >> $S/$1_time.txt
           }
-          qopen q1_home ""  "1"
-          qopen q2_baqara "--ei surah 2" "1"
-          qopen q3_kahf50 "--ei surah 18 --ei ayah 50" "1"
-          # scroll jank on Al-Baqara
-          adb shell am force-stop $P
-          adb shell "am start -W -n $P/.QuranActivity --ei surah 2" > /dev/null
-          sleep 8
-          adb shell dumpsys gfxinfo $P reset > /dev/null
-          for i in 1 2 3 4 5 6 7 8 9 10 11 12; do adb shell input swipe 540 1700 540 500 250; done
-          sleep 1
-          adb shell dumpsys gfxinfo $P | head -25 > $S/scroll_gfx.txt
-          shot q4_after_scroll
-          qopen q5_settings "--ei surah 1" "sheet();1"
-          qopen q6_dark "--ei surah 1" "st.theme='dark';sv('theme','dark');apply();1"
-          qopen q7_search "" "var q=document.querySelector('#q');q.value='الصبر';q.dispatchEvent(new Event('input'));1"
-          qopen q8_audio "--ei surah 1" "playAyah(1,1);1"
-          sleep 6
-          shot q9_audio_later
+          tool t1_pray "sidebarGo('plus');AWP.go('pray')"
+          tool t2_pray_again "sidebarGo('plus');AWP.go('pray')"
+          tool t3_notebook "awOpenTool('awShowJournal')"
+          tool t4_dhikr "sidebarGo('dhikr')"
+          tool t5_wird "sidebarGo('wird')"
+          tool t6_planetary "sidebarGo('planetary')"
           adb logcat -d > $S/logcat.txt
-          adb shell dumpsys activity activities | grep -i "mResumedActivity" > $S/resumed.txt
           EOF
           echo done
       - name: run
