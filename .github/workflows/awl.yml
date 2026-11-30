@@ -79,9 +79,7 @@ jobs:
             adb shell uiautomator dump /sdcard/u.xml; adb exec-out cat /sdcard/u.xml | grep -o 'text="[^"]*"' | head -25 >> $S/$1_time.txt
             adb logcat -d | grep -E "AWT|CONSOLE" | head -20 >> $S/$1_time.txt
           }
-          tool x1_pray "awOpenTool('awShowPrayerTimes')"
-          tool x2_notebook "awOpenTool('awShowJournal')"
-          tool x3_prayfn "awShowPrayerTimes();openAwTools()"
+          tool x1_pray "console.log('AWT D0 '+typeof awOpenTool+' '+typeof awShowPrayerTimes);awOpenTool('awShowPrayerTimes');var m=document.getElementById('awToolsModal');console.log('AWT D1 '+!!m+' '+(m&&m.className)+' '+(m&&m.innerText.length));setTimeout(function(){var m=document.getElementById('awToolsModal');console.log('AWT D2 '+!!m+' '+(m&&m.className)+' '+(m&&m.innerText.slice(0,60)))},3000);setTimeout(function(){var m=document.getElementById('awToolsModal');console.log('AWT D3 '+!!m+' '+(m&&m.className)+' '+(m&&m.innerText.slice(0,60)))},7000)"
           adb logcat -d > $S/logcat.txt
           EOF
           echo done
