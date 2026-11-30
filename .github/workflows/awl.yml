@@ -90,11 +90,12 @@ jobs:
           sleep 2
           shot m_02_menu_open
           adb exec-out uiautomator dump /dev/tty > $S/menu_ui.xml
-          adb shell input tap $(python3 /tmp/tapd.py "وضع المشرف")
+          adb shell input tap 86 1836
           sleep 2
           shot m_03_admin_dialog
           adb shell input keyevent 4
-          adb shell input tap $(python3 /tmp/tapd.py "بحث سريع")
+          sleep 1
+          adb shell input tap 86 1539
           sleep 4
           shot m_04_search_panel
           adb logcat -d | grep AWLDBG > $S/awldbg.txt
