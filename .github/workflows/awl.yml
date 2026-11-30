@@ -69,6 +69,34 @@ jobs:
           run_one nt15 nt15 "$D"
           run_one qasim qasim "$D"
           run_one cred "" "awlCredits();1" "$D"
+          cat > /tmp/tapd.py <<'PY'
+          import re,sys,subprocess
+          desc=sys.argv[1]
+          subprocess.run(['adb','shell','uiautomator','dump','/sdcard/u.xml'],capture_output=True)
+          t=subprocess.run(['adb','exec-out','cat','/sdcard/u.xml'],capture_output=True).stdout.decode('utf8','ignore')
+          for m in re.finditer(r'<node[^>]*>',t):
+              n=m.group(0)
+              if 'content-desc="'+desc+'"' in n:
+                  b=re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',n)
+                  x1,y1,x2,y2=map(int,b.groups())
+                  print((x1+x2)//2,(y1+y2)//2)
+                  break
+          PY
+          adb shell am force-stop $P
+          adb shell am start -n $P/.MainActivity
+          sleep 14
+          shot m_01_home
+          adb shell input tap $(python3 /tmp/tapd.py N)
+          sleep 2
+          shot m_02_menu_open
+          adb exec-out uiautomator dump /dev/tty > $S/menu_ui.xml
+          adb shell input tap $(python3 /tmp/tapd.py "وضع المشرف")
+          sleep 2
+          shot m_03_admin_dialog
+          adb shell input keyevent 4
+          adb shell input tap $(python3 /tmp/tapd.py "بحث سريع")
+          sleep 4
+          shot m_04_search_panel
           adb logcat -d | grep AWLDBG > $S/awldbg.txt
           adb shell dumpsys webviewupdate | head -30 > $S/webview.txt
           adb shell pm list packages | grep -i webview >> $S/webview.txt
