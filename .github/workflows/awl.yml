@@ -77,14 +77,14 @@ jobs:
           JSX
           sed -i 's/^ *//' /tmp/dbg.js
           tool() { # name fn
-            sed "s/FNX/$2/" /tmp/dbg.js > /tmp/d2.js
+            (echo "setTimeout(function(){"; sed "s/FNX/$2/" /tmp/dbg.js; echo "},6000);") > /tmp/d2.js
             adb push /tmp/d2.js /sdcard/js.txt
             adb shell am force-stop $P
             adb logcat -c
             adb shell 'am start -W -n com.fathyoman.awrad/.ToolsActivity --es js "$(cat /sdcard/js.txt)"' | grep -E "TotalTime" > $S/$1_time.txt
-            sleep 3
-            shot $1_a
             sleep 5
+            shot $1_a
+            sleep 7
             shot $1_b
           }
           tool x1_pray awShowPrayerTimes
