@@ -72,14 +72,14 @@ jobs:
             adb shell am force-stop $P
             adb logcat -c
             adb shell "am start -W -n $P/.ToolsActivity --es js \"$2\"" | grep -E "TotalTime" > $S/$1_time.txt
-            sleep 2
+            sleep 3
             shot $1_a
-            sleep 6
+            sleep 5
             shot $1_b
             adb shell uiautomator dump /sdcard/u.xml; adb exec-out cat /sdcard/u.xml | grep -o 'text="[^"]*"' | head -25 >> $S/$1_time.txt
             adb logcat -d | grep -E "AWT|CONSOLE" | head -20 >> $S/$1_time.txt
           }
-          tool x1_pray "console.log('AWT D0 '+typeof awOpenTool+' '+typeof awShowPrayerTimes);awOpenTool('awShowPrayerTimes');var m=document.getElementById('awToolsModal');console.log('AWT D1 '+!!m+' '+(m&&m.className)+' '+(m&&m.innerText.length));setTimeout(function(){var m=document.getElementById('awToolsModal');console.log('AWT D2 '+!!m+' '+(m&&m.className)+' '+(m&&m.innerText.slice(0,60)))},3000);setTimeout(function(){var m=document.getElementById('awToolsModal');console.log('AWT D3 '+!!m+' '+(m&&m.className)+' '+(m&&m.innerText.slice(0,60)))},7000)"
+          tool x1_pray "var dbg=function(m){var d=document.getElementById('dbgx');if(!d){d=document.createElement('div');d.id='dbgx';d.style.cssText='position:fixed;top:40px;left:0;right:0;z-index:99999;background:#fff;color:#000;font:12px monospace;white-space:pre-wrap';document.body.appendChild(d)}d.textContent+=m+' | '};var st=function(t){var m=document.getElementById('awToolsModal');dbg(t+' m='+!!m+' cls='+(m&&m.className)+' len='+(m&&m.innerText.length)+' ready='+document.readyState)};dbg('D0 '+typeof awOpenTool+' '+typeof awShowPrayerTimes);try{awOpenTool('awShowPrayerTimes')}catch(e){dbg('ERR '+e)}st('D1');setTimeout(function(){st('D2')},1500);setTimeout(function(){st('D3')},4500)"
           adb logcat -d > $S/logcat.txt
           EOF
           echo done
