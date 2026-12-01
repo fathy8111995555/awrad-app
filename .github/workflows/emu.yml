@@ -123,6 +123,29 @@ jobs:
           done
           adb shell settings put system font_scale 1.0
           adb shell wm density reset
+          adb shell am force-stop $P
+          adb shell am start -n $P/.WidgetPreviewActivity
+          sleep 6
+          shot 40_widget_preview
+          printf '<?xml version="1.0" encoding="utf-8" standalone="yes" ?>\n<map><boolean name="lockNotif" value="true" /></map>\n' > /tmp/pralert.xml
+          adb shell am force-stop $P
+          U=$(adb shell stat -c %u /data/data/$P | tr -d '\r')
+          adb push /tmp/pralert.xml /data/data/$P/shared_prefs/pralert.xml
+          adb shell chown $U:$U /data/data/$P/shared_prefs/pralert.xml
+          adb shell chmod 660 /data/data/$P/shared_prefs/pralert.xml
+          adb shell restorecon /data/data/$P/shared_prefs/pralert.xml
+          adb shell am start -n $P/.MenuActivity
+          sleep 8
+          adb shell cmd statusbar expand-notifications
+          sleep 3
+          shot 42_shade
+          adb shell cmd statusbar collapse
+          adb shell input keyevent 223
+          sleep 2
+          adb shell input keyevent 224
+          sleep 3
+          shot 43_lockscreen
+          adb shell input keyevent 82
           adb logcat -d > $S/logcat.txt
           adb shell dumpsys activity activities | grep -iE "mResumedActivity|topResumedActivity" > $S/resumed.txt || true
           EOF
