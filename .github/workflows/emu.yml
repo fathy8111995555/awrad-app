@@ -146,6 +146,19 @@ jobs:
           sleep 3
           shot 43_lockscreen
           adb shell input keyevent 82
+          for CFG in "1.0 0" "2.0 1"; do
+            set -- $CFG
+            adb shell settings put system font_scale $1
+            if [ "$2" = 1 ]; then adb shell wm density 560; else adb shell wm density reset; fi
+            adb shell am force-stop $P
+            adb shell am start -n $P/.MenuActivity
+            sleep 7
+            adb shell input tap 101 1909
+            sleep 2
+            shot "44_arc_f$1_d$2"
+          done
+          adb shell settings put system font_scale 1.0
+          adb shell wm density reset
           adb logcat -d > $S/logcat.txt
           adb shell dumpsys activity activities | grep -iE "mResumedActivity|topResumedActivity" > $S/resumed.txt || true
           EOF
