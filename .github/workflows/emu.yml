@@ -146,6 +146,10 @@ jobs:
           sleep 3
           shot 43_lockscreen
           adb shell input keyevent 82
+          star_xy() {
+            adb shell uiautomator dump /sdcard/u.xml > /dev/null 2>&1
+            adb exec-out cat /sdcard/u.xml | python3 -c "import re,sys;t=sys.stdin.read();m=re.search(r'content-desc=.Menu.[^>]*bounds=.\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\].',t);print((int(m[1])+int(m[3]))//2,(int(m[2])+int(m[4]))//2) if m else print('101 1909')"
+          }
           for CFG in "1.0 0" "2.0 1"; do
             set -- $CFG
             adb shell settings put system font_scale $1
@@ -153,9 +157,22 @@ jobs:
             adb shell am force-stop $P
             adb shell am start -n $P/.MenuActivity
             sleep 7
-            adb shell input tap 101 1909
+            shot "45_menu_closed_f$1_d$2"
+            XY=$(star_xy)
+            echo "star $XY" >> $S/star.txt
+            adb shell input tap $XY
             sleep 2
             shot "44_arc_f$1_d$2"
+            adb shell input tap $XY
+            sleep 1
+            adb shell input tap 84 198
+            sleep 3
+            shot "47_drawer_f$1_d$2"
+            adb shell input keyevent 4
+            sleep 1
+            adb shell am start -n $P/.JawahirActivity
+            sleep 6
+            shot "46_jawahir_f$1_d$2"
           done
           adb shell settings put system font_scale 1.0
           adb shell wm density reset
