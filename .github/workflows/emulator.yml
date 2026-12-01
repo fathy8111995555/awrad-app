@@ -1,0 +1,97 @@
+name: emulator
+
+on:
+  workflow_dispatch:
+    inputs:
+      before_run:
+        description: 'build run id (before)'
+        required: false
+      after_run:
+        description: 'build run id (after)'
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: enable kvm
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: apks from earlier build runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p apk/after apk/before
+          gh run download "${{ inputs.after_run }}" -n Awrad-apk -D apk/after -R "$GITHUB_REPOSITORY"
+          if [ -n "${{ inputs.before_run }}" ]; then
+            gh run download "${{ inputs.before_run }}" -n Awrad-apk -D apk/before -R "$GITHUB_REPOSITORY" || true
+          fi
+          find apk -type f
+
+      - name: screenshot script
+        run: |
+          cat > emu_shots.sh <<'EOS'
+          #!/usr/bin/env bash
+          # Runs inside the emulator job: installs each APK, sets font scale / display size, screenshots screens.
+          set -u
+          OUT=shots; mkdir -p "$OUT"
+          adb root >/dev/null 2>&1 || true
+          sleep 3
+          BASE=$(adb shell wm density | grep -o '[0-9]*$' | tail -1)
+          BIG=$(( BASE * 13 / 10 ))
+          PKG=com.fathyoman.awrad
+          ACTS=("MainActivity" "MenuActivity" "SettingsActivity" "TasbeehActivity" "CalendarActivity" "LibraryActivity" "AudioLibraryActivity")
+          for V in before after; do
+            APK="apk/$V/awrad.apk"; [ -f "$APK" ] || continue
+            adb uninstall $PKG >/dev/null 2>&1 || true
+            adb install -r -g "$APK" || continue
+            for CFG in "1.0 $BASE" "1.3 $BASE" "2.0 $BASE" "2.0 $BIG"; do
+              set -- $CFG; FS=$1; DN=$2
+              adb shell settings put system font_scale $FS
+              adb shell wm density $DN
+              sleep 2
+              TAG="${V}_f${FS}_d${DN}"
+              for A in "${ACTS[@]}"; do
+                adb shell am force-stop $PKG
+                adb shell am start -n $PKG/.$A >/dev/null 2>&1
+                sleep 5
+                adb exec-out screencap -p > "$OUT/${TAG}_${A}.png"
+              done
+              adb shell am force-stop $PKG
+              adb shell am start -n $PKG/.PageActivity -e page a444 >/dev/null 2>&1
+              sleep 6
+              adb exec-out screencap -p > "$OUT/${TAG}_PageActivity_a444.png"
+              adb shell input tap 540 1200 >/dev/null 2>&1 || true
+              sleep 2
+              adb exec-out screencap -p > "$OUT/${TAG}_PageActivity_a444_tap.png"
+            done
+            adb shell wm density reset; adb shell settings put system font_scale 1.0
+          done
+          ls -la "$OUT"
+          EOS
+
+      - name: screenshots
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: bash emu_shots.sh
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: emulator-shots
+          path: shots
+          retention-days: 7
