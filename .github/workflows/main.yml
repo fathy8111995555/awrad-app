@@ -213,3 +213,92 @@ jobs:
           path: build/pack-*.zip
           retention-days: 14
           if-no-files-found: error
+
+  publish:
+    name: publish update
+    runs-on: ubuntu-latest
+    needs: apk
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    env:
+      UPDATES_REPO: fathyoman/awrad-updates
+      GH_TOKEN: ${{ secrets.UPDATES_TOKEN }}
+    steps:
+      - name: token present
+        run: |
+          if [ -z "$GH_TOKEN" ]; then echo "UPDATES_TOKEN not set; auto-publish skipped"; echo "SKIP=1" >> "$GITHUB_ENV"; fi
+
+      - name: switch (auto-publish.json in awrad-updates; missing file = on)
+        if: env.SKIP != '1'
+        run: |
+          code=$(curl -s -o /tmp/flag.json -w '%{http_code}' "https://raw.githubusercontent.com/$UPDATES_REPO/main/auto-publish.json?t=$(date +%s)")
+          echo "flag http $code"
+          if [ "$code" = "200" ]; then
+            if python3 -c "import json,sys; sys.exit(0 if json.load(open('/tmp/flag.json')).get('enabled', True) else 1)"; then :; else echo "auto-publish is switched off"; echo "SKIP=1" >> "$GITHUB_ENV"; fi
+          elif [ "$code" != "404" ]; then echo "cannot read switch; not publishing"; echo "SKIP=1" >> "$GITHUB_ENV"; fi
+
+      - name: build tools
+        if: env.SKIP != '1'
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "build-tools;33.0.2" > /dev/null
+          echo "$ANDROID_HOME/build-tools/33.0.2" >> "$GITHUB_PATH"
+
+      - name: this build
+        if: env.SKIP != '1'
+        uses: actions/download-artifact@v4
+        with:
+          name: Awrad-apk
+          path: /tmp/new
+
+      - name: smoke check (version up, same signing key as the published one)
+        if: env.SKIP != '1'
+        run: |
+          set -e
+          NEW=/tmp/new/awrad.apk
+          pkg=$(aapt2 dump badging $NEW | sed -n "s/^package: name='\([^']*\)'.*/\1/p")
+          vc=$(aapt2 dump badging $NEW | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" | head -1)
+          vn=$(aapt2 dump badging $NEW | sed -n "s/.*versionName='\([^']*\)'.*/\1/p" | head -1)
+          cert=$(apksigner verify --print-certs $NEW | sed -n 's/.*certificate SHA-256 digest: //p' | head -1)
+          echo "new: $pkg vc=$vc vn=$vn cert=$cert"
+          [ "$pkg" = "com.fathyoman.awrad" ] || { echo "unexpected package $pkg"; exit 1; }
+          [ -n "$vc" ] && [ -n "$cert" ] || { echo "no versionCode/cert"; exit 1; }
+          unzip -l $NEW | grep -q "classes.dex" || { echo "no dex"; exit 1; }
+          echo "VC=$vc" >> "$GITHUB_ENV"; echo "VN=$vn" >> "$GITHUB_ENV"; echo "CERT=$cert" >> "$GITHUB_ENV"
+          OLDURL="https://github.com/$UPDATES_REPO/releases/download/app-latest/awrad.apk"
+          if curl -sfL "$OLDURL" -o /tmp/old.apk; then
+            oldvc=$(aapt2 dump badging /tmp/old.apk | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" | head -1)
+            oldcert=$(apksigner verify --print-certs /tmp/old.apk | sed -n 's/.*certificate SHA-256 digest: //p' | head -1)
+            echo "published: vc=$oldvc cert=$oldcert"
+            [ "$cert" = "$oldcert" ] || { echo "SIGNING KEY DIFFERS from the published build; not publishing"; exit 1; }
+            [ "$vc" -gt "$oldvc" ] || { echo "versionCode not higher than published; not publishing"; exit 1; }
+            echo "HAVE_OLD=1" >> "$GITHUB_ENV"
+          else
+            echo "nothing published yet"
+          fi
+
+      - name: keep the previous release (apk-prev), then publish
+        if: env.SKIP != '1'
+        run: |
+          set -e
+          if [ "$HAVE_OLD" = "1" ]; then
+            mkdir -p /tmp/prev
+            cp /tmp/old.apk /tmp/prev/awrad.apk
+            curl -sfL "https://github.com/$UPDATES_REPO/releases/download/app-latest/apk.json" -o /tmp/prev/apk.json || true
+            gh release delete apk-prev -R "$UPDATES_REPO" --cleanup-tag -y 2>/dev/null || true
+            files="/tmp/prev/awrad.apk"; [ -s /tmp/prev/apk.json ] && files="$files /tmp/prev/apk.json"
+            gh release create apk-prev -R "$UPDATES_REPO" -t "النسخة السابقة (للرجوع)" -n "rollback copy of the build that was live before the last publish" $files
+          fi
+          sha=$(sha256sum /tmp/new/awrad.apk | cut -d' ' -f1)
+          size=$(stat -c %s /tmp/new/awrad.apk)
+          python3 - <<PY
+          import json,time
+          json.dump({"versionCode":int("$VC"),"versionName":"$VN","sha256":"$sha","size":int("$size"),"cert":"$CERT","run":int("$GITHUB_RUN_NUMBER"),"ts":int(time.time()*1000),"auto":True}, open('/tmp/new/apk.json','w'), indent=2)
+          PY
+          if ! gh release view app-latest -R "$UPDATES_REPO" >/dev/null 2>&1; then
+            gh release create app-latest -R "$UPDATES_REPO" -t "آخر نسخة من التطبيق" -n "published automatically after a green build"
+          fi
+          # apk first, then apk.json: a phone that reads the old json meanwhile fails its sha check and retries later
+          gh release upload app-latest /tmp/new/awrad.apk -R "$UPDATES_REPO" --clobber
+          gh release upload app-latest /tmp/new/apk.json -R "$UPDATES_REPO" --clobber
+          echo "published versionCode $VC sha $sha"
