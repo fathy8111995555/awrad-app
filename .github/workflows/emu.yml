@@ -109,7 +109,7 @@ jobs:
           sleep 6
           shot 09_awliya_card
           adb logcat -d > $S/logcat.txt
-          adb shell dumpsys activity activities | grep -i "mResumedActivity" > $S/resumed.txt
+          adb shell dumpsys activity activities | grep -iE "mResumedActivity|topResumedActivity" > $S/resumed.txt || true
           EOF
           echo done
       - name: run
