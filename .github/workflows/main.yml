@@ -2,7 +2,7 @@ name: build
 
 on:
   push:
-    branches: [main]
+    branches: [main, arc]
     paths-ignore:
       - 'MASTER.md'
   workflow_dispatch:
@@ -226,6 +226,7 @@ jobs:
       - name: token present
         run: |
           if [ -z "$GH_TOKEN" ]; then echo "UPDATES_TOKEN not set; auto-publish skipped"; echo "SKIP=1" >> "$GITHUB_ENV"; fi
+          if [ "$GITHUB_REF_NAME" != "main" ]; then echo "preview branch $GITHUB_REF_NAME: never published"; echo "SKIP=1" >> "$GITHUB_ENV"; fi
 
       - name: switch (auto-publish.json in awrad-updates; missing file = on)
         if: env.SKIP != '1'
