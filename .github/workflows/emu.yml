@@ -108,6 +108,21 @@ jobs:
           adb shell am start -n $P/.AwliyaActivity --es id ali
           sleep 6
           shot 09_awliya_card
+          for CFG in "1.0 0" "1.3 0" "2.0 0" "2.0 1"; do
+            set -- $CFG
+            adb shell settings put system font_scale $1
+            if [ "$2" = 1 ]; then adb shell wm density 560; else adb shell wm density reset; fi
+            sleep 2
+            for A in "PageActivity -e page a444" "PageActivity -e page a555" "MenuActivity" "SettingsActivity" "TasbeehActivity" "LibraryActivity"; do
+              nm=$(echo "$A" | tr -cd "A-Za-z0-9")
+              adb shell am force-stop $P
+              adb shell am start -n $P/.$A
+              sleep 7
+              shot "30_f$1_d$2_$nm"
+            done
+          done
+          adb shell settings put system font_scale 1.0
+          adb shell wm density reset
           adb logcat -d > $S/logcat.txt
           adb shell dumpsys activity activities | grep -iE "mResumedActivity|topResumedActivity" > $S/resumed.txt || true
           EOF
