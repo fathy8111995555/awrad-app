@@ -13,9 +13,9 @@ permissions:
 
 env:
   # read-only public links to the asset bundle, in three parts (Drive caps single uploads at 25 MB)
-  ASSETS_URL_1: "https://drive.usercontent.google.com/download?id=1fm3jEMVeyJY4h_f4t4RHbHiPGCrCRjwq&export=download"
-  ASSETS_URL_2: "https://drive.usercontent.google.com/download?id=1EdwEFSdVnCI3TBFcTBCyXIm_p1B6LiTM&export=download"
-  ASSETS_URL_3: "https://drive.usercontent.google.com/download?id=1N4I5eFuNBVlTOrScW9ZB85okw-uqOvPG&export=download"
+  ASSETS_URL_1: ${{ secrets.ASSETS_URL_1 }}
+  ASSETS_URL_2: ${{ secrets.ASSETS_URL_2 }}
+  ASSETS_URL_3: ${{ secrets.ASSETS_URL_3 }}
   KEY_ALIAS: awrad
 
 jobs:
@@ -302,3 +302,4 @@ jobs:
           gh release upload app-latest /tmp/new/awrad.apk -R "$UPDATES_REPO" --clobber
           gh release upload app-latest /tmp/new/apk.json -R "$UPDATES_REPO" --clobber
           echo "published versionCode $VC sha $sha"
+
