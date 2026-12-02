@@ -1,0 +1,85 @@
+name: emu-arc
+on:
+  push:
+    branches: [arc]
+    paths: ['.github/arcemu.trigger']
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: emu-arc
+  cancel-in-progress: true
+jobs:
+  shots:
+    name: arc emulator shots (no publish)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    if: github.ref == 'refs/heads/arc'
+    steps:
+      - name: kvm
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: apk of latest green arc build
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          RID=$(gh run list --repo $GITHUB_REPOSITORY --branch arc --workflow build --status success --limit 1 --json databaseId -q '.[0].databaseId')
+          echo "run $RID"
+          gh run download $RID --repo $GITHUB_REPOSITORY -n Awrad-apk -D apk
+          ls -la apk
+      - name: script
+        run: |
+          mkdir -p shots
+          cat > /tmp/emu.sh <<'EOF'
+          P=com.fathyoman.awrad
+          S=$GITHUB_WORKSPACE/shots
+          shot() { adb exec-out screencap -p > "$S/$1.png"; }
+          adb install -r $GITHUB_WORKSPACE/apk/awrad.apk
+          adb shell pm grant $P android.permission.POST_NOTIFICATIONS
+          adb root
+          adb wait-for-device
+          sleep 3
+          adb shell am start -n $P/.MenuActivity
+          sleep 10
+          adb shell am force-stop $P
+          printf '<?xml version="1.0" encoding="utf-8" standalone="yes" ?>\n<map><long name="adminUntil" value="9999999999999" /></map>\n' > /tmp/awrad.xml
+          U=$(adb shell stat -c %u /data/data/$P | tr -d '\r')
+          adb push /tmp/awrad.xml /data/data/$P/shared_prefs/awrad.xml
+          adb shell chown $U:$U /data/data/$P/shared_prefs/awrad.xml
+          adb shell chmod 660 /data/data/$P/shared_prefs/awrad.xml
+          adb shell restorecon /data/data/$P/shared_prefs/awrad.xml
+          for PG in vav alstkasa a444; do
+            adb shell am force-stop $P
+            adb shell am start -n $P/.PageActivity -e page $PG
+            sleep 8
+            shot "50_${PG}_top"
+            for k in 1 2 3 4 5 6 7 8; do
+              adb shell input swipe 540 1900 540 500 300
+              sleep 1
+              shot "51_${PG}_s$k"
+            done
+          done
+          adb logcat -d > $S/logcat.txt
+          EOF
+          echo done
+      - name: run
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: default
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          script: bash /tmp/emu.sh
+      - name: publish shots-arc branch (screenshots only)
+        if: always()
+        run: |
+          cd shots
+          git init -q
+          git checkout -q -b shots-arc
+          git add -A
+          git -c user.email=ci@example.com -c user.name=ci commit -qm shots
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" shots-arc
