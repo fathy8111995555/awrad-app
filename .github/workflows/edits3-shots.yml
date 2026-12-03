@@ -169,7 +169,7 @@ jobs:
               adb shell am start -n $P/.MainActivity
               sleep 12
               shot ${T}_${K}_home
-              adb shell "am start -n $P/.ToolsActivity --es js \"awOpenTool('awShowPrayerTimes')\""
+              adb shell "am start -n $P/.ToolsActivity --es js \"sidebarGo('plus');AWP.go('pray')\""
               sleep 20
               shot ${T}_${K}_prayer_dialog
               adb shell input keyevent 4
@@ -183,7 +183,7 @@ jobs:
           setskin classic
           adb shell am start -n $P/.MainActivity
           sleep 12
-          adb shell input tap 500 198
+          adb shell input tap 70 133
           sleep 3
           shot menu_classic
           adb shell input keyevent 4
@@ -191,7 +191,7 @@ jobs:
           adb shell pm grant $P android.permission.ACCESS_COARSE_LOCATION
           adb emu geo fix 30.79 31.0
           sleep 2
-          adb shell "am start -n $P/.ToolsActivity --es js \"awOpenTool('awShowPrayerTimes')\""
+          adb shell "am start -n $P/.ToolsActivity --es js \"sidebarGo('plus');AWP.go('pray')\""
           sleep 22
           shot prayer_gps
           adb logcat -d > $S/logcat.txt
