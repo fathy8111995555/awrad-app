@@ -197,6 +197,41 @@ jobs:
           adb shell "am start -n $P/.ToolsActivity --es js \"awOpenTool('awShowFavorites')\""
           sleep 20
           shot favorites_empty
+          tap_text() {
+            adb shell uiautomator dump /sdcard/u.xml > /dev/null
+            adb pull /sdcard/u.xml /tmp/u.xml > /dev/null
+            XY=$(python3 - "$1" <<'PY'
+          import sys,re
+          t=sys.argv[1];x=open('/tmp/u.xml',encoding='utf-8').read()
+          for m in re.finditer(r'<node[^>]*>',x):
+              n=m.group(0)
+              tx=re.search(r' text="([^"]*)"',n);cd=re.search(r'content-desc="([^"]*)"',n)
+              if (tx and t in tx.group(1)) or (cd and t in cd.group(1)):
+                  b=re.search(r'bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"',n)
+                  if b:
+                      a=list(map(int,b.groups()));print((a[0]+a[2])//2,(a[1]+a[3])//2);break
+          PY
+          )
+            echo "tap $1 -> $XY"
+            [ -n "$XY" ] && adb shell input tap $XY
+          }
+          e_size() {
+            W=$1; H=$2; T=$3
+            adb shell wm size ${W}x${H}
+            adb shell wm density 420
+            adb shell am start -n $P/.PageActivity --es page yasenh
+            sleep 12
+            shot ${T}_quran_bar
+            tap_text "القارئ"
+            sleep 3
+            shot ${T}_quran_dropdown
+            adb shell input keyevent 4
+          }
+          setskin classic
+          e_size 1092 2400 e390
+          e_size 840 1700 e320
+          adb shell wm size reset
+          adb shell wm density reset
           adb logcat -d > $S/logcat.txt
           EOF
           echo done
