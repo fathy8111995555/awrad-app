@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+<item><shape android:shape="rectangle"><gradient android:angle="270" android:startColor="#0E4A38" android:centerColor="#08291E" android:endColor="#031510"/></shape></item>
+<item android:gravity="left|bottom" android:left="30dp" android:width="150dp" android:height="52dp"><vector android:width="150dp" android:height="52dp" android:viewportWidth="150" android:viewportHeight="52"><path android:fillColor="#40E4C76B" android:pathData="M0,52 L0,34 Q14,14 28,34 L28,52 Z M30,52 L30,26 Q44,2 58,26 L58,52 Z M60,52 L60,38 Q73,22 86,38 L86,52 Z M92,52 L92,10 L96,0 L100,10 L100,52 Z M104,52 L104,30 Q118,12 132,30 L132,52 Z M136,52 L136,40 L150,40 L150,52 Z"/></vector></item>
+<item android:gravity="bottom" android:height="2dp"><shape android:shape="rectangle"><gradient android:angle="0" android:startColor="#00E4C76B" android:centerColor="#FFE4C76B" android:endColor="#00E4C76B"/></shape></item>
+</layer-list>

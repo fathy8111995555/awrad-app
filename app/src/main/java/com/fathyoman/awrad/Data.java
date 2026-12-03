@@ -1,0 +1,2439 @@
+package com.fathyoman.awrad;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.content.res.AssetManager;
+import android.graphics.Typeface;
+import android.net.Uri;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.security.MessageDigest;
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+
+/**
+ * Loads the shipped page data (assets/pages.json + assets/manifest.json + assets/text/*)
+ * and keeps every edit the admin makes in an on-device overlay. The shipped files are
+ * never modified: restoring drops the overlay entry, so the original bytes always win.
+ */
+public final class Data {
+
+    public static final String DEFAULT_PASSWORD = "1234";
+
+    private static Context app;
+    private static SharedPreferences prefs;
+    private static JSONObject root = null;      // assets/pages.json
+    private static JSONObject overlay = null;   // files/overlay/overlay.json
+    private static JSONObject theme = null;     // merged theme
+    private static File overlayFile;
+    private static File overlayDir;
+    private static Typeface face;
+    private static String faceName;
+
+    private Data() {
+    }
+
+    public static synchronized void init(Context c) {
+        if (root != null) {
+            return;
+        }
+        app = c.getApplicationContext();
+        prefs = app.getSharedPreferences("awrad", Context.MODE_PRIVATE);
+        // Fathy 46335023/46339285: wird pages open in the original look (black text on the original
+        // light blue-grey) by default. Once, move every phone back to it; the golden mode and the
+        // colour choices stay available in settings and are kept after this one reset.
+        if (!prefs.getBoolean("lookOriginalV1", false)) {
+            prefs.edit().putBoolean("goldenMode", false).putInt("bgIndex", 0)
+                    .putInt("textColorIndex", 0).putBoolean("lookOriginalV1", true).apply();
+        }
+        overlayDir = new File(app.getFilesDir(), "overlay");
+        //noinspection ResultOfMethodCallIgnored
+        overlayDir.mkdirs();
+        overlayFile = new File(overlayDir, "overlay.json");
+        try {
+            try {
+            root = new JSONObject(readAsset("pages2.json"));
+            // v2 content carries pages+theme but no menu/appName; fill missing keys from v1
+            try {
+                JSONObject v1 = new JSONObject(readAsset("pages.json"));
+                Iterator<String> kit = v1.keys();
+                while (kit.hasNext()) {
+                    String k = kit.next();
+                    if (!root.has(k)) {
+                        root.put(k, v1.get(k));
+                    }
+                }
+            } catch (Exception ignored) {
+            }
+        } catch (Exception e) {
+            root = new JSONObject(readAsset("pages.json"));
+        }
+        } catch (Exception e) {
+            root = new JSONObject();
+        }
+        overlay = readJsonFile(overlayFile);
+        theme = mergeTheme();
+        int vc = 0;
+        try {
+            vc = app.getPackageManager().getPackageInfo(app.getPackageName(), 0).versionCode;
+        } catch (Exception ignored) {
+        }
+        if (contentBase() != vc) {
+            if (hasContent()) {
+                clearContent();
+            }
+            setContentBase(vc);
+            setAppliedContentVersion(0);
+            // a crash report from an older build must not greet the first launch of a new one
+            clearCrash();
+            app.getSharedPreferences("awrad", 0).edit().putBoolean("safe", false).putBoolean("launching", false).apply();
+        }
+    }
+
+    // ---------------------------------------------------------------- assets
+
+    public static String readAsset(String path) throws Exception {
+        // applied content packs win over the shipped assets
+        if (contentFile(path) != null) {
+            return new String(readAssetBytes(path), "UTF-8");
+        }
+        AssetManager am = app.getAssets();
+        InputStream in = am.open(path);
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        byte[] buf = new byte[8192];
+        int n;
+        while ((n = in.read(buf)) > 0) {
+            out.write(buf, 0, n);
+        }
+        in.close();
+        return new String(out.toByteArray(), "UTF-8");
+    }
+
+    public static byte[] readAssetBytes(String path) throws Exception {
+        File over = contentFile(path);
+        if (over != null) {
+            java.io.FileInputStream fin = new java.io.FileInputStream(over);
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = fin.read(buf)) > 0) {
+                out.write(buf, 0, n);
+            }
+            fin.close();
+            return out.toByteArray();
+        }
+        InputStream in = app.getAssets().open(path);
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        byte[] buf = new byte[8192];
+        int n;
+        while ((n = in.read(buf)) > 0) {
+            out.write(buf, 0, n);
+        }
+        in.close();
+        return out.toByteArray();
+    }
+
+    // ---------------------------------------------------------------- overlay
+
+    private static JSONObject readJsonFile(File f) {
+        try {
+            if (!f.exists() || f.length() == 0) {
+                return new JSONObject();
+            }
+            java.io.FileInputStream in = new java.io.FileInputStream(f);
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) {
+                out.write(buf, 0, n);
+            }
+            in.close();
+            return new JSONObject(new String(out.toByteArray(), "UTF-8"));
+        } catch (Exception e) {
+            return new JSONObject();
+        }
+    }
+
+    public static synchronized void save() {
+        try {
+            File tmp = new File(overlayDir, "overlay.tmp");
+            FileOutputStream out = new FileOutputStream(tmp);
+            out.write(overlay.toString().getBytes("UTF-8"));
+            out.close();
+            if (overlayFile.exists() && !overlayFile.delete()) {
+                // keep going: rename below may still succeed on most file systems
+            }
+            //noinspection ResultOfMethodCallIgnored
+            tmp.renameTo(overlayFile);
+        } catch (Exception ignored) {
+        }
+        try {
+            Publish.onSaved();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** Local backup of the admin edits right before an update touches content or installs. */
+    public static void safetyBackup() {
+        try {
+            if (hasOverlay()) {
+                Backup.saveLocal(Backup.makeBackup());
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** Live overlay object (publish / sync read and patch it, then call save()). */
+    public static JSONObject overlayRef() {
+        return overlay;
+    }
+
+    public static boolean hasOverlay() {
+        return overlay != null && overlay.length() > 0;
+    }
+
+    public static void restoreAll() {
+        overlay = new JSONObject();
+        save();
+        theme = mergeTheme();
+    }
+
+    // ---------------------------------------------------------------- theme
+
+    private static JSONObject mergeTheme() {
+        JSONObject base;
+        try {
+            base = new JSONObject(root.optJSONObject("theme") != null
+                    ? root.optJSONObject("theme").toString() : "{}");
+        } catch (Exception e) {
+            base = new JSONObject();
+        }
+        JSONObject over = overlay.optJSONObject("theme");
+        if (over != null) {
+            Iterator<String> it = over.keys();
+            while (it.hasNext()) {
+                String k = it.next();
+                try {
+                    base.put(k, over.get(k));
+                } catch (Exception ignored) {
+                }
+            }
+        }
+        return base;
+    }
+
+    /** Re-merges the theme after published values were applied. */
+    public static void refreshTheme() {
+        theme = mergeTheme();
+    }
+
+    public static JSONObject theme() {
+        return theme;
+    }
+
+    public static String themeString(String key, String def) {
+        String v = theme.optString(key, def);
+        return v == null || v.length() == 0 ? def : v;
+    }
+
+    public static void setThemeValue(String key, Object value) {
+        try {
+            JSONObject t = overlay.optJSONObject("theme");
+            if (t == null) {
+                t = new JSONObject();
+                overlay.put("theme", t);
+            }
+            t.put(key, value);
+            save();
+            theme = mergeTheme();
+        } catch (Exception ignored) {
+        }
+    }
+
+    public static void clearThemeValue(String key) {
+        JSONObject t = overlay.optJSONObject("theme");
+        if (t != null) {
+            t.remove(key);
+            save();
+            theme = mergeTheme();
+        }
+    }
+
+    // ------------------------------------------------- transferred copy
+    // Fathy: a copy transferred to another person (backup imported on a
+    // different install) runs restricted: only five boxes on the home, no
+    // Thursday dua, and personal data starts from zero.
+
+    /** Stable per-install id, created once on first run. */
+    public static String ownerId() {
+        String id = prefs.getString("ownerId", "");
+        if (id.length() == 0) {
+            id = java.util.UUID.randomUUID().toString();
+            prefs.edit().putString("ownerId", id).apply();
+        }
+        return id;
+    }
+
+    /** Marks/unmarks this install as a copy transferred to another person. */
+    public static void setRestrictedCopy(boolean on) {
+        prefs.edit().putBoolean("restrictedCopy", on).apply();
+    }
+
+    public static boolean restrictedCopyFlag() {
+        return prefs.getBoolean("restrictedCopy", false);
+    }
+
+    /** Restricted view of the app; an open admin session sees everything. */
+    public static boolean isRestrictedCopy() {
+        return restrictedCopyFlag() && !adminSessionActive();
+    }
+
+    /** The only home boxes a transferred copy keeps (Fathy's list). */
+    private static final String[] RESTRICTED_MENU = {"m20", "m18", "m15", "m16"};
+
+    static boolean restrictedAllowed(String id) {
+        for (String r : RESTRICTED_MENU) {
+            if (r.equals(id)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // ---------------------------------------------------------------- menu
+
+    public static JSONArray menu() {
+        JSONArray m = overlay.optJSONArray("menu");
+        if (m != null) {
+            return m;
+        }
+        JSONArray r = root.optJSONArray("menu");
+        return r == null ? new JSONArray() : r;
+    }
+
+    public static void setMenu(JSONArray arr) {
+        try {
+            overlay.put("menu", arr);
+            save();
+        } catch (Exception ignored) {
+        }
+    }
+
+    /** Finds a menu node's children by its id (walks the whole tree). */
+    public static JSONArray childrenOf(String id) {
+        if (id == null) {
+            return menu();
+        }
+        JSONObject node = findNode(menu(), id);
+        if (node == null) {
+            return new JSONArray();
+        }
+        JSONArray kids = node.optJSONArray("children");
+        return kids == null ? new JSONArray() : kids;
+    }
+
+    private static JSONObject findNode(JSONArray arr, String id) {
+        for (int i = 0; i < arr.length(); i++) {
+            JSONObject o = arr.optJSONObject(i);
+            if (o == null) {
+                continue;
+            }
+            if (id.equals(o.optString("id"))) {
+                return o;
+            }
+            JSONArray kids = o.optJSONArray("children");
+            if (kids != null) {
+                JSONObject hit = findNode(kids, id);
+                if (hit != null) {
+                    return hit;
+                }
+            }
+        }
+        return null;
+    }
+
+    public static JSONObject menuNode(String id) {
+        return id == null ? null : findNode(menu(), id);
+    }
+
+    // ---------------------------------------------------------------- pages
+
+    public static JSONArray pageIds() {
+        JSONArray out = new JSONArray();
+        JSONObject pages = root.optJSONObject("pages");
+        if (pages == null) {
+            return out;
+        }
+        Iterator<String> it = pages.keys();
+        List<String> ids = new ArrayList<>();
+        while (it.hasNext()) {
+            ids.add(it.next());
+        }
+        java.util.Collections.sort(ids);
+        JSONObject added = overlay.optJSONObject("added");
+        if (added != null) {
+            Iterator<String> ai = added.keys();
+            while (ai.hasNext()) {
+                ids.add(ai.next());
+            }
+        }
+        for (String s : ids) {
+            if (!isDeletedPage(s)) {
+                out.put(s);
+            }
+        }
+        return out;
+    }
+
+    public static JSONObject page(String id) {
+        JSONObject base = null;
+        JSONObject pages = root == null ? null : root.optJSONObject("pages");
+        if (pages != null) {
+            base = pages.optJSONObject(id);
+        }
+        JSONObject added = overlay == null ? null : overlay.optJSONObject("added");
+        if (base == null && added != null) {
+            base = added.optJSONObject(id);
+        }
+        // Merge per index so editing one block never hides the rest, keeps every block's
+        // shipped style, and appends blocks beyond the base list. Null-safe by design.
+        JSONObject merged = Overlay.mergePage(base, Overlay.pageOver(overlay, id));
+        if ("anfas".equals(id)) {
+            // a stale content pack or old page list can leave this page without its text block:
+            // fall back to the bundled text file so it never opens blank (Fathy 33168192)
+            JSONArray tx = merged.optJSONArray("texts");
+            if (tx == null || tx.length() == 0) {
+                try {
+                    JSONObject blk = new JSONObject();
+                    blk.put("file", "text/anfas/s0.txt");
+                    JSONObject st = new JSONObject();
+                    st.put("size", 22.0);
+                    st.put("color", "#FF000000");
+                    st.put("pad", 8.0);
+                    st.put("bold", false);
+                    blk.put("style", st);
+                    JSONArray arr = new JSONArray();
+                    arr.put(blk);
+                    merged.put("texts", arr);
+                    if (!merged.has("bg") || merged.isNull("bg")) {
+                        merged.put("bg", "#ffcfd8dc");
+                    }
+                } catch (Exception ignored) {
+                }
+            }
+        }
+        return merged;
+    }
+
+    private static JSONObject titlesRoot = null;
+
+    private static JSONObject titles() {
+        if (titlesRoot == null) {
+            try {
+                titlesRoot = new JSONObject(readAsset("titles.json"));
+            } catch (Throwable e) {
+                titlesRoot = new JSONObject();
+            }
+        }
+        return titlesRoot;
+    }
+
+    /** Arabic display title of a page: the shipped titles.json map first
+     *  (OCR'd from the original calligraphy strips), then an admin-renamed
+     *  menu title, then the class-derived label. Never a raw id or an image
+     *  path on screen. */
+    public static String pageTitle(String id) {
+        JSONObject pages = titles().optJSONObject("pages");
+        String t = pages == null ? "" : pages.optString(id, "");
+        if (t.length() > 0) {
+            return t;
+        }
+        t = menuTitleOf(menu(), id);
+        if (t.length() > 0 && !t.startsWith("img/")) {
+            return t;
+        }
+        return pageLabel(id);
+    }
+
+    /** Readable Arabic label for any menu entry: page title, section title, a real
+     *  text title, else "قسم N" - never an image path (Fathy, 29700075). */
+    public static String entryTitle(JSONObject item, int index) {
+        if (item == null) {
+            return "قسم " + (index + 1);
+        }
+        String pg = item.optString("page", "");
+        String id = item.optString("id", "");
+        String t = "";
+        if (pg.length() > 0) {
+            try {
+                t = pageTitle(pg);
+            } catch (Throwable ignored) {
+            }
+        }
+        if (t.length() == 0 || looksLikePath(t)) {
+            t = sectionTitle(id);
+        }
+        if (t.length() == 0 || looksLikePath(t)) {
+            String raw = item.optString("title", "");
+            t = looksLikePath(raw) ? "" : raw;
+        }
+        if (t.length() == 0) {
+            t = "قسم " + (index + 1);
+        }
+        return t;
+    }
+
+    public static boolean looksLikePath(String t) {
+        if (t == null) {
+            return false;
+        }
+        String l = t.toLowerCase();
+        return l.startsWith("img/") || l.endsWith(".webp") || l.endsWith(".png") || l.endsWith(".jpg");
+    }
+
+    /** Arabic title of a menu node (section), from titles.json. */
+    public static String sectionTitle(String menuId) {
+        JSONObject secs = titles().optJSONObject("sections");
+        return secs == null ? "" : secs.optString(menuId, "");
+    }
+
+    /** Lists whose original title strips are visually inconsistent (mixed
+     *  calligraphy sizes, faint art): their rows render as uniform clean
+     *  text planks instead of the original images. */
+    public static boolean cleanList(String menuId) {
+        org.json.JSONArray c = titles().optJSONArray("cleanLists");
+        if (c == null || menuId == null) {
+            return false;
+        }
+        for (int i = 0; i < c.length(); i++) {
+            if (menuId.equals(c.optString(i))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static String menuTitleOf(JSONArray items, String pageId) {
+        if (items == null) {
+            return "";
+        }
+        for (int i = 0; i < items.length(); i++) {
+            JSONObject o = items.optJSONObject(i);
+            if (o == null) {
+                continue;
+            }
+            if (pageId.equals(o.optString("page", ""))) {
+                String t = o.optString("title", "");
+                if (t.length() > 0) {
+                    return t;
+                }
+            }
+            String t = menuTitleOf(o.optJSONArray("children"), pageId);
+            if (t.length() > 0) {
+                return t;
+            }
+        }
+        return "";
+    }
+
+    public static String pageLabel(String id) {
+        JSONObject tp = titles().optJSONObject("pages");
+        String known = tp == null ? "" : tp.optString(id, "");
+        if (known.length() > 0) {
+            return known;
+        }
+        JSONObject p = page(id);
+        String cls = p.optString("class", "");
+        if (cls.length() == 0) {
+            return p.optString("name", id);
+        }
+        String s = cls;
+        int dot = s.lastIndexOf('.');
+        if (dot >= 0) {
+            s = s.substring(dot + 1);
+        }
+        s = s.replace("Activity", "");
+        if (s.length() == 0) {
+            return id;
+        }
+        String custom = p.optString("name", "");
+        return custom.length() > 0 ? custom : s;
+    }
+
+    /** Text of one block of a page: overlay first, then the original asset bytes. */
+    /** The shipped asset text of a block exactly as stored (no render-time cleaning); "" if edited or missing. */
+    public static String rawText(String pageId, int index) {
+        if (Overlay.textAt(overlay, pageId, index) != null) {
+            return "";
+        }
+        try {
+            JSONArray texts = page(pageId).optJSONArray("texts");
+            JSONObject t = texts == null ? null : texts.optJSONObject(index);
+            String file = t == null ? null : t.optString("file", null);
+            return file == null ? "" : readAsset(file);
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    public static String text(String pageId, int index) {
+        String edited = Overlay.textAt(overlay, pageId, index);
+        if (edited != null) {
+            return stripHashes(pageId, cleanMarks(edited));
+        }
+        JSONObject p = page(pageId);
+        JSONArray texts = p.optJSONArray("texts");
+        if (texts == null || index >= texts.length()) {
+            return "";
+        }
+        JSONObject t = texts.optJSONObject(index);
+        String file = t == null ? null : t.optString("file", null);
+        if (file == null) {
+            return "";
+        }
+        try {
+            return stripHashes(pageId, cleanMarks(readAsset(file)));
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    /** Drops leftover "$" marker lines from the source texts (7 pages carry
+     *  them, e.g. a555/a666/a88): a line holding only $ and spaces is a
+     *  stray marker from the original data, never real content. The shipped
+     *  asset bytes stay untouched; this only cleans what renders. */
+    /** emam page: the "###" marker runs in the original data are dropped at render (Fathy 33495677). */
+    private static String stripHashes(String pageId, String body) {
+        if (body == null || !"emam".equals(pageId) || body.indexOf("###") < 0) {
+            return body;
+        }
+        String[] lines = body.split("\n", -1);
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < lines.length; i++) {
+            String l = lines[i];
+            if (l.indexOf("###") >= 0) {
+                String r = l.replaceAll("#{3,}", "");
+                if (r.trim().length() == 0) {
+                    continue;
+                }
+                l = r;
+            }
+            if (sb.length() > 0 || i > 0) {
+                sb.append('\n');
+            }
+            sb.append(l);
+        }
+        return sb.toString();
+    }
+
+    private static String cleanMarks(String body) {
+        if (body == null) {
+            return body;
+        }
+        // U+FFFD replacement characters (broken bytes in the original data, e.g. the
+        // wives list on nasab) draw as black diamonds with a question mark: drop them at render.
+        if (body.indexOf('\uFFFD') >= 0) {
+            body = body.replace("\uFFFD", "");
+        }
+        if (body.indexOf('$') < 0) {
+            return body;
+        }
+        String[] lines = body.split("\n", -1);
+        StringBuilder sb = new StringBuilder(body.length());
+        for (String ln : lines) {
+            boolean marker = ln.indexOf('$') >= 0 && ln.replace("$", "").trim().length() == 0;
+            if (marker) {
+                continue;
+            }
+            if (sb.length() > 0) {
+                sb.append('\n');
+            }
+            sb.append(ln);
+        }
+        return sb.toString();
+    }
+
+    public static boolean isEdited(String pageId, int index) {
+        return Overlay.isEdited(overlay, pageId, index);
+    }
+
+    /** Original shipped text of one block, ignoring every overlay edit (compare view). */
+    public static String originalText(String pageId, int index) {
+        try {
+            JSONObject pages = root == null ? null : root.optJSONObject("pages");
+            JSONObject p = pages == null ? null : pages.optJSONObject(pageId);
+            if (p == null) {
+                return "";
+            }
+            JSONArray texts = p.optJSONArray("texts");
+            if (texts == null || index >= texts.length()) {
+                return "";
+            }
+            Object el = texts.opt(index);
+            if (el instanceof String) {
+                return (String) el;
+            }
+            JSONObject t = texts.optJSONObject(index);
+            String file = t == null ? null : t.optString("file", null);
+            return file == null ? "" : readAsset(file);
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    /** Copies a page (with its effective edits) into a new user page. Returns the new id. */
+    public static String copyPage(String sourceId, String name) {
+        try {
+            JSONObject src = page(sourceId);
+            if (src == null) {
+                return null;
+            }
+            String id = addPage(name == null || name.length() == 0
+                    ? pageLabel(sourceId) + " (نسخة)" : name);
+            if (id == null) {
+                return null;
+            }
+            JSONArray texts = src.optJSONArray("texts");
+            if (texts != null) {
+                JSONArray out = new JSONArray();
+                for (int i = 0; i < texts.length(); i++) {
+                    out.put(text(sourceId, i));
+                }
+                JSONObject added = overlay.optJSONObject("added");
+                JSONObject np = added == null ? null : added.optJSONObject(id);
+                if (np != null) {
+                    np.put("texts", out);
+                    String bg = src.optString("bg", "");
+                    if (bg.length() > 0) {
+                        np.put("bg", bg);
+                    }
+                    String banner = src.optString("banner", "");
+                    if (banner.length() > 0) {
+                        np.put("banner", banner);
+                    }
+                }
+            }
+            save();
+            return id;
+        } catch (Exception e) {
+            log("copyPage failed: " + e);
+            return null;
+        }
+    }
+
+    public static void setText(String pageId, int index, String text) {
+        saveUndo();
+        Overlay.setText(overlay, pageId, index, text);
+        save();
+    }
+
+    /** True when any per-page overlay edit exists on this device. */
+    public static boolean hasEdits() {
+        JSONObject pages = overlay.optJSONObject("pages");
+        return pages != null && pages.length() > 0;
+    }
+
+    /** Ids of pages that carry an overlay edit (for per-page restore, section 13). */
+    public static java.util.List<String> editedPageIds() {
+        java.util.List<String> out = new java.util.ArrayList<String>();
+        JSONObject pages = overlay.optJSONObject("pages");
+        if (pages != null) {
+            Iterator<String> it = pages.keys();
+            while (it.hasNext()) {
+                out.add(it.next());
+            }
+        }
+        java.util.Collections.sort(out);
+        return out;
+    }
+
+    public static void restorePage(String pageId) {
+        saveUndo();
+        JSONObject pages = overlay.optJSONObject("pages");
+        if (pages != null) {
+            pages.remove(pageId);
+            if (pages.length() == 0) {
+                overlay.remove("pages");
+            }
+            save();
+        }
+    }
+
+    /** Copies a picked file into the overlay and points the page at it. */
+    public static String importFile(String pageId, String kind, Uri uri, String ext) {
+        try {
+            String name = pageId + "_" + System.currentTimeMillis() + "." + ext;
+            File dir = new File(overlayDir, kind);
+            //noinspection ResultOfMethodCallIgnored
+            dir.mkdirs();
+            File dst = new File(dir, name);
+            InputStream in = app.getContentResolver().openInputStream(uri);
+            if (in == null) {
+                return null;
+            }
+            OutputStream out = new FileOutputStream(dst);
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) {
+                out.write(buf, 0, n);
+            }
+            out.close();
+            in.close();
+            String rel = "overlay/" + kind + "/" + name;
+            setPageValue(pageId, kind.equals("images") ? "bg" : "audioFile", rel);
+            return rel;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** Copies a picked image into the overlay and appends it to the page's image list. */
+    public static String addPageImage(String pageId, Uri uri, String ext) {
+        try {
+            String name = pageId + "_" + System.currentTimeMillis() + "." + ext;
+            File dir = new File(overlayDir, "images");
+            //noinspection ResultOfMethodCallIgnored
+            dir.mkdirs();
+            File dst = new File(dir, name);
+            InputStream in = app.getContentResolver().openInputStream(uri);
+            if (in == null) {
+                return null;
+            }
+            OutputStream out = new FileOutputStream(dst);
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) {
+                out.write(buf, 0, n);
+            }
+            out.close();
+            in.close();
+            String rel = "overlay/images/" + name;
+            JSONObject pg = page(pageId);
+            JSONArray imgs = pg == null ? null : pg.optJSONArray("images");
+            JSONArray merged = new JSONArray();
+            if (imgs != null) {
+                for (int i = 0; i < imgs.length(); i++) {
+                    merged.put(imgs.optString(i));
+                }
+            }
+            merged.put(rel);
+            setPageValue(pageId, "images", merged);
+            return rel;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** Images inserted right after one text block by the in-page editor. */
+    public static JSONArray inlineImages(String pageId, int afterBlock) {
+        JSONObject o = Overlay.pageOver(overlay, pageId);
+        JSONObject map = o == null ? null : o.optJSONObject("inline");
+        JSONArray arr = map == null ? null : map.optJSONArray(String.valueOf(afterBlock));
+        return arr == null ? new JSONArray() : arr;
+    }
+
+    /** Copies a picked image into the overlay and places it after one text block. */
+    public static String addInlineImage(String pageId, int afterBlock, Uri uri, String ext) {
+        try {
+            String name = pageId + "_i" + afterBlock + "_" + System.currentTimeMillis() + "." + ext;
+            File dir = new File(overlayDir, "images");
+            //noinspection ResultOfMethodCallIgnored
+            dir.mkdirs();
+            File dst = new File(dir, name);
+            InputStream in = app.getContentResolver().openInputStream(uri);
+            if (in == null) {
+                return null;
+            }
+            OutputStream out = new FileOutputStream(dst);
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) {
+                out.write(buf, 0, n);
+            }
+            out.close();
+            in.close();
+            String rel = "overlay/images/" + name;
+            saveUndo();
+            JSONObject pages = overlay.optJSONObject("pages");
+            if (pages == null) {
+                pages = new JSONObject();
+                overlay.put("pages", pages);
+            }
+            JSONObject o = pages.optJSONObject(pageId);
+            if (o == null) {
+                o = new JSONObject();
+                pages.put(pageId, o);
+            }
+            JSONObject map = o.optJSONObject("inline");
+            if (map == null) {
+                map = new JSONObject();
+                o.put("inline", map);
+            }
+            JSONArray arr = map.optJSONArray(String.valueOf(afterBlock));
+            JSONArray next = new JSONArray();
+            if (arr != null) {
+                for (int i = 0; i < arr.length(); i++) {
+                    next.put(arr.optString(i, ""));
+                }
+            }
+            next.put(rel);
+            map.put(String.valueOf(afterBlock), next);
+            save();
+            return rel;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** Per-image admin edits on a page's own photo list, persisted like text
+     *  edits: pageOver.imageEdits = { "0": {"file": rel} | {"deleted": true} }.
+     *  Restore-original removes the entry (Fathy, 29362743). */
+    public static JSONObject pageImageEdit(String pageId, int index) {
+        JSONObject o = Overlay.pageOver(overlay, pageId);
+        JSONObject map = o == null ? null : o.optJSONObject("imageEdits");
+        return map == null ? null : map.optJSONObject(String.valueOf(index));
+    }
+
+    public static void setPageImageEdit(String pageId, int index, String rel, boolean deleted) {
+        saveUndo();
+        try {
+            JSONObject pages = overlay.optJSONObject("pages");
+            if (pages == null) {
+                pages = new JSONObject();
+                overlay.put("pages", pages);
+            }
+            JSONObject o = pages.optJSONObject(pageId);
+            if (o == null) {
+                o = new JSONObject();
+                pages.put(pageId, o);
+            }
+            JSONObject map = o.optJSONObject("imageEdits");
+            if (map == null) {
+                map = new JSONObject();
+                o.put("imageEdits", map);
+            }
+            JSONObject entry = new JSONObject();
+            if (rel != null && rel.length() > 0) {
+                entry.put("file", rel);
+            }
+            if (deleted) {
+                entry.put("deleted", true);
+            }
+            map.put(String.valueOf(index), entry);
+            save();
+        } catch (Exception ignored) {
+        }
+    }
+
+    public static void clearPageImageEdit(String pageId, int index) {
+        saveUndo();
+        try {
+            JSONObject o = Overlay.pageOver(overlay, pageId);
+            JSONObject map = o == null ? null : o.optJSONObject("imageEdits");
+            if (map == null) {
+                return;
+            }
+            map.remove(String.valueOf(index));
+            if (map.length() == 0) {
+                o.remove("imageEdits");
+            }
+            save();
+        } catch (Exception ignored) {
+        }
+    }
+
+    /** Copies a picked image into the overlay without attaching it anywhere. */
+    public static String copyOverlayImage(String pageId, String tag, Uri uri, String ext) {
+        try {
+            String name = pageId + "_" + tag + "_" + System.currentTimeMillis() + "." + ext;
+            File dir = new File(overlayDir, "images");
+            //noinspection ResultOfMethodCallIgnored
+            dir.mkdirs();
+            File dst = new File(dir, name);
+            InputStream in = app.getContentResolver().openInputStream(uri);
+            if (in == null) {
+                return null;
+            }
+            OutputStream out = new FileOutputStream(dst);
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) {
+                out.write(buf, 0, n);
+            }
+            out.close();
+            in.close();
+            return "overlay/images/" + name;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** Overwrites the bytes of an existing overlay image, keeping its position. */
+    public static boolean overwriteOverlayImage(String rel, Uri uri) {
+        try {
+            File f = overlayFile(rel);
+            if (f == null) {
+                return false;
+            }
+            InputStream in = app.getContentResolver().openInputStream(uri);
+            if (in == null) {
+                return false;
+            }
+            OutputStream out = new FileOutputStream(f);
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) {
+                out.write(buf, 0, n);
+            }
+            out.close();
+            in.close();
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** Drops one inline image from every block of a page. */
+    public static void removeInlineImage(String pageId, String path) {
+        try {
+            saveUndo();
+            JSONObject pages = overlay.optJSONObject("pages");
+            JSONObject o = pages == null ? null : pages.optJSONObject(pageId);
+            JSONObject map = o == null ? null : o.optJSONObject("inline");
+            if (map == null) {
+                return;
+            }
+            java.util.Iterator<String> it = map.keys();
+            while (it.hasNext()) {
+                String key = it.next();
+                JSONArray arr = map.optJSONArray(key);
+                if (arr == null) {
+                    continue;
+                }
+                JSONArray next = new JSONArray();
+                for (int i = 0; i < arr.length(); i++) {
+                    String v = arr.optString(i, "");
+                    if (!path.equals(v)) {
+                        next.put(v);
+                    }
+                }
+                if (next.length() == 0) {
+                    map.remove(key);
+                } else {
+                    map.put(key, next);
+                }
+            }
+            if (map.length() == 0) {
+                o.remove("inline");
+            }
+            save();
+        } catch (Exception ignored) {
+        }
+    }
+
+    public static void setPageValue(String pageId, String key, Object value) {
+        saveUndo();
+        try {
+            JSONObject pages = overlay.optJSONObject("pages");
+            if (pages == null) {
+                pages = new JSONObject();
+                overlay.put("pages", pages);
+            }
+            JSONObject o = pages.optJSONObject(pageId);
+            if (o == null) {
+                o = new JSONObject();
+                pages.put(pageId, o);
+            }
+            o.put(key, value);
+            save();
+        } catch (Exception ignored) {
+        }
+    }
+
+    // ---------------------------------------------------------------- admin tools
+
+    /** One-level undo: snapshot the overlay before each admin mutation. */
+    public static void saveUndo() {
+        try {
+            prefs.edit().putString("undoOverlay", overlay.toString()).apply();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static boolean canUndo() {
+        return prefs.getString("undoOverlay", "").length() > 0;
+    }
+
+    /** Restores the last pre-edit overlay snapshot. */
+    public static boolean undo() {
+        try {
+            String snap = prefs.getString("undoOverlay", "");
+            if (snap.length() == 0) {
+                return false;
+            }
+            overlay = new JSONObject(snap);
+            prefs.edit().remove("undoOverlay").apply();
+            save();
+            theme = mergeTheme();
+            return true;
+        } catch (Throwable e) {
+            return false;
+        }
+    }
+
+    /** Pages/sections hidden from the lists (still reachable for the admin). */
+    /** Per-box drawer look (Fathy: supervisor resizes/recolors the menu boxes). key: n<kind> / e<id>. */
+    public static float rowScale(String key) {
+        return prefs.getFloat("rowS_" + key, 1f);
+    }
+
+    public static int rowColor(String key) {
+        return prefs.getInt("rowC_" + key, 0);
+    }
+
+    public static void setRowLook(String key, float scale, int color) {
+        scale = Math.round(scale * 100f) / 100f;
+        if (scale == 1f && color == 0) {
+            prefs.edit().remove("rowS_" + key).remove("rowC_" + key).apply();
+        } else {
+            prefs.edit().putFloat("rowS_" + key, scale).putInt("rowC_" + key, color).apply();
+        }
+    }
+
+    public static boolean isHidden(String id) {
+        JSONArray h = overlay.optJSONArray("hidden");
+        if (h == null) {
+            return false;
+        }
+        for (int i = 0; i < h.length(); i++) {
+            if (id.equals(h.optString(i))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static void setHidden(String id, boolean hide) {
+        saveUndo();
+        try {
+            JSONArray h = overlay.optJSONArray("hidden");
+            if (h == null) {
+                h = new JSONArray();
+                overlay.put("hidden", h);
+            }
+            JSONArray next = new JSONArray();
+            for (int i = 0; i < h.length(); i++) {
+                if (!id.equals(h.optString(i))) {
+                    next.put(h.optString(i));
+                }
+            }
+            if (hide) {
+                next.put(id);
+            }
+            overlay.put("hidden", next);
+            save();
+        } catch (Exception ignored) {
+        }
+    }
+
+    /** Children with hidden entries removed (admin session sees everything). */
+    public static JSONArray visibleChildren(String parentId) {
+        JSONArray kids = childrenOf(parentId);
+        if (adminSessionActive()) {
+            return kids;
+        }
+        if (isRestrictedCopy()) {
+            JSONArray kept = new JSONArray();
+            for (int i = 0; i < kids.length(); i++) {
+                JSONObject o = kids.optJSONObject(i);
+                if (o != null && restrictedAllowed(o.optString("id"))) {
+                    kept.put(o);
+                }
+            }
+            return kept;
+        }
+        JSONArray pinned = new JSONArray();
+        JSONArray rest = new JSONArray();
+        for (int i = 0; i < kids.length(); i++) {
+            JSONObject o = kids.optJSONObject(i);
+            if (o == null || isHidden(o.optString("id"))
+                    || isDeletedPage(o.optString("page", ""))) {
+                continue;
+            }
+            if (isPinned(o.optString("id"))) {
+                pinned.put(o);
+            } else {
+                rest.put(o);
+            }
+        }
+        for (int i = 0; i < rest.length(); i++) {
+            pinned.put(rest.opt(i));
+        }
+        return pinned;
+    }
+
+    /** Left drawer list: the visible top-level rows minus the two that live only on the home screen. */
+    public static JSONArray leftChildren() {
+        JSONArray all = visibleChildren(null);
+        JSONArray out = new JSONArray();
+        for (int i = 0; i < all.length(); i++) {
+            JSONObject o = all.optJSONObject(i);
+            String id = o == null ? "" : o.optString("id");
+            if (id.equals("m56") || id.equals("m83")) {
+                continue;
+            }
+            out.put(o);
+        }
+        return out;
+    }
+
+    /** True when the admin pinned this entry to the top of its list. */
+    public static boolean isPinned(String id) {
+        JSONArray a = overlay.optJSONArray("pinned");
+        if (a == null || id == null) {
+            return false;
+        }
+        for (int i = 0; i < a.length(); i++) {
+            if (id.equals(a.optString(i))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static void setPinned(String id, boolean pin) {
+        saveUndo();
+        try {
+            JSONArray a = overlay.optJSONArray("pinned");
+            if (a == null) {
+                a = new JSONArray();
+                overlay.put("pinned", a);
+            }
+            JSONArray next = new JSONArray();
+            for (int i = 0; i < a.length(); i++) {
+                if (!id.equals(a.optString(i))) {
+                    next.put(a.optString(i));
+                }
+            }
+            if (pin) {
+                next.put(id);
+            }
+            if (next.length() == 0) {
+                overlay.remove("pinned");
+            } else {
+                overlay.put("pinned", next);
+            }
+            save();
+        } catch (Exception ignored) {
+        }
+    }
+
+    /** True when the admin deleted this page (the shipped bytes are untouched). */
+    public static boolean isDeletedPage(String id) {
+        JSONArray a = overlay.optJSONArray("deleted");
+        if (a == null || id == null) {
+            return false;
+        }
+        for (int i = 0; i < a.length(); i++) {
+            if (id.equals(a.optString(i))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Per-page body size set by the admin, or 0 for the reader default. */
+    public static float pageFontSize(String pageId) {
+        JSONObject o = Overlay.pageOver(overlay, pageId);
+        if (o == null) {
+            return 0f;
+        }
+        double v = o.optDouble("fontSize", 0);
+        return v >= 14 && v <= 44 ? (float) v : 0f;
+    }
+
+    public static void setPageFontSize(String pageId, float v) {
+        if (v < 14f || v > 44f) {
+            JSONObject pages = overlay.optJSONObject("pages");
+            JSONObject o = pages == null ? null : pages.optJSONObject(pageId);
+            if (o != null) {
+                saveUndo();
+                o.remove("fontSize");
+                save();
+            }
+            return;
+        }
+        setPageValue(pageId, "fontSize", (double) v);
+    }
+
+    /** Adds a brand-new top-level section (no shipped entry behind it). */
+    public static String addSection(String name) {
+        try {
+            String id = "sec" + System.currentTimeMillis();
+            JSONArray copy = new JSONArray(menu().toString());
+            JSONObject node = new JSONObject();
+            node.put("id", id);
+            node.put("name", name);
+            node.put("children", new JSONArray());
+            copy.put(node);
+            saveUndo();
+            setMenu(copy);
+            return id;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** Custom display title for an entry (admin rename). */
+    public static String customTitle(String id) {
+        JSONObject t = overlay.optJSONObject("titles");
+        if (t == null) {
+            return null;
+        }
+        String v = t.optString(id, "");
+        return v.length() == 0 ? null : v;
+    }
+
+    public static void setCustomTitle(String id, String name) {
+        saveUndo();
+        try {
+            JSONObject t = overlay.optJSONObject("titles");
+            if (t == null) {
+                t = new JSONObject();
+                overlay.put("titles", t);
+            }
+            if (name == null || name.length() == 0) {
+                t.remove(id);
+            } else {
+                t.put(id, name);
+            }
+            save();
+        } catch (Exception ignored) {
+        }
+    }
+
+    /** True when the page has any overlay edit (text, banner, bg, audio). */
+    public static boolean pageEdited(String id) {
+        JSONObject p = overlay.optJSONObject("pages");
+        return p != null && p.has(id);
+    }
+
+    /** Moves an entry up/down among its siblings; persists the whole tree. */
+    public static boolean moveEntry(String parentId, String entryId, int delta) {
+        try {
+            JSONArray copy = new JSONArray(menu().toString());
+            JSONArray siblings = copy;
+            if (parentId != null) {
+                JSONObject node = findNode(copy, parentId);
+                if (node == null) {
+                    return false;
+                }
+                siblings = node.optJSONArray("children");
+            }
+            if (siblings == null) {
+                return false;
+            }
+            for (int i = 0; i < siblings.length(); i++) {
+                JSONObject o = siblings.optJSONObject(i);
+                if (o != null && entryId.equals(o.optString("id"))) {
+                    int j = i + delta;
+                    if (j < 0 || j >= siblings.length()) {
+                        return false;
+                    }
+                    saveUndo();
+                    siblings.put(i, siblings.getJSONObject(j));
+                    siblings.put(j, o);
+                    setMenu(copy);
+                    return true;
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return false;
+    }
+
+    /** Moves an entry to a 1-based position among its siblings; persists the tree. */
+    public static boolean moveEntryTo(String parentId, String entryId, int pos1) {
+        try {
+            JSONArray copy = new JSONArray(menu().toString());
+            JSONArray siblings = copy;
+            if (parentId != null) {
+                JSONObject node = findNode(copy, parentId);
+                if (node == null) {
+                    return false;
+                }
+                siblings = node.optJSONArray("children");
+            }
+            if (siblings == null) {
+                return false;
+            }
+            int from = -1;
+            for (int i = 0; i < siblings.length(); i++) {
+                JSONObject o = siblings.optJSONObject(i);
+                if (o != null && entryId.equals(o.optString("id"))) {
+                    from = i;
+                }
+            }
+            if (from < 0) {
+                return false;
+            }
+            int to = Math.max(0, Math.min(siblings.length() - 1, pos1 - 1));
+            if (to == from) {
+                return false;
+            }
+            java.util.ArrayList<Object> list = new java.util.ArrayList<>();
+            for (int i = 0; i < siblings.length(); i++) {
+                list.add(siblings.get(i));
+            }
+            Object mv = list.remove(from);
+            list.add(to, mv);
+            saveUndo();
+            JSONArray out = new JSONArray();
+            for (Object o : list) {
+                out.put(o);
+            }
+            if (parentId == null) {
+                setMenu(out);
+            } else {
+                JSONObject node = findNode(copy, parentId);
+                node.put("children", out);
+                setMenu(copy);
+            }
+            return true;
+        } catch (Exception ignored) {
+        }
+        return false;
+    }
+
+    /** The whole overlay as JSON text (backup export). */
+    public static String exportOverlay() {
+        try {
+            return overlay.toString(2);
+        } catch (Exception e) {
+            return overlay.toString();
+        }
+    }
+
+    /** Replaces the overlay from a backup; returns false on invalid data. */
+    public static boolean importOverlay(String json) {
+        try {
+            JSONObject o = new JSONObject(json);
+            saveUndo();
+            overlay = o;
+            save();
+            theme = mergeTheme();
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** Distinct banner/background image paths referenced by shipped pages. */
+    public static JSONArray artLibrary() {
+        JSONArray out = new JSONArray();
+        java.util.LinkedHashSet<String> seen = new java.util.LinkedHashSet<>();
+        JSONObject pages = root.optJSONObject("pages");
+        if (pages != null) {
+            Iterator<String> it = pages.keys();
+            while (it.hasNext()) {
+                JSONObject p = pages.optJSONObject(it.next());
+                if (p == null) {
+                    continue;
+                }
+                for (String key : new String[]{"banner", "bg"}) {
+                    String v = p.optString(key, "");
+                    if (v.startsWith("img/") && seen.add(v)) {
+                        out.put(v);
+                    }
+                }
+            }
+        }
+        return out;
+    }
+
+    /** Absolute path of an overlay file, or null. */
+    public static File overlayFile(String rel) {
+        if (rel == null || !rel.startsWith("overlay/")) {
+            return null;
+        }
+        File f = new File(app.getFilesDir(), rel);
+        return f.exists() ? f : null;
+    }
+
+    public static String addPage(String name) {
+        try {
+            String id = "user" + System.currentTimeMillis();
+            JSONObject added = overlay.optJSONObject("added");
+            if (added == null) {
+                added = new JSONObject();
+                overlay.put("added", added);
+            }
+            JSONObject p = new JSONObject();
+            p.put("class", "");
+            p.put("name", name);
+            p.put("bg", Data.themeString("drawerBg", ""));
+            p.put("texts", new JSONArray());
+            p.put("userPage", true);
+            added.put(id, p);
+            save();
+            return id;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    public static void deletePage(String id) {
+        JSONObject added = overlay.optJSONObject("added");
+        if (added != null) {
+            added.remove(id);
+            if (added.length() == 0) {
+                overlay.remove("added");
+            }
+        }
+        restorePage(id);
+        try {
+            JSONArray del = overlay.optJSONArray("deleted");
+            if (del == null) {
+                del = new JSONArray();
+                overlay.put("deleted", del);
+            }
+            del.put(id);
+        } catch (Exception ignored) {
+        }
+        // take its menu entries out of the lists too, so nothing opens an empty page
+        hideEntriesForPage(null, id);
+        save();
+    }
+
+    private static void hideEntriesForPage(String parentId, String pageId) {
+        JSONArray kids = childrenOf(parentId);
+        for (int i = 0; i < kids.length(); i++) {
+            JSONObject o = kids.optJSONObject(i);
+            if (o == null) {
+                continue;
+            }
+            if (pageId.equals(o.optString("page", ""))) {
+                setHidden(o.optString("id"), true);
+            }
+            if (o.optJSONArray("children") != null) {
+                hideEntriesForPage(o.optString("id"), pageId);
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------- prefs
+
+    /** Body font size in sp, the value the original page control shows. */
+    // ---- app log ----
+    private static final java.util.ArrayDeque<String> LOG = new java.util.ArrayDeque<>();
+    private static final int LOG_MAX = 300;
+
+    public static void log(String line) {
+        try {
+            synchronized (LOG) {
+                LOG.addFirst(new java.util.Date().toString().substring(11, 19) + "  " + line);
+                while (LOG.size() > LOG_MAX) {
+                    LOG.removeLast();
+                }
+            }
+            java.io.FileOutputStream out = new java.io.FileOutputStream(
+                    new java.io.File(app.getFilesDir(), "app-log.txt"), false);
+            out.write(logTail().getBytes("UTF-8"));
+            out.close();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static String logTail() {
+        StringBuilder b = new StringBuilder();
+        synchronized (LOG) {
+            for (String line : LOG) {
+                b.append(line).append('\n');
+            }
+        }
+        return b.toString();
+    }
+
+    public static void clearLog() {
+        synchronized (LOG) {
+            LOG.clear();
+        }
+        try {
+            new java.io.File(app.getFilesDir(), "app-log.txt").delete();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static String appName() {
+        try {
+            return themeString("appName", "الأوراد الإخلاصية");
+        } catch (Throwable e) {
+            return "الأوراد الإخلاصية";
+        }
+    }
+
+    // ---- crash log ----
+    public static void saveCrash(Throwable error) {
+        try {
+            java.io.StringWriter sw = new java.io.StringWriter();
+            java.io.PrintWriter pw = new java.io.PrintWriter(sw);
+            error.printStackTrace(pw);
+            pw.flush();
+            java.io.File f = new java.io.File(app.getFilesDir(), "last-crash.txt");
+            java.io.FileOutputStream out = new java.io.FileOutputStream(f);
+            out.write(("time: " + new java.util.Date() + "\n").getBytes("UTF-8"));
+            out.write(sw.toString().getBytes("UTF-8"));
+            out.close();
+            log("crash: " + error);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static boolean hasCrash() {
+        try {
+            java.io.File f = new java.io.File(app.getFilesDir(), "last-crash.txt");
+            return f.exists() && f.length() > 0;
+        } catch (Throwable e) {
+            return false;
+        }
+    }
+
+    public static String readCrash() {
+        try {
+            java.io.File f = new java.io.File(app.getFilesDir(), "last-crash.txt");
+            java.io.FileInputStream in = new java.io.FileInputStream(f);
+            byte[] buf = new byte[(int) f.length()];
+            int n = in.read(buf);
+            in.close();
+            return n > 0 ? new String(buf, 0, n, "UTF-8") : "";
+        } catch (Throwable e) {
+            return "";
+        }
+    }
+
+    public static void clearCrash() {
+        try {
+            new java.io.File(app.getFilesDir(), "last-crash.txt").delete();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    // ---- reader settings ----
+    public static final String[] TEXT_COLORS = {"أسود", "رمادي داكن", "أزرق داكن", "بني", "أبيض", "ذهبي",
+            "أخضر داكن", "كحلي", "بنفسجي داكن", "تركوازي داكن", "عنابي", "برتقالي داكن"};
+    private static final String[] TEXT_VALUES = {"#FF000000", "#FF1A1A1A", "#FF0B2545", "#FF5D4037",
+            "#FFFFFFFF", "#FFC9A227", "#FF4E8A5C", "#FF4A6FA5", "#FF7E57C2", "#FF26A69A",
+            "#FFA0505E", "#FFD97B3F"};
+    public static final String[] BG_COLORS = {"الخلفية الأصلية", "أبيض", "ورقي", "ليلي", "كحلي",
+            "كريمي دافئ", "رمادي فاتح", "أخضر ليلي داكن", "بني داكن", "أزرق ليلي", "ورق قديم"};
+    private static final String[] BG_VALUES = {"", "#FFFFFFFF", "#FFF5EFE0", "#FF101820", "#FF0B2545",
+            "#FFEFE3CF", "#FFF0F0F0", "#FF16211B", "#FF241A12", "#FF131C26", "#FFF2E4C4"};
+
+    public static int textColorIndex() {
+        return prefs.getInt("textColorIndex", 0);
+    }
+
+    public static String textColor() {
+        return TEXT_VALUES[Math.max(0, Math.min(TEXT_VALUES.length - 1, textColorIndex()))];
+    }
+
+    public static int textColorInt() {
+        try {
+            return android.graphics.Color.parseColor(textColor());
+        } catch (Exception e) {
+            return android.graphics.Color.BLACK;
+        }
+    }
+
+    public static String textColorName() {
+        return TEXT_COLORS[Math.max(0, Math.min(TEXT_COLORS.length - 1, textColorIndex()))];
+    }
+
+    public static void setTextColor(int index) {
+        prefs.edit().putInt("textColorIndex", index).apply();
+    }
+
+    public static int bgIndex() {
+        return prefs.getInt("bgIndex", 0);
+    }
+
+    public static String bgColor() {
+        return BG_VALUES[Math.max(0, Math.min(BG_VALUES.length - 1, bgIndex()))];
+    }
+
+    public static String bgName() {
+        return BG_COLORS[Math.max(0, Math.min(BG_COLORS.length - 1, bgIndex()))];
+    }
+
+    /** قيمة لون النص رقم i (لمعاينة الاختيار في قائمة الألوان). */
+    static int textValueAt(int i) {
+        try {
+            return android.graphics.Color.parseColor(
+                    TEXT_VALUES[Math.max(0, Math.min(TEXT_VALUES.length - 1, i))]);
+        } catch (Throwable e) {
+            return 0xFF000000;
+        }
+    }
+
+    /** قيمة لون الخلفية رقم i؛ «الأصلية» بلا لون محفوظ فيظهر رمادي محايد. */
+    static int bgValueAt(int i) {
+        String v = BG_VALUES[Math.max(0, Math.min(BG_VALUES.length - 1, i))];
+        try {
+            return v.length() == 0 ? 0xFF8A8F87 : android.graphics.Color.parseColor(v);
+        } catch (Throwable e) {
+            return 0xFF8A8F87;
+        }
+    }
+
+    public static void setBg(int index) {
+        prefs.edit().putInt("bgIndex", index).apply();
+    }
+
+    public static boolean night() {
+        return prefs.getBoolean("night", false);
+    }
+
+    public static void setNight(boolean on) {
+        prefs.edit().putBoolean("night", on).apply();
+    }
+
+    public static float lineSpacing() {
+        return prefs.getFloat("lineSpacing", 1.35f);
+    }
+
+    public static void setLineSpacing(float v) {
+        prefs.edit().putFloat("lineSpacing", v).apply();
+    }
+
+    public static boolean keepScreen() {
+        return prefs.getBoolean("keepScreen", false);
+    }
+
+    public static void setKeepScreen(boolean on) {
+        prefs.edit().putBoolean("keepScreen", on).apply();
+    }
+
+    // ---- Phase 1 reader prefs (feature-list section 2) ----
+
+    /** Extra spacing between paragraphs, in dp. */
+    public static int paragraphSpacing() {
+        return prefs.getInt("paraSpacing", 0);
+    }
+
+    public static void setParagraphSpacing(int dp) {
+        prefs.edit().putInt("paraSpacing", Math.max(0, Math.min(48, dp))).apply();
+    }
+
+    /** Golden reading mode: dark background, gold text, one toggle. */
+    public static boolean goldenMode() {
+        return prefs.getBoolean("goldenMode", false);
+    }
+
+    public static void setGoldenMode(boolean on) {
+        prefs.edit().putBoolean("goldenMode", on).apply();
+    }
+
+    /** Absence reminder (Fathy, 42698221): on by default, count of fires since last open. */
+    public static boolean absenceOn() {
+        return prefs.getBoolean("absenceOn", true);
+    }
+
+    public static void setAbsenceOn(boolean on) {
+        prefs.edit().putBoolean("absenceOn", on).apply();
+    }
+
+    /** Escalation stage 0..3 (gaps 3/5/7 days then stop); persists across opens. */
+    public static int absenceStage() {
+        return prefs.getInt("absenceStage", 0);
+    }
+
+    public static void setAbsenceStage(int n) {
+        prefs.edit().putInt("absenceStage", n).apply();
+    }
+
+    /** Absolute time (ms) the pending absence alarm is armed for; 0 = none. */
+    public static long absenceAt() {
+        return prefs.getLong("absenceAt", 0L);
+    }
+
+    public static void setAbsenceAt(long at) {
+        prefs.edit().putLong("absenceAt", at).apply();
+    }
+
+    /** Admin override for the absence notification text; null falls back to the bundled asset. */
+    public static String absenceText() {
+        return prefs.getString("absenceText", null);
+    }
+
+    public static void setAbsenceText(String t) {
+        if (t == null || t.trim().length() == 0) {
+            prefs.edit().remove("absenceText").apply();
+        } else {
+            prefs.edit().putString("absenceText", t).apply();
+        }
+    }
+
+    public static boolean fullscreenReader() {
+        return prefs.getBoolean("fullscreenReader", false);
+    }
+
+    public static void setFullscreenReader(boolean on) {
+        prefs.edit().putBoolean("fullscreenReader", on).apply();
+    }
+
+    /** Auto-advance to the next page when the reader reaches the bottom. */
+    public static boolean autoAdvance() {
+        return prefs.getBoolean("autoAdvance", false);
+    }
+
+    public static void setAutoAdvance(boolean on) {
+        prefs.edit().putBoolean("autoAdvance", on).apply();
+    }
+
+    /** Split long text blocks at paragraph boundaries when rendering. */
+    public static boolean splitLong() {
+        return prefs.getBoolean("splitLong", true);
+    }
+
+    public static void setSplitLong(boolean on) {
+        prefs.edit().putBoolean("splitLong", on).apply();
+    }
+
+    /** Simple home mode: the day board replaces the classic photo home. */
+    public static boolean simpleHome() {
+        return prefs.getBoolean("simpleHome", false);
+    }
+
+    public static void setSimpleHome(boolean on) {
+        prefs.edit().putBoolean("simpleHome", on).apply();
+    }
+
+    /** Page id chosen as the daily-wird card target on the board. */
+    public static String dailyWirdPage() {
+        return prefs.getString("dailyWirdPage", "");
+    }
+
+    public static void setDailyWirdPage(String pageId) {
+        prefs.edit().putString("dailyWirdPage", pageId == null ? "" : pageId).apply();
+    }
+
+    /** Daily reading goal in pages, for the board's progress bar. */
+    public static int dailyGoal() {
+        return prefs.getInt("dailyGoal", 5);
+    }
+
+    public static void setDailyGoal(int n) {
+        prefs.edit().putInt("dailyGoal", Math.max(1, Math.min(50, n))).apply();
+    }
+
+    public static float audioSpeed() {
+        return prefs.getFloat("audioSpeed", 1f);
+    }
+
+    public static void setAudioSpeed(float v) {
+        prefs.edit().putFloat("audioSpeed", v).apply();
+    }
+
+    public static int audioRepeat() {
+        return prefs.getInt("audioRepeat", 0);
+    }
+
+    public static void setAudioRepeat(int v) {
+        prefs.edit().putInt("audioRepeat", v).apply();
+    }
+
+    /** الانتقال التلقائي للمقطع التالي في الصوتيات (42620251). */
+    public static boolean audioAutoNext() {
+        return prefs.getBoolean("audioAutoNext", true);
+    }
+
+    public static void setAudioAutoNext(boolean v) {
+        prefs.edit().putBoolean("audioAutoNext", v).apply();
+    }
+
+    /** استمرار الصوت بعد مغادرة صفحة الصوتيات (42620251). */
+    public static boolean audioKeepOnLeave() {
+        return prefs.getBoolean("audioKeepOnLeave", false);
+    }
+
+    public static void setAudioKeepOnLeave(boolean v) {
+        prefs.edit().putBoolean("audioKeepOnLeave", v).apply();
+    }
+
+    /** قصر تنزيل الأصوات على الواي فاي (42620251). */
+    public static boolean wifiOnlyAudio() {
+        return prefs.getBoolean("wifiOnlyAudio", false);
+    }
+
+    public static void setWifiOnlyAudio(boolean v) {
+        prefs.edit().putBoolean("wifiOnlyAudio", v).apply();
+    }
+
+    /** هل الشبكة الحالية واي فاي؟ (لا شبكة = ليست واي فاي). */
+    public static boolean onWifi(android.content.Context c) {
+        try {
+            android.net.ConnectivityManager cm =
+                    (android.net.ConnectivityManager) c.getSystemService(android.content.Context.CONNECTIVITY_SERVICE);
+            android.net.NetworkInfo ni = cm == null ? null : cm.getActiveNetworkInfo();
+            return ni != null && ni.isConnected()
+                    && ni.getType() == android.net.ConnectivityManager.TYPE_WIFI;
+        } catch (Throwable e) {
+            return false;
+        }
+    }
+
+    public static String repeatName() {
+        String[] n = {"إيقاف", "تكرار الصفحة", "تكرار المقطع"};
+        return n[Math.max(0, Math.min(2, audioRepeat()))];
+    }
+
+    public static void resetCounters() {
+        app.getSharedPreferences("counters", Context.MODE_PRIVATE).edit().clear().apply();
+    }
+
+    public static float fontSize() {
+        return prefs.getFloat("fontSize", 22f);
+    }
+
+    public static void setFontSize(float v) {
+        if (v < 14f) {
+            v = 14f;
+        }
+        if (v > 44f) {
+            v = 44f;
+        }
+        prefs.edit().putFloat("fontSize", v).apply();
+    }
+
+    /** Reader text alignment: 0 = right (default), 1 = centered. */
+    public static int textAlign() {
+        return prefs.getInt("textAlign", 0);
+    }
+
+    public static void setTextAlign(int v) {
+        prefs.edit().putInt("textAlign", v).apply();
+    }
+
+    /** Bundled reader fonts (assets/fonts). Index 0 is the original app font. */
+    public static final String[] FONT_FILES = {"yyyy.ttf", "aaa.ttf", "fffff.ttf", "gggg.otf",
+            "iii.ttf", "kkk.ttf", "lll.ttf", "mmm.ttf", "pppp.otf", "wwww.otf"};
+    public static final String[] FONT_NAMES = {"الخط الأصلي", "خط ٢", "خط ٣", "خط ٤", "خط ٥",
+            "خط ٦", "خط ٧", "خط ٨", "خط ٩", "خط ١٠"};
+
+    public static String fontFile() {
+        return themeString("font", "yyyy.ttf");
+    }
+
+    public static int fontIndex() {
+        String f = fontFile();
+        for (int i = 0; i < FONT_FILES.length; i++) {
+            if (FONT_FILES[i].equals(f)) {
+                return i;
+            }
+        }
+        return 0;
+    }
+
+    public static String fontName() {
+        return FONT_NAMES[fontIndex()];
+    }
+
+    public static void setFontIndex(int i) {
+        if (i <= 0) {
+            clearThemeValue("font");
+        } else {
+            setThemeValue("font", FONT_FILES[Math.min(i, FONT_FILES.length - 1)]);
+        }
+    }
+
+    /** Restores every reader/display/sound setting to its shipped default. */
+    public static void resetReaderSettings() {
+        prefs.edit()
+                .remove("textColorIndex").remove("bgIndex").remove("night")
+                .remove("lineSpacing").remove("keepScreen").remove("audioSpeed")
+                .remove("audioRepeat").remove("fontSize").remove("textScale")
+                .remove("textAlign").apply();
+        clearThemeValue("font");
+    }
+
+    public static float textScale() {
+        return prefs.getFloat("textScale", 1.0f);
+    }
+
+    public static void setTextScale(float v) {
+        prefs.edit().putFloat("textScale", v).apply();
+    }
+
+    public static String password() {
+        return prefs.getString("password", DEFAULT_PASSWORD);
+    }
+
+    public static void setPassword(String p) {
+        prefs.edit().putString("password", p).apply();
+    }
+
+    /** The name every notification addresses him by (Fathy, 40611804). */
+    public static String username() {
+        return prefs.getString("username", "").trim();
+    }
+
+    public static void setUsername(String name) {
+        prefs.edit().putString("username", name == null ? "" : name.trim()).apply();
+    }
+
+    // Fathy 42851834: saved order of the admin panel buttons ('|'-joined labels).
+    public static String fabOrder() {
+        return prefs.getString("fabOrderV1", "");
+    }
+
+    public static void setFabOrder(String v) {
+        prefs.edit().putString("fabOrderV1", v == null ? "" : v).apply();
+    }
+
+    /** Starts the timed in-app admin session (editor button shows on every screen). */
+    public static void startAdminSession() {
+        prefs.edit().putLong("adminUntil",
+                System.currentTimeMillis() + adminSessionMinutes() * 60000L).apply();
+    }
+
+    public static boolean adminSessionActive() {
+        return System.currentTimeMillis() < prefs.getLong("adminUntil", 0);
+    }
+
+    public static void endAdminSession() {
+        prefs.edit().putLong("adminUntil", 0).apply();
+    }
+
+    public static int adminSessionMinutes() {
+        return prefs.getInt("adminMinutes", 60);
+    }
+
+    public static void setAdminSessionMinutes(int m) {
+        prefs.edit().putInt("adminMinutes", Math.max(5, m)).apply();
+    }
+
+    public static Typeface typeface() {
+        String name = themeString("font", "yyyy.ttf");
+        if (face != null && name.equals(faceName)) {
+            return face;
+        }
+        try {
+            File imported = new File(app.getFilesDir(), "fonts/" + name);
+            if (imported.exists()) {
+                face = Typeface.createFromFile(imported);
+            } else {
+                face = Typeface.createFromAsset(app.getAssets(), "fonts/" + name);
+            }
+            faceName = name;
+        } catch (Exception e) {
+            face = Typeface.DEFAULT;
+            faceName = name;
+        }
+        return face;
+    }
+
+    public static List<String> fonts() {
+        List<String> out = new ArrayList<>();
+        try {
+            String[] list = app.getAssets().list("fonts");
+            if (list != null) {
+                for (String s : list) {
+                    out.add(s);
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        // admin-imported fonts live in files/fonts (feature-list section 11)
+        try {
+            File dir = new File(app.getFilesDir(), "fonts");
+            File[] extra = dir.listFiles();
+            if (extra != null) {
+                for (File f : extra) {
+                    if (f.isFile() && !out.contains(f.getName())) {
+                        out.add(f.getName());
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        java.util.Collections.sort(out);
+        return out;
+    }
+
+    /** Copies an admin-picked font file into files/fonts; returns its file name. */
+    public static String importFont(android.net.Uri uri, String name) {
+        try {
+            if (name == null || name.trim().length() == 0) {
+                name = "font-" + System.currentTimeMillis() + ".ttf";
+            }
+            name = name.replaceAll("[^A-Za-z0-9_.-]", "_");
+            File dir = new File(app.getFilesDir(), "fonts");
+            dir.mkdirs();
+            File out = new File(dir, name);
+            java.io.InputStream in = app.getContentResolver().openInputStream(uri);
+            java.io.FileOutputStream fos = new java.io.FileOutputStream(out);
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) {
+                fos.write(buf, 0, n);
+            }
+            fos.close();
+            in.close();
+            return name;
+        } catch (Exception e) {
+            log("importFont failed: " + e);
+            return "";
+        }
+    }
+
+    public static boolean deleteImportedFont(String name) {
+        try {
+            File f = new File(app.getFilesDir(), "fonts/" + name);
+            if (f.exists()) {
+                if (name.equals(themeString("font", "yyyy.ttf"))) {
+                    clearThemeValue("font");
+                }
+                return f.delete();
+            }
+        } catch (Exception ignored) {
+        }
+        return false;
+    }
+
+    public static boolean isImportedFont(String name) {
+        return new File(app.getFilesDir(), "fonts/" + name).exists();
+    }
+
+    // ---------------------------------------------------------------- verify
+
+    public static String sha256(byte[] data) {
+        try {
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            byte[] d = md.digest(data);
+            StringBuilder sb = new StringBuilder();
+            for (byte b : d) {
+                sb.append(String.format("%02x", b));
+            }
+            return sb.toString();
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    /** Re-hashes every shipped text against manifest.json. Returns "ok" or a mismatch report. */
+    public static String verifyOriginals() {
+        try {
+            JSONObject manifest = new JSONObject(readAsset("manifest.json"));
+            String rootWanted = manifest.optString("_root", "");
+            List<String> lines = new ArrayList<>();
+            int checked = 0;
+            int bad = 0;
+            StringBuilder report = new StringBuilder();
+            Iterator<String> it = manifest.keys();
+            List<String> ids = new ArrayList<>();
+            while (it.hasNext()) {
+                String k = it.next();
+                if (!k.startsWith("_")) {
+                    ids.add(k);
+                }
+            }
+            java.util.Collections.sort(ids);
+            for (String id : ids) {
+                JSONArray arr = manifest.optJSONArray(id);
+                if (arr == null) {
+                    continue;
+                }
+                for (int i = 0; i < arr.length(); i++) {
+                    JSONObject rec = arr.optJSONObject(i);
+                    if (rec == null) {
+                        continue;
+                    }
+                    String file = rec.optString("file");
+                    String want = rec.optString("sha256");
+                    String got = sha256(readAssetBytes(file));
+                    checked++;
+                    if (!want.equals(got)) {
+                        bad++;
+                        if (report.length() < 400) {
+                            report.append(file).append(" ");
+                        }
+                    }
+                    lines.add(file + "  " + got);
+                }
+            }
+            java.util.Collections.sort(lines);
+            StringBuilder blob = new StringBuilder();
+            for (String l : lines) {
+                blob.append(l).append('\n');
+            }
+            String rootGot = sha256(blob.toString().getBytes("UTF-8"));
+            String res = checked + " files, " + bad + " mismatch";
+            if (rootWanted.length() > 0 && !rootWanted.equals(rootGot)) {
+                res += ", root differs";
+            }
+            return bad == 0 ? res : res + " (" + report + ")";
+        } catch (Exception e) {
+            return "check failed: " + e;
+        }
+    }
+
+    // ---------------------------------------------------------------- content packs
+
+    /** files/content overrides the shipped assets (official content updates). */
+    public static File contentFile(String path) {
+        if (path == null || app == null) {
+            return null;
+        }
+        File f = new File(new File(app.getFilesDir(), "content"), path);
+        return f.isFile() ? f : null;
+    }
+
+    /** assets with the applied content update taking precedence (files/content first). */
+    public static java.io.InputStream assetOpen(android.content.Context c, String path) throws java.io.IOException {
+        java.io.File f = contentFile(path);
+        if (f != null) {
+            return new java.io.FileInputStream(f);
+        }
+        return c.getAssets().open(path);
+    }
+
+    public static boolean hasContent() {
+        File dir = new File(app.getFilesDir(), "content");
+        return dir.isDirectory() && dir.list() != null && dir.list().length > 0;
+    }
+
+    public static int appliedContentVersion() {
+        return prefs.getInt("contentVersion", 0);
+    }
+
+    public static void setAppliedContentVersion(int v) {
+        prefs.edit().putInt("contentVersion", v).apply();
+    }
+
+    public static int contentBase() {
+        return prefs.getInt("contentBase", -1);
+    }
+
+    public static void setContentBase(int v) {
+        prefs.edit().putInt("contentBase", v).apply();
+    }
+
+    public static void clearContent() {
+        deleteRec(new File(app.getFilesDir(), "content"));
+        setAppliedContentVersion(0);
+    }
+
+    private static void deleteRec(File f) {
+        if (f == null || !f.exists()) {
+            return;
+        }
+        File[] kids = f.listFiles();
+        if (kids != null) {
+            for (File k : kids) {
+                deleteRec(k);
+            }
+        }
+        //noinspection ResultOfMethodCallIgnored
+        f.delete();
+    }
+
+    private static byte[] zipEntry(java.util.zip.ZipFile zf, java.util.zip.ZipEntry e) throws Exception {
+        if (e == null) {
+            return null;
+        }
+        InputStream in = zf.getInputStream(e);
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        byte[] buf = new byte[16384];
+        int n;
+        while ((n = in.read(buf)) > 0) {
+            out.write(buf, 0, n);
+        }
+        in.close();
+        return out.toByteArray();
+    }
+
+    /** Delta pack (pack.json + only the changed files): every listed file is checked
+     *  against its sha256 and the root, then the files replace the installed content.
+     *  Failures name the file class (texts / images / audio / data). */
+    private static String applyDeltaPack(java.util.zip.ZipFile zf, JSONObject pack) throws Exception {
+        JSONArray files = pack.optJSONArray("files");
+        if (files == null || files.length() == 0) {
+            return "empty pack";
+        }
+        int badText = 0, badImg = 0, badAudio = 0, badData = 0, missing = 0;
+        StringBuilder blob = new StringBuilder();
+        for (int i = 0; i < files.length(); i++) {
+            JSONObject rec = files.optJSONObject(i);
+            if (rec == null) {
+                continue;
+            }
+            String path = rec.optString("path");
+            String want = rec.optString("sha256");
+            blob.append(path).append("  ").append(want).append('\n');
+            byte[] data = zipEntry(zf, zf.getEntry(path));
+            if (data == null) {
+                missing++;
+                continue;
+            }
+            if (!want.equals(sha256(data))) {
+                if (path.startsWith("text/")) {
+                    badText++;
+                } else if (path.startsWith("img/")) {
+                    badImg++;
+                } else if (path.startsWith("audio/")) {
+                    badAudio++;
+                } else {
+                    badData++;
+                }
+            }
+        }
+        int bad = badText + badImg + badAudio + badData;
+        if (missing > 0 || bad > 0) {
+            return "checksum mismatch: texts " + badText + ", images " + badImg + ", audio " + badAudio
+                    + ", data " + badData + ", missing " + missing;
+        }
+        String wantRoot = pack.optString("root", "");
+        if (wantRoot.length() > 0 && !wantRoot.equals(sha256(blob.toString().getBytes("UTF-8")))) {
+            return "pack root mismatch";
+        }
+        File newDir = new File(app.getFilesDir(), "content.new");
+        deleteRec(newDir);
+        //noinspection ResultOfMethodCallIgnored
+        newDir.mkdirs();
+        for (int i = 0; i < files.length(); i++) {
+            String path = files.optJSONObject(i).optString("path");
+            byte[] data = zipEntry(zf, zf.getEntry(path));
+            File out = new File(newDir, path);
+            File parent = out.getParentFile();
+            if (parent != null) {
+                //noinspection ResultOfMethodCallIgnored
+                parent.mkdirs();
+            }
+            FileOutputStream fos = new FileOutputStream(out);
+            fos.write(data);
+            fos.close();
+        }
+        File cur = new File(app.getFilesDir(), "content");
+        deleteRec(cur);
+        return newDir.renameTo(cur) ? null : "could not install pack";
+    }
+
+    /**
+     * Verifies a content pack against its own manifest (per-file sha256 + root) and,
+     * only if everything matches, swaps it in. Returns null on success, else the reason.
+     */
+    public static String applyContentPack(File pack) {
+        safetyBackup();
+        java.util.zip.ZipFile zf = null;
+        try {
+            zf = new java.util.zip.ZipFile(pack);
+            byte[] pbytes = zf.getEntry("pack.json") == null ? null : zipEntry(zf, zf.getEntry("pack.json"));
+            if (pbytes != null) {
+                return applyDeltaPack(zf, new JSONObject(new String(pbytes, "UTF-8")));
+            }
+            byte[] mbytes = zipEntry(zf, zf.getEntry("manifest.json"));
+            if (mbytes == null) {
+                return "no manifest in pack";
+            }
+            JSONObject manifest = new JSONObject(new String(mbytes, "UTF-8"));
+            String wantRoot = manifest.optString("_root", "");
+            List<String> lines = new ArrayList<>();
+            int bad = 0;
+            int checked = 0;
+            Iterator<String> it = manifest.keys();
+            List<String> ids = new ArrayList<>();
+            while (it.hasNext()) {
+                String k = it.next();
+                if (!k.startsWith("_")) {
+                    ids.add(k);
+                }
+            }
+            java.util.Collections.sort(ids);
+            for (String id : ids) {
+                JSONArray arr = manifest.optJSONArray(id);
+                if (arr == null) {
+                    continue;
+                }
+                for (int i = 0; i < arr.length(); i++) {
+                    JSONObject rec = arr.optJSONObject(i);
+                    if (rec == null) {
+                        continue;
+                    }
+                    String file = rec.optString("file");
+                    String want = rec.optString("sha256");
+                    byte[] data = zipEntry(zf, zf.getEntry(file));
+                    checked++;
+                    if (data == null) {
+                        bad++;
+                        continue;
+                    }
+                    String got = sha256(data);
+                    if (!want.equals(got)) {
+                        bad++;
+                    }
+                    lines.add(file + "  " + got);
+                }
+            }
+            java.util.Collections.sort(lines);
+            StringBuilder blob = new StringBuilder();
+            for (String l : lines) {
+                blob.append(l).append('\n');
+            }
+            String rootGot = sha256(blob.toString().getBytes("UTF-8"));
+            if (checked == 0) {
+                return "empty pack";
+            }
+            if (bad > 0) {
+                return "checksum mismatch on " + bad + " file(s) (full manifest pack)";
+            }
+            if (wantRoot.length() > 0 && !wantRoot.equals(rootGot)) {
+                return "manifest root mismatch";
+            }
+
+            File newDir = new File(app.getFilesDir(), "content.new");
+            deleteRec(newDir);
+            //noinspection ResultOfMethodCallIgnored
+            newDir.mkdirs();
+            java.util.Enumeration<? extends java.util.zip.ZipEntry> en = zf.entries();
+            while (en.hasMoreElements()) {
+                java.util.zip.ZipEntry e = en.nextElement();
+                if (e.isDirectory()) {
+                    continue;
+                }
+                byte[] data = zipEntry(zf, e);
+                File out = new File(newDir, e.getName());
+                File parent = out.getParentFile();
+                if (parent != null) {
+                    //noinspection ResultOfMethodCallIgnored
+                    parent.mkdirs();
+                }
+                FileOutputStream fos = new FileOutputStream(out);
+                fos.write(data);
+                fos.close();
+            }
+            File cur = new File(app.getFilesDir(), "content");
+            deleteRec(cur);
+            if (!newDir.renameTo(cur)) {
+                return "could not install pack";
+            }
+            return null;
+        } catch (Exception e) {
+            return e.getClass().getSimpleName() + ": " + e.getMessage();
+        } finally {
+            try {
+                if (zf != null) {
+                    zf.close();
+                }
+            } catch (Exception ignored) {
+            }
+        }
+    }
+}

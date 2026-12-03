@@ -1,0 +1,153 @@
+package com.fathyoman.awrad;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.os.Build;
+
+import org.json.JSONObject;
+
+/** Fires one saved reminder: title and text come from the reminder list in Settings. */
+public class ReminderReceiver extends BroadcastReceiver {
+
+    public static final String CHANNEL = "awrad-reminders-v2"; // قناة صوتية عالية الأهمية (42626747)
+    public static final String ACTION_SNOOZE = "com.fathyoman.awrad.REMIND_SNOOZE";
+    public static final String ACTION_SNOOZE_FIRE = "com.fathyoman.awrad.REMIND_SNOOZE_FIRE";
+
+    @Override
+    public void onReceive(Context context, Intent intent) {
+        try {
+            Data.init(context);
+            Extras.init(context);
+            String action = intent == null ? "" : intent.getAction();
+            String id = intent == null ? null : intent.getStringExtra("id");
+            if (id == null || id.length() == 0) {
+                return;
+            }
+            // a snoozed reminder fires without re-checking its day filters
+            boolean snoozed = ACTION_SNOOZE_FIRE.equals(action);
+            if (ACTION_SNOOZE.equals(action)) {
+                snooze(context, id);
+                return;
+            }
+            JSONObject o = Extras.notif(id);
+            if (o == null || !o.optBoolean("on", true)) {
+                return;
+            }
+            if (Reminders.paused(context) && !snoozed) {
+                return; // إيقاف مؤقت لكل التنبيهات
+            }
+            if (!snoozed && !Reminders.matchesToday(o)) {
+                Extras.scheduleAll(); // quiet today, but keep the daily re-arm going
+                return;
+            }
+            String title = Reminders.substituteName(o.optString("title", "تذكير"));
+            String text = o.optString("text", "");
+            if (Reminders.hasNameToken(title) || Reminders.hasNameToken(text)) {
+                text = Reminders.substituteName(text);
+            } else {
+                text = Reminders.personalize(text);
+            }
+            String page = o.optString("page", "");
+
+            NotificationManager nm =
+                    (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm == null) {
+                return;
+            }
+            // 42626747: الصوت لكل تذكير؛ الفاضي يتبع الإعداد العام
+            String snd = o.optString("snd", "");
+            final int sndMode = "on".equals(snd) ? 0 : "silent".equals(snd) ? 1
+                    : "vibrate".equals(snd) ? 2 : Reminders.sound(context);
+            String channel = sndMode == 1 ? Reminders.CHANNEL_SILENT
+                    : sndMode == 2 ? Reminders.CHANNEL_VIBRATE : CHANNEL;
+            if (Build.VERSION.SDK_INT >= 26) {
+                NotificationChannel def = new NotificationChannel(CHANNEL, "تذكير الأوراد",
+                        NotificationManager.IMPORTANCE_HIGH);
+                def.setBypassDnd(true); // يصوّت في وضع عدم الإزعاج لو الإذن متاح
+                nm.createNotificationChannel(def);
+                NotificationChannel silent = new NotificationChannel(Reminders.CHANNEL_SILENT,
+                        "تذكير الأوراد (صامت)", NotificationManager.IMPORTANCE_LOW);
+                silent.setSound(null, null);
+                nm.createNotificationChannel(silent);
+                NotificationChannel vibrate = new NotificationChannel(Reminders.CHANNEL_VIBRATE,
+                        "تذكير الأوراد (اهتزاز)", NotificationManager.IMPORTANCE_DEFAULT);
+                vibrate.setSound(null, null);
+                nm.createNotificationChannel(vibrate);
+            }
+            Intent open;
+            if (page.length() > 0) {
+                open = new Intent(context, PageActivity.class);
+                open.putExtra("page", page);
+            } else {
+                open = new Intent(context, MainActivity.class);
+            }
+            open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+            if (Build.VERSION.SDK_INT >= 23) {
+                flags |= PendingIntent.FLAG_IMMUTABLE;
+            }
+            PendingIntent pi = PendingIntent.getActivity(context, id.hashCode(), open, flags);
+
+            Intent snooze = new Intent(context, ReminderReceiver.class);
+            snooze.setAction(ACTION_SNOOZE);
+            snooze.putExtra("id", id);
+            PendingIntent snoozePi = PendingIntent.getBroadcast(context,
+                    (id + "#snz").hashCode(), snooze, flags);
+
+            Notification.Builder b;
+            if (Build.VERSION.SDK_INT >= 26) {
+                b = new Notification.Builder(context, channel);
+            } else {
+                b = new Notification.Builder(context);
+            }
+            b.setSmallIcon(R.drawable.ic_stat_awrad).setColor(0xFF0B7A5A)
+                    .setContentTitle(title)
+                    .setContentText(text)
+                    .setAutoCancel(true)
+                    .setContentIntent(pi)
+                    .addAction(new Notification.Action.Builder(null, "تأجيل ١٠ دقائق",
+                            snoozePi).build());
+            if (sndMode == 2 || sndMode == 0) {
+                b.setVibrate(new long[]{0, 200, 100, 200});
+            }
+            if (Build.VERSION.SDK_INT < 26 && sndMode == 0) {
+                b.setPriority(Notification.PRIORITY_HIGH);
+            }
+            nm.notify(id.hashCode(), b.build());
+            Extras.audit("notification shown " + id);
+            // prayer times shift daily, so arm the next occurrence right away
+            Extras.scheduleAll();
+        } catch (Throwable e) {
+            Data.log("reminder failed: " + e);
+        }
+    }
+
+    /** Re-arms the same reminder ten minutes from now, bypassing its day filters. */
+    private void snooze(Context context, String id) {
+        try {
+            android.app.NotificationManager nm = (android.app.NotificationManager)
+                    context.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null) {
+                nm.cancel(id.hashCode());
+            }
+            Intent i = new Intent(context, ReminderReceiver.class);
+            i.setAction(ACTION_SNOOZE_FIRE);
+            i.putExtra("id", id);
+            PendingIntent pi = PendingIntent.getBroadcast(context, (id + "#snzfire").hashCode(), i,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            android.app.AlarmManager am =
+                    (android.app.AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+            if (am != null) {
+                am.set(android.app.AlarmManager.RTC_WAKEUP,
+                        System.currentTimeMillis() + 10 * 60_000L, pi);
+            }
+        } catch (Throwable e) {
+            Data.log("snooze failed: " + e);
+        }
+    }
+}

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="awrad_pubkey.xml" />
+        <exclude domain="sharedpref" path="awrad_spell.xml" />
+        <exclude domain="sharedpref" path="awrad_dev.xml" />
+        <exclude domain="file" path="backups" />
+        <exclude domain="file" path="narration" />
+        <exclude domain="file" path="library" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="awrad_pubkey.xml" />
+        <exclude domain="sharedpref" path="awrad_spell.xml" />
+    </device-transfer>
+</data-extraction-rules>

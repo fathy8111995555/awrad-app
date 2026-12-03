@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- cream prayer card (parent relay 49290618, picked from image-760b0ace): dp text, one compact row <=48dp -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:background="@drawable/notif_card_cream" android:paddingLeft="10dp" android:paddingRight="12dp" android:paddingTop="3dp" android:paddingBottom="3dp">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layoutDirection="ltr">
+<ImageView android:layout_width="30dp" android:layout_height="32dp" android:src="@drawable/ic_mosque_card" android:tint="#1D1B16" android:scaleType="fitCenter"/>
+<LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:gravity="center" android:layout_marginLeft="6dp" android:layoutDirection="ltr">
+<TextView android:id="@+id/s" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="17dp" android:textStyle="bold" android:textColor="#1D1B16" android:maxLines="1" android:includeFontPadding="false"/>
+<Chronometer android:id="@+id/ch" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#5A5547" android:textSize="12dp" android:layoutDirection="ltr" android:includeFontPadding="false"/>
+</LinearLayout>
+<LinearLayout android:layout_width="1.2dp" android:layout_height="34dp" android:background="#1D1B16"/>
+<LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1.2" android:orientation="vertical" android:gravity="center_vertical|right" android:layoutDirection="rtl" android:layout_marginLeft="8dp">
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="الآن" android:textSize="10dp" android:textColor="#5A5547" android:maxLines="1" android:gravity="right" android:includeFontPadding="false"/>
+<TextView android:id="@+id/t" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="24dp" android:textColor="#1D1B16" android:textStyle="bold" android:maxLines="1" android:gravity="right" android:includeFontPadding="false"/>
+</LinearLayout>
+</LinearLayout>
+</LinearLayout>
