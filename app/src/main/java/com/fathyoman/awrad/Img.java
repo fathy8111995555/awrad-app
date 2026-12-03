@@ -73,6 +73,59 @@ public final class Img {
         }, "img-decode").start();
     }
 
+    /** فك مصغّر: يقرأ الأبعاد أولاً ويقلّل الصورة لقرب العرض المطلوب. */
+    public static Bitmap getSized(Context c, String path, int maxW) {
+        if (path == null || path.length() == 0) {
+            return null;
+        }
+        String key = path + "@" + maxW;
+        Bitmap hit = cache().get(key);
+        if (hit != null) {
+            return hit;
+        }
+        try {
+            byte[] raw = Data.readAssetBytes(path);
+            if (raw == null) {
+                return null;
+            }
+            BitmapFactory.Options probe = new BitmapFactory.Options();
+            probe.inJustDecodeBounds = true;
+            BitmapFactory.decodeByteArray(raw, 0, raw.length, probe);
+            int sample = 1;
+            int w = probe.outWidth;
+            while (maxW > 0 && w / (sample * 2) >= maxW) {
+                sample *= 2;
+            }
+            BitmapFactory.Options o = new BitmapFactory.Options();
+            o.inSampleSize = sample;
+            o.inPreferredConfig = Bitmap.Config.RGB_565;
+            Bitmap b = BitmapFactory.decodeByteArray(raw, 0, raw.length, o);
+            if (b != null) {
+                cache().put(key, b);
+            }
+            return b;
+        } catch (Throwable e) {
+            Data.log("img sized read failed: " + path + " " + e);
+            return null;
+        }
+    }
+
+    public static void getSizedAsync(final Context c, final String path, final int maxW,
+            final android.os.Handler ui, final Callback cb) {
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                final Bitmap b = getSized(c, path, maxW);
+                ui.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        cb.on(b);
+                    }
+                });
+            }
+        }, "img-decode").start();
+    }
+
     public interface Callback {
         void on(Bitmap b);
     }

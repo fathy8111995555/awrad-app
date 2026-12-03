@@ -2262,22 +2262,36 @@ public class PageActivity extends Activity {
                     }
                     continue;
                 }
-                final Bitmap bm = Img.get(this, it.optString("img"));
-                if (bm != null) {
-                    ImageView iv = new ImageView(this);
-                    iv.setAdjustViewBounds(true);
-                    iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
-                    iv.setImageBitmap(bm);
-                    iv.setOnClickListener(new View.OnClickListener() {
-                        @Override
-                        public void onClick(View v) {
-                            zoom(bm);
-                        }
-                    });
+                // صور الكروت تُفك خارج الـUI thread وبحجم مصغّر، والمكان محجوز مسبقًا
+                final String imgPath = it.optString("img");
+                if (imgPath.length() > 0) {
+                    final FrameLayout slot = new FrameLayout(this);
                     LinearLayout.LayoutParams ilp2 = new LinearLayout.LayoutParams(
                             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
                     ilp2.setMargins(Ui.dp(this, 10), Ui.dp(this, 18), Ui.dp(this, 10), 0);
-                    contentBox.addView(iv, ilp2);
+                    contentBox.addView(slot, ilp2);
+                    final android.os.Handler ui = new android.os.Handler(getMainLooper());
+                    Img.getSizedAsync(this, imgPath, 720, ui, new Img.Callback() {
+                        @Override
+                        public void on(final Bitmap bm) {
+                            if (bm == null || isFinishing() || isDestroyed()) {
+                                return;
+                            }
+                            ImageView iv = new ImageView(PageActivity.this);
+                            iv.setAdjustViewBounds(true);
+                            iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                            iv.setImageBitmap(bm);
+                            iv.setOnClickListener(new View.OnClickListener() {
+                                @Override
+                                public void onClick(View v) {
+                                    zoom(bm);
+                                }
+                            });
+                            slot.addView(iv, new FrameLayout.LayoutParams(
+                                    FrameLayout.LayoutParams.MATCH_PARENT,
+                                    FrameLayout.LayoutParams.WRAP_CONTENT));
+                        }
+                    });
                 }
                 String t1 = it.optString("title");
                 if (t1.length() > 0) {
