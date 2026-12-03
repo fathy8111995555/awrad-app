@@ -124,6 +124,7 @@ final class PrayerNotif {
                     big.setTextColor(pid[k], k == cur ? 0xFF1D1B16 : 0xFF5A5547);
                     big.setInt(pid[k], "setBackgroundResource", k == cur ? R.drawable.chip_cur : 0);
                 }
+                applyScene(c, small, big, now, cur, pid);
                 // fully custom (no decorated style): the card fills the whole notification width,
                 // no icon gutter on either side (Fathy 49173734/49174381)
                 // inflate locally first: a bad RemoteViews layout must never crash the app
@@ -153,10 +154,79 @@ final class PrayerNotif {
             b.addAction(new Notification.Action.Builder(
                     android.graphics.drawable.Icon.createWithResource(c, R.drawable.ic_gear), "\u0625\u064A\u0642\u0627\u0641 \u0647\u0630\u0627 \u0627\u0644\u0625\u0634\u0639\u0627\u0631", offPi).build());
             b.setDeleteIntent(backPi);
-            AwNext.arm(c, t[ni]);
+            AwNext.arm(c, Math.min(t[ni], nextMidnight(now)));
             return b.build();
         } catch (Throwable ignored) {
             return null;
         }
     }
+
+    // ---- daily scene background (batch G): 10 scenes in order, one per local day, restart after 10
+
+    /** per scene: text colour (ivory / deep teal / deep plum), scrim colour, scrim alpha out of 255 */
+    private static final int[][] LOOK = {
+            {0xFFFFF7E6, 0x000000, 115}, // 6
+            {0xFF3E2233, 0xFFFFFF, 140}, // 7
+            {0xFFFFF7E6, 0x000000, 115}, // 8
+            {0xFFFFF7E6, 0x000000, 128}, // 9
+            {0xFFFFF7E6, 0x000000, 90},  // 10
+    };
+
+    static long nextMidnight(long now) {
+        java.util.Calendar cal = java.util.Calendar.getInstance();
+        cal.setTimeInMillis(now);
+        cal.set(java.util.Calendar.HOUR_OF_DAY, 0);
+        cal.set(java.util.Calendar.MINUTE, 0);
+        cal.set(java.util.Calendar.SECOND, 0);
+        cal.set(java.util.Calendar.MILLISECOND, 0);
+        cal.add(java.util.Calendar.DAY_OF_YEAR, 1);
+        return cal.getTimeInMillis();
+    }
+
+    /** 1..10; day 1 is the day the bar first showed a scene. Test hook: pref "scene_shift" adds days. */
+    static int sceneOfToday(Context c, long now) {
+        android.content.SharedPreferences sp = c.getApplicationContext().getSharedPreferences("pralert", 0);
+        java.util.Calendar cal = java.util.Calendar.getInstance();
+        cal.setTimeInMillis(now);
+        long local = (now + cal.getTimeZone().getOffset(now)) / 86400000L;
+        long anchor = sp.getLong("scene_anchor", -1);
+        if (anchor < 0) {
+            anchor = local;
+            sp.edit().putLong("scene_anchor", anchor).apply();
+        }
+        long d = local - anchor + sp.getInt("scene_shift", 0);
+        return (int) (((d % 10) + 10) % 10) + 1;
+    }
+
+    private static void applyScene(Context c, android.widget.RemoteViews small, android.widget.RemoteViews big, long now, int cur, int[] pid) {
+        try {
+            int n = sceneOfToday(c, now);
+            int res = c.getResources().getIdentifier("scene_" + n, "drawable", c.getPackageName());
+            // scenes 1-5 (photographs) are not shipped yet: those days keep the cream card
+            if (res == 0 || n < 6) {
+                return;
+            }
+            int[] look = LOOK[n - 6];
+            int scrim = (look[2] << 24) | look[1];
+            for (android.widget.RemoteViews rv : new android.widget.RemoteViews[]{small, big}) {
+                rv.setViewVisibility(R.id.bg, android.view.View.VISIBLE);
+                rv.setImageViewResource(R.id.bg, res);
+                rv.setViewVisibility(R.id.scrim, android.view.View.VISIBLE);
+                rv.setInt(R.id.scrim, "setBackgroundColor", scrim);
+                rv.setTextColor(R.id.s, look[0]);
+                rv.setTextColor(R.id.t, look[0]);
+                rv.setTextColor(R.id.k, look[0]);
+                rv.setTextColor(R.id.ch, look[0]);
+                rv.setInt(R.id.mo, "setColorFilter", look[0]);
+                rv.setInt(R.id.dv, "setBackgroundColor", look[0]);
+            }
+            for (int k = 0; k < 5; k++) {
+                if (k != cur) {
+                    big.setTextColor(pid[k], look[0]);
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
 }
