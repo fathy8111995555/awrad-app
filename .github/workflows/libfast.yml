@@ -149,7 +149,6 @@ jobs:
           path: app/src/main/assets
           retention-days: 5
 
-jobs:
   apkfast:
     name: build fix
     runs-on: ubuntu-latest
