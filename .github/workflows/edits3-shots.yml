@@ -222,7 +222,9 @@ jobs:
             adb shell am start -n $P/.PageActivity --es page yasenh
             sleep 12
             shot ${T}_quran_bar
-            adb shell input tap $CX $CY
+            adb shell input swipe $CX $CY $CX $CY 120
+            sleep 2
+            adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | grep -o 'text="[^"]*القارئ[^"]*"' | head -3
             sleep 3
             shot ${T}_quran_dropdown
             adb shell input keyevent 4
