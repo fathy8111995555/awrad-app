@@ -37,6 +37,7 @@ BINARIES = [
 BINARIES += ['app/src/main/assets/relics/r%02d.webp' % _i for _i in range(1, 96)]
 BINARIES += ['app/src/main/assets/library/img/%s.webp' % _n for _n in sorted(os.path.basename(_f)[:-5] for _f in glob.glob('app/src/main/assets/library/img/*.webp'))]
 BINARIES += ['app/src/main/res/drawable-nodpi/gem_p%d.jpg' % _i for _i in range(1, 12)]
+BINARIES += ['app/src/main/res/drawable-nodpi/scene_%d.webp' % _i for _i in range(6, 11)]
 BINARIES += [
     'app/src/main/assets/quran/tafsir.txt.gz',
     'app/src/main/res/mipmap-mdpi/ic_launcher.webp',
