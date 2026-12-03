@@ -251,5 +251,13 @@ adb logcat -d > "$RES/logcat-leg8-full.txt" 2>/dev/null
 provider_on
 
 provider_on
+
+echo "=== leg9: awliya card redesign (batch1 g80) ==="
+adb shell am start -n $PKG/com.fathyoman.awrad.AwliyaActivity --es id nb_q12522672 --es js "document.querySelectorAll(\".dc.cards .f\").length+\" fcards | dh-chips \"+document.querySelectorAll(\".dh .chip\").length+\" | AWL \"+(typeof AWL!==\"undefined\"?\"ok\":\"none\")+\" | AWCJ \"+(typeof AWCJ!==\"undefined\"?Object.keys(AWCJ).length:\"none\")" >/dev/null 2>&1
+sleep 13
+shot 90-awliya-card-needsreview
+adb logcat -d -s AWLDBG:I > "$RES/logcat-leg9.txt" 2>/dev/null
+tail -3 "$RES/logcat-leg9.txt" 2>/dev/null
+
 echo "=== done ==="
 ls -l "$RES"
