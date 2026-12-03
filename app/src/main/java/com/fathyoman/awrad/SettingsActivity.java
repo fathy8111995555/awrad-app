@@ -661,6 +661,20 @@ public class SettingsActivity extends Activity {
             }
         });
         card.addView(divider());
+        LinearLayout scaleRow = row(card, R.drawable.ic_edit, "ميزان الأسماء والأعداد",
+                "أسماء الله الحسنى الموافقة لعدد اسمك");
+        addValue(scaleRow, "فتح", true);
+        scaleRow.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                try {
+                    startActivity(new android.content.Intent(SettingsActivity.this, NameScaleActivity.class));
+                } catch (Throwable e) {
+                    Data.log("name scale open failed: " + e);
+                }
+            }
+        });
+        card.addView(divider());
         int on = 0;
         org.json.JSONArray a = Extras.notifs();
         for (int i = 0; i < a.length(); i++) {
