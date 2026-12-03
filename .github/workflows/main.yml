@@ -54,6 +54,9 @@ jobs:
           python3 -c "import zipfile; z=zipfile.ZipFile('/tmp/awliya.zip'); z.extractall('app/src/main/assets/awliya'); print(len(z.namelist()),'awliya files')"
           test -f app/src/main/assets/awliya/index.html
 
+      - name: awliya removed-data guard (stops the build if deleted cards or photos came back)
+        run: python3 tools/check_awliya_removed.py app/src/main/assets/awliya
+
       - name: verify assets are complete
         run: |
           python3 - <<'PY'
