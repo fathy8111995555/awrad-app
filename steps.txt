@@ -1,0 +1,26 @@
+uid=10126
+scroll for [ثيمات التطبيق] try 1 -> 
+scroll for [ثيمات التطبيق] try 2 -> 
+found [ثيمات التطبيق] at 546 1236 1 try 3
+tap [ليل كوني] -> [623 717 1]
+scroll for [ثيمات التطبيق] try 1 -> 
+scroll for [ثيمات التطبيق] try 2 -> 
+scroll for [ثيمات التطبيق] try 3 -> 
+scroll for [ثيمات التطبيق] try 4 -> 
+found [ثيمات التطبيق] at 546 1473 1 try 5
+scroll for [ثيمات التطبيق] try 1 -> 
+scroll for [ثيمات التطبيق] try 2 -> 
+scroll for [ثيمات التطبيق] try 3 -> 
+scroll for [ثيمات التطبيق] try 4 -> 
+scroll for [ثيمات التطبيق] try 5 -> 
+found [ثيمات التطبيق] at 420 203 1 try 6
+tap [ليل كوني] -> [497 613 1]
+scroll for [ثيمات التطبيق] try 1 -> 
+scroll for [ثيمات التطبيق] try 2 -> 
+scroll for [ثيمات التطبيق] try 3 -> 
+scroll for [ثيمات التطبيق] try 4 -> 
+scroll for [ثيمات التطبيق] try 5 -> 
+scroll for [ثيمات التطبيق] try 6 -> 
+scroll for [ثيمات التطبيق] try 7 -> 
+scroll for [ثيمات التطبيق] try 8 -> 
+end
