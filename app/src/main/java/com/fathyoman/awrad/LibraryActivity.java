@@ -75,7 +75,10 @@ public class LibraryActivity extends Activity {
         root.addView(column, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
 
-        column.addView(header());
+        // the home page (WebView) draws its own header, buttons and actions; other modes keep the native header
+        if (index || cat != null || adv) {
+            column.addView(header());
+        }
 
         web = null;
         if (!index && cat == null && !adv) {
@@ -144,6 +147,35 @@ public class LibraryActivity extends Activity {
     }
 
     /** بيانات المكتبة الحقيقية لصفحة الوراق: الرفوف والكتب وقائمة القراءة والوضع الليلي. */
+    /** Library effects run only while the shelf page is on screen: off when a book opens, another screen covers it, or the app goes to background. */
+    private void fx(boolean on) {
+        if (web == null) {
+            return;
+        }
+        try {
+            web.evaluateJavascript("try{awLibFx(" + on + ")}catch(e){}", null);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        fx(false);
+        super.onPause();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        fx(true);
+    }
+
+    @Override
+    protected void onStop() {
+        fx(false);
+        super.onStop();
+    }
+
     private void injectLib() {
         if (web == null) {
             return;
@@ -257,6 +289,80 @@ public class LibraryActivity extends Activity {
 
     /** جسر صفحة الوراق: فتح القارئ، بطاقة بيانات الكتاب (مشرف)، وحفظ قائمة القراءة. */
     private class LibBridge {
+        /** edit 5 page actions: back, import, download books (with the download-all confirmation), index, advanced search, new book. */
+        @JavascriptInterface
+        public void back() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    finish();
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void importBook() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                    i.addCategory(Intent.CATEGORY_OPENABLE);
+                    i.setType("*/*");
+                    i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"application/pdf", "text/plain"});
+                    startActivityForResult(i, REQ_IMPORT);
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void downloadBooks() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    BookCatalog.show(LibraryActivity.this, new Runnable() {
+                        @Override
+                        public void run() {
+                            build();
+                        }
+                    });
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void index() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    LibraryActivity.this.index = true;
+                    build();
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void adv() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    LibraryActivity.this.adv = true;
+                    build();
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void newBook() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    if (Data.adminSessionActive()) {
+                        newBookDialog();
+                    }
+                }
+            });
+        }
+
         @JavascriptInterface
         public void open(final String id) {
             runOnUiThread(new Runnable() {
