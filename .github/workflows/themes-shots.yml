@@ -165,7 +165,7 @@ jobs:
             adb shell am start -n $P/.MainActivity
             sleep 12
             shot ${K}_01_home
-            adb shell input tap 500 198
+            adb shell input tap 70 133
             sleep 3
             shot ${K}_02_drawer
             adb shell input swipe 800 1900 800 500 500
@@ -188,7 +188,7 @@ jobs:
             setskin $K
             adb shell am start -n $P/.MainActivity
             sleep 12
-            adb shell input tap 330 132
+            adb shell input tap 47 90
             sleep 3
             shot small_${K}_drawer
             adb shell input swipe 530 1100 530 300 500
