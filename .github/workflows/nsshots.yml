@@ -210,6 +210,7 @@ jobs:
           
           size390
           run n390 "فتحي"
+          run n390_al "الشافعي"
           run n390_none "ژ"
           size320
           run n320 "فتحي"

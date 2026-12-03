@@ -66,9 +66,16 @@ public class NameScaleActivity extends Activity {
                 ok += check("أحمد", false, 53);
                 ok += check("الرحمن", false, 298);
                 ok += check("الرحمن", true, 329);
-                Data.log("nstest done ok=" + ok + "/5 names=" + NameScale.NAMES.length);
+                ok += checkName("الشافعي", 492);
+                Data.log("nstest done ok=" + ok + "/6 names=" + NameScale.NAMES.length);
             }
         }, "name-scale-test").start();
+    }
+
+    private int checkName(String n, int want) {
+        int got = NameScale.prepareName(n).total;
+        Data.log("nstest name " + n + " got=" + got + " want=" + want + (got == want ? " OK" : " FAIL"));
+        return got == want ? 1 : 0;
     }
 
     private int check(String n, boolean keepOn, int want) {
@@ -117,7 +124,7 @@ public class NameScaleActivity extends Activity {
         // حذف «ال» أو احتسابها
         LinearLayout toggle = card();
         stripSwitch = new Switch(this);
-        stripSwitch.setText("حذف «ال» التعريف من الاسم");
+        stripSwitch.setText("حذف «ال» من أسماء الله الحسنى");
         stripSwitch.setTextColor(Theme.text());
         stripSwitch.setTextSize(15f);
         stripSwitch.setChecked(true);
@@ -230,7 +237,7 @@ public class NameScaleActivity extends Activity {
         new Thread(new Runnable() {
             @Override
             public void run() {
-                final NameScale.Prepared p = NameScale.prepare(name, useKeep);
+                final NameScale.Prepared p = NameScale.prepareName(name);
                 final NameScale.Result r = NameScale.search(p.total, useKeep, 5);
                 final StringBuilder text = new StringBuilder();
                 text.append("ميزان الأسماء والأعداد — ").append(p.used).append('\n');

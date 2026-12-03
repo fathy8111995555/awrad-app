@@ -147,6 +147,11 @@ final class NameScale {
         return c.startsWith("ال") && c.length() > 2 ? c.substring(2) : c;
     }
 
+    /** اسم المستخدم: يُنظّف فقط، ولا تُحذف منه «ال» التعريف. */
+    static Prepared prepareName(String name) {
+        return prepare(name, true);
+    }
+
     static Prepared prepare(String name, boolean keep) {
         String cleaned = clean(name);
         String used = keep ? cleaned : stripAl(cleaned);
