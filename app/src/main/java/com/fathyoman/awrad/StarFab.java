@@ -528,12 +528,12 @@ public final class StarFab {
         }
         scroll.addView(tree);scroll.setVisibility(View.GONE);scroll.setFillViewport(false);
         int maxH=(int)(a.getResources().getDisplayMetrics().heightPixels*.66f);
-        FrameLayout.LayoutParams sc=new FrameLayout.LayoutParams(Ui.dp(a,width),maxH);sc.bottomMargin=Ui.dp(a,60);sc.gravity=Gravity.BOTTOM;wrap.addView(scroll,sc);
+        FrameLayout.LayoutParams sc=new FrameLayout.LayoutParams(Ui.dp(a,width),maxH);sc.bottomMargin=Ui.dp(a,78);sc.gravity=Gravity.BOTTOM;wrap.addView(scroll,sc);
         android.widget.ImageView key=new android.widget.ImageView(a);key.setImageResource(R.drawable.ic_lock);key.setColorFilter(gold);key.setScaleType(android.widget.ImageView.ScaleType.CENTER);key.setContentDescription("Admin menu");
-        GradientDrawable bg=new GradientDrawable();bg.setColor(red);bg.setCornerRadius(Ui.dp(a,14));bg.setStroke(Ui.dp(a,1),gold);key.setBackground(bg);
-        key.setAlpha(.8f);FrameLayout.LayoutParams kp=new FrameLayout.LayoutParams(Ui.rdp(a,40),Ui.rdp(a,40));kp.gravity=Gravity.BOTTOM|Gravity.LEFT;wrap.addView(key,kp);
+        StarBtn bg=new StarBtn(a,true);key.setBackground(bg);key.setColorFilter(bg.iconColor());
+        key.setAlpha(1f);FrameLayout.LayoutParams kp=new FrameLayout.LayoutParams(Ui.dp(a,StarBtn.SIZE_DP),Ui.dp(a,StarBtn.SIZE_DP));kp.gravity=Gravity.BOTTOM|Gravity.LEFT;key.setPadding(Ui.dp(a,16),Ui.dp(a,16),Ui.dp(a,16),Ui.dp(a,16));wrap.addView(key,kp);
         key.setOnClickListener(new View.OnClickListener(){public void onClick(View v){scroll.setVisibility(scroll.getVisibility()==View.VISIBLE?View.GONE:View.VISIBLE);}});
-        FrameLayout.LayoutParams wp=new FrameLayout.LayoutParams(Ui.dp(a,width),maxH+Ui.dp(a,60));wp.gravity=Gravity.BOTTOM|Gravity.LEFT;wp.leftMargin=Ui.rdp(a,4);wp.bottomMargin=Ui.rdp(a,4);root.addView(wrap,wp);
+        FrameLayout.LayoutParams wp=new FrameLayout.LayoutParams(Ui.dp(a,width),maxH+Ui.dp(a,78));wp.gravity=Gravity.BOTTOM|Gravity.LEFT;wp.leftMargin=Ui.rdp(a,4);wp.bottomMargin=Ui.rdp(a,4);root.addView(wrap,wp);
     }
 
     /** Quran-only bead string. Reuses the original chips and their listeners. */
@@ -548,7 +548,7 @@ public final class StarFab {
         final int panelH = Math.round(440 * .78f * scale + 30);
         final FrameLayout panel = new FrameLayout(a);
         FrameLayout.LayoutParams pp = new FrameLayout.LayoutParams(Ui.dp(a, 80), Ui.dp(a, panelH));
-        pp.bottomMargin = Ui.dp(a, 20);
+        pp.bottomMargin = Ui.dp(a, 28);
         pp.gravity = Gravity.BOTTOM|Gravity.LEFT;
         wrap.addView(panel, pp);
         final float[][] points = new float[6][2];
@@ -625,9 +625,9 @@ public final class StarFab {
         panel.setAlpha(.92f); // 49506785 (via parent): menu was too transparent; a bit more opaque
         panel.setVisibility(View.GONE);
         final android.widget.ImageView star=new android.widget.ImageView(a);star.setImageResource(R.drawable.ic_star);star.setColorFilter(gold);star.setScaleType(android.widget.ImageView.ScaleType.CENTER);
-        GradientDrawable sb=new GradientDrawable();sb.setShape(GradientDrawable.OVAL);sb.setColor(green);sb.setStroke(Ui.dp(a,2),gold);star.setBackground(sb);
+        StarBtn sb=new StarBtn(a,false);star.setBackground(sb);star.setColorFilter(sb.iconColor());star.setPadding(Ui.dp(a,14),Ui.dp(a,14),Ui.dp(a,14),Ui.dp(a,14));
         star.setContentDescription("Menu");
-        FrameLayout.LayoutParams sp=new FrameLayout.LayoutParams(Ui.dp(a,64),Ui.dp(a,64));sp.gravity=Gravity.BOTTOM|Gravity.LEFT;
+        FrameLayout.LayoutParams sp=new FrameLayout.LayoutParams(Ui.dp(a,StarBtn.SIZE_DP),Ui.dp(a,StarBtn.SIZE_DP));sp.gravity=Gravity.BOTTOM|Gravity.LEFT;
         star.setAlpha(1f); // 49258519 (via parent): big solid star like the target home
         wrap.addView(star,sp);
         final Runnable[] autoClose=new Runnable[1];autoClose[0]=new Runnable(){public void run(){panel.setVisibility(View.GONE);}};
