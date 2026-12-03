@@ -347,7 +347,7 @@ public final class AwWidgets {
     public static class GridW extends Base {
         RemoteViews build(Context c) {
             RemoteViews r = new RemoteViews(c.getPackageName(), R.layout.w_grid);
-            String[] lb = {"الرئيسية", "الصلاة", "الأوراد", "التسبيح", "القرآن", "التقويم", "الأهداف", "الختمة"};
+            String[] lb = {"الرئيسية", "الصلاة", "الأوراد", "التسبيح", "القرآن", "التقويم", "المفضلة", "الختمة"};
             PendingIntent[] pi = {
                 open(c, 20, MenuActivity.class, null),
                 openWeb(c, 21, "sidebarGo('plus');AWP.go('pray')"),
@@ -355,7 +355,7 @@ public final class AwWidgets {
                 open(c, 23, TasbeehActivity.class, null),
                 open(c, 24, QuranActivity.class, null),
                 open(c, 25, CalendarActivity.class, null),
-                openWeb(c, 26, "awOpenTool('awShowGoals')"),
+                openWeb(c, 26, "awOpenTool('awShowFavorites')"),
                 openWeb(c, 27, "awOpenTool('awShowKhatmaPlan')")};
             for (int i = 0; i < 8; i++) {
                 int id = c.getResources().getIdentifier("g" + i, "id", c.getPackageName());

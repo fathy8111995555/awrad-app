@@ -309,6 +309,9 @@ public class ToolsActivity extends Activity {
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
         s.setTextZoom(100);
+        s.setSupportZoom(false);
+        s.setBuiltInZoomControls(false);
+        s.setDisplayZoomControls(false);
         w.addJavascriptInterface(new Bridge(), "AwBridge");
         w.setWebViewClient(new WebViewClient() {
             @Override
@@ -513,6 +516,11 @@ public class ToolsActivity extends Activity {
 
     /** Called by the page (JS thread). */
     static class Bridge {
+        @JavascriptInterface
+        public String locFix() {
+            return GeoLoc.snapshot(host());
+        }
+
         @JavascriptInterface
         public boolean compassStart() {
             try {

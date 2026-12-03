@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl" class="dark">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>أوراد وروحانيات — الإصدار الملكي 5.4</title>
     <link rel="manifest" href="manifest.webmanifest" id="awManifestLink">
     <meta name="theme-color" content="#075e49">
@@ -2830,8 +2830,6 @@ window.__awGo=function(code){
                     <button onclick="awOpenTool('awExportMenu')" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-slate-800/50 border border-slate-800 hover:bg-slate-800 text-slate-200 text-sm transition text-right"><span>📤</span> تصدير وحفظ</button>
                     <button onclick="awOpenTool('awShowRecite')" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-slate-800/50 border border-slate-800 hover:bg-slate-800 text-slate-200 text-sm transition text-right"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#67e8f9" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2.5"/><ellipse cx="12" cy="12" rx="10" ry="4.5" transform="rotate(30 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4.5" transform="rotate(-30 12 12)"/></svg> وضع التسميع</button>
                     <button onclick="awOpenTool('awShowPrayerTimes')" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-slate-800/50 border border-slate-800 hover:bg-slate-800 text-slate-200 text-sm transition text-right"><span>🕌</span> مواقيت الصلاة</button>
-                    <button onclick="awOpenTool('awShowSalahTrack')" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-slate-800/50 border border-slate-800 hover:bg-slate-800 text-slate-200 text-sm transition text-right"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#E8CF93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg> متابعة الصلوات</button>
-                    <button onclick="awOpenTool('awShowGoals')" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-slate-800/50 border border-slate-800 hover:bg-slate-800 text-slate-200 text-sm transition text-right"><span>🏆</span> الأهداف والتحديات</button>
                     <button onclick="awOpenTool('awShowSufi')" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-slate-800/50 border border-slate-800 hover:bg-slate-800 text-slate-200 text-sm transition text-right"><span>🤲</span> سلاسل التصوف</button>
                     <button onclick="awOpenTool('awShowTalismanHistory')" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-slate-800/50 border border-slate-800 hover:bg-slate-800 text-slate-200 text-sm transition text-right"><span>📜</span> تاريخ الطلاسم</button>
                     <button onclick="awOpenTool('awShowTasbihPlus')" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-slate-800/50 border border-slate-800 hover:bg-slate-800 text-slate-200 text-sm transition text-right"><span>📿</span> مسبحة بالاهتزاز</button>
@@ -20291,7 +20289,7 @@ window.awShowSufi = function(){
 
 /* merged pages: one screen, a chip bar on top switches between the original sections */
 window.AW_HUBS={
- pray:[['مواقيت الصلاة','awShowPrayerTimes'],['متابعة الصلوات','awShowSalahTrack']],
+ pray:[['مواقيت الصلاة','awShowPrayerTimes']],
  dhikr:[['مسبحة بالاهتزاز','awShowTasbihPlus'],['أذكار حسب الحالة','awShowSituations']],
  hifz:[['خطة الحفظ','awShowHifz'],['وضع التسميع','awShowRecite']]
 };
@@ -20951,21 +20949,34 @@ function pzPill(x,y,w,h){return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height=
 var PZ_CT=pzbg(140,pzPill(22,16,166,52)+pzPill(378,18,174,52)+pzPill(358,80,194,52)+pzPill(22,80,184,52));
 var PZ_BR=pzbg(88,PZR(6,2,564,84,22,'url(#pzP)',2,.7));
 var PZ_IC={fajr:'rise',sunrise:'sun',dhuhr:'sun',asr:'rise',maghrib:'set',isha:'moon'};
-function vPray(){var l=LC(),d=new Date(),T=times(d,l.lat,l.lng),r=S.pr[dk()]||{},q=qb(l);QB=q;window.__awQB=q;qStart();setTimeout(function(){window.awpCmp&&awpCmp()},0);var nx=nxt(),nk=nx&&nx.k;
+function awpNearest(l){var b='',m=1e9;for(var k in CT){var dx=CT[k][0]-l.lat,dy=(CT[k][1]-l.lng)*Math.cos(l.lat*Math.PI/180),v=dx*dx+dy*dy;if(v<m){m=v;b=k}}return b}
+function awpSrcTxt(l){var m=S.locSrc;if(S.loc&&!m)m='last';if(m=='gps')return 'موقعك الحالي (GPS) · قرب '+awpNearest(l);if(m=='last'&&S.loc)return 'آخر موقع معروف · قرب '+awpNearest(l);if(m=='city')return E(S.city)+' (اخترتها يدويًا)';return 'القاهرة (افتراضي: تعذّر تحديد موقعك)'}
+window.awpDetect=function(n,force){n=n||0;if(S.manual&&!force)return;if(!window.AwBridge||!AwBridge.locFix){return}var r;try{r=JSON.parse(AwBridge.locFix())}catch(e){return}
+ if(r.perm=='asked'&&n<40){setTimeout(function(){awpDetect(n+1,force)},1500);return}
+ var was=JSON.stringify([S.loc,S.locSrc,S.city]);
+ if(r.perm=='granted'&&r.src=='gps'){S.loc={lat:r.lat,lng:r.lng};S.locSrc='gps';S.lastLoc=S.loc;delete S.manual}
+ else if(r.perm=='granted'&&n<8){setTimeout(function(){awpDetect(n+1,force)},2000);return}
+ else if(S.lastLoc){S.loc=S.lastLoc;S.locSrc='last'}
+ else{delete S.loc;S.locSrc=S.manual?'city':'default';S.city=S.city||'القاهرة'}
+ sv();if(was!==JSON.stringify([S.loc,S.locSrc,S.city])&&document.querySelector('.awpz'))render()};
+window.awpFit=function(){var r=document.querySelector('.awpz');if(!r)return;var vw=document.documentElement.clientWidth||window.innerWidth,u=vw/576;
+ var L=[['.pzt b',112],['.pzt span',112],['.pzb span',96],['.pz-nm',270],['.pz-tm',186],['.pz-cd',186],['.pz-k',120],['.pz-tt',470],['.pz-w',230],['.pz-h',260],['.pz-note',290],['.pz-loc span',104]];
+ L.forEach(function(x){var mx=x[1]*u;r.querySelectorAll(x[0]).forEach(function(el){el.style.fontSize='';var w=el.getBoundingClientRect().width,k=0;while(w>mx&&k<8){var fs=parseFloat(getComputedStyle(el).fontSize);el.style.fontSize=(fs*Math.max(.7,mx/w*.97))+'px';w=el.getBoundingClientRect().width;k++}})})};
+if(!window.__awpFitR){window.__awpFitR=1;window.addEventListener('resize',function(){setTimeout(function(){window.awpFit&&awpFit()},50)})}
+function vPray(){var l=LC(),d=new Date(),T=times(d,l.lat,l.lng),r=S.pr[dk()]||{},q=qb(l);QB=q;window.__awQB=q;qStart();setTimeout(function(){window.awpCmp&&awpCmp();window.awpFit&&awpFit()},0);setTimeout(function(){window.awpFit&&awpFit()},400);if(!window.__awpDt||Date.now()-window.__awpDt>20000){window.__awpDt=Date.now();setTimeout(function(){window.awpDetect&&awpDetect(0)},50)}var nx=nxt(),nk=nx&&nx.k;
  var hd=hj(d),WDN=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
  var NM2={fajr:'الفجر',sunrise:'الشروق',dhuhr:'الظهر',asr:'العصر',maghrib:'المغرب',isha:'العشاء'};
  var tt=function(k,x,y){var on=nk===k;return '<div class="pzt'+(on?' on':'')+'" style="left:'+(x/5.76)+'%;top:'+(y/5.38)+'%"><b>'+NM2[k]+'</b><span>'+f(T[k])+'</span></div>'+pzi(PZ_IC[k],'left:'+((x-14)/5.76)+'%;top:'+((y-(k==='fajr'?56:k==='asr'?48:62))/5.38)+'%;width:'+(28/5.76)+'%;height:'+(28/5.38)+'%;'+(on?'color:#fbd266;':''))};
  var gl=function(x,y,w,hh,k){return nk===k?'<i class="pzgl" style="left:'+(x/5.76)+'%;top:'+(y/5.38)+'%;width:'+(w/5.76)+'%;height:'+(hh/5.38)+'%"></i>':''};
  var titleTxt='مواعيد الصلاة واتجاه القبلة',stats='';try{stats=($('totalStats')||{}).textContent||''}catch(e){}
  var h='<div class="awpz">'+PZD;
- h+='<div class="pzs pz-hd"'+'>'+PZ_HD+'<button class="pz-gear" onclick="try{AWP.gear()}catch(e){}">'+pzi('gear')+'</button><button class="pz-bk" onclick="try{AWP.back()}catch(e){}">'+pzi('chev')+'</button><div class="pz-tt">'+titleTxt+'</div><div class="pz-st">'+E(stats)+'</div></div>';
- h+='<div class="pzs pz-nx">'+PZ_NX+pzi('mos','left:'+(98/5.76)+'%;top:'+(14/1.32)+'%;width:'+(44/5.76)+'%;height:'+(30/1.32)+'%;color:#1d1b16;filter:none')+'<div class="pz-k">الآن</div><div id="awpNm" class="pz-nm">--</div><div id="awpTm" class="pz-tm">--</div><div id="awpNext" class="pz-cd">--</div></div>';
- h+='<div class="pzs pz-dt">'+PZ_DT+pzi('cal','right:'+(30/5.76)+'%;top:'+(26/1.04)+'%;width:'+(44/5.76)+'%;height:'+(48/1.04)+'%')+pzi('leaf','left:'+(164/5.76)+'%;top:'+(34/1.04)+'%;width:'+(26/5.76)+'%;height:'+(26/1.04)+'%;color:#8fd08a')+'<div class="pz-sub"><b style="display:block;font-size:calc(var(--u)*23);font-weight:800;line-height:1.1">يوم مبارك</b><span style="font-size:calc(var(--u)*16);color:#cfe0d3">'+d.getDate()+'/'+(d.getMonth()+1)+'/'+d.getFullYear()+'</span></div><div class="pz-w">'+WDN[d.getDay()]+'</div><div class="pz-h">'+(hd?hd.day+' '+HM[hd.month-1]+' '+hd.year+' هـ':'')+'</div></div>';
- h+='<div class="pzs pz-cp">'+PZ_CP+gl(192,16,193,100,'fajr')+gl(30,109,140,115,'isha')+gl(405,109,143,115,'sunrise')+gl(28,276,134,120,'maghrib')+gl(413,276,135,120,'dhuhr')+gl(172,404,246,92,'asr')+tt('fajr',290,80)+tt('isha',100,182)+tt('sunrise',476,182)+tt('maghrib',95,350)+tt('dhuhr',481,350)+tt('asr',300,458)+'<div class="pz-note" id="awpCmpT">'+(S.loc?'موقعي الحالي':E(S.city))+' · القبلة '+q+'° من الشمال</div></div>';
- h+='<div class="pzs pz-ct">'+PZ_CT+pzi('mos','left:'+(516/5.76)+'%;top:'+(28/1.4)+'%;width:'+(32/5.76)+'%;height:'+(32/1.4)+'%')+pzi('chevd','left:'+(392/5.76)+'%;top:'+(36/1.4)+'%;width:'+(22/5.76)+'%;height:'+(22/1.4)+'%')+pzi('chevd','left:'+(372/5.76)+'%;top:'+(96/1.4)+'%;width:'+(22/5.76)+'%;height:'+(22/1.4)+'%')+pzi('clk','left:'+(30/5.76)+'%;top:'+(94/1.4)+'%;width:'+(26/5.76)+'%;height:'+(26/1.4)+'%')+'<button class="pz-loc" onclick="AWP.loc()">'+pzi('pin')+'<span>موقعي</span></button><select class="pz-city" onchange="AWP.city(this.value)">'+Object.keys(CT).map(function(c){return'<option'+(!S.loc&&c==S.city?' selected':'')+'>'+c+'</option>'}).join('')+(S.loc?'<option value="__loc" selected>موقعي الحالي</option>':'')+'</select><select class="pz-me" onchange="AWP.m(this.value)">'+opt([['eg','العينة المصرية'],['mwl','رابطة العالم الإسلامي'],['uq','أم القرى']],S.method)+'</select><select class="pz-as" onchange="AWP.asr(this.value)">'+opt([['1','العصر: جمهور'],['2','العصر: حنفي']],String(S.asr))+'</select></div>';
+ h+='<div class="pzs pz-hd"'+'>'+PZ_HD+'<button class="pz-gear" onclick="try{AWP.gear()}catch(e){}">'+pzi('gear')+'</button><button class="pz-bk" onclick="try{AWP.back()}catch(e){}">'+pzi('chev')+'</button><div class="pz-tt">'+titleTxt+'</div></div>';
+ h+='<div class="pzs pz-nx">'+PZ_NX+pzi('mos','left:'+(98/5.76)+'%;top:'+(10/1.32)+'%;width:'+(40/5.76)+'%;height:'+(26/1.32)+'%;color:#1d1b16;filter:none')+'<div class="pz-k">الآن</div><div id="awpNm" class="pz-nm">--</div><div id="awpTm" class="pz-tm">--</div><div id="awpNext" class="pz-cd">--</div></div>';
+ h+='<div class="pzs pz-dt">'+PZ_DT+pzi('cal','right:'+(30/5.76)+'%;top:'+(26/1.04)+'%;width:'+(44/5.76)+'%;height:'+(48/1.04)+'%')+'<div class="pz-w">'+WDN[d.getDay()]+'</div><div class="pz-h">'+(hd?hd.day+' '+HM[hd.month-1]+' '+hd.year+' هـ':'')+'</div></div>';
+ h+='<div class="pzs pz-cp">'+PZ_CP+gl(192,16,193,100,'fajr')+gl(30,109,140,115,'isha')+gl(405,109,143,115,'sunrise')+gl(28,276,134,120,'maghrib')+gl(413,276,135,120,'dhuhr')+gl(172,404,246,92,'asr')+tt('fajr',290,80)+tt('isha',100,182)+tt('sunrise',476,182)+tt('maghrib',95,350)+tt('dhuhr',481,350)+tt('asr',300,458)+'<div class="pz-note" id="awpCmpT">'+awpSrcTxt(l)+' · القبلة '+q+'° من الشمال</div></div>';
+ h+='<div class="pzs pz-ct">'+PZ_CT+pzi('mos','left:'+(516/5.76)+'%;top:'+(28/1.4)+'%;width:'+(32/5.76)+'%;height:'+(32/1.4)+'%')+pzi('chevd','left:'+(392/5.76)+'%;top:'+(36/1.4)+'%;width:'+(22/5.76)+'%;height:'+(22/1.4)+'%')+pzi('chevd','left:'+(372/5.76)+'%;top:'+(96/1.4)+'%;width:'+(22/5.76)+'%;height:'+(22/1.4)+'%')+pzi('clk','left:'+(30/5.76)+'%;top:'+(94/1.4)+'%;width:'+(26/5.76)+'%;height:'+(26/1.4)+'%')+'<button class="pz-loc" onclick="AWP.loc()">'+pzi('pin')+'<span>موقعي</span></button><select class="pz-city" onchange="AWP.city(this.value)">'+Object.keys(CT).map(function(c){return'<option'+(!S.loc&&c==S.city?' selected':'')+'>'+c+'</option>'}).join('')+(S.loc?'<option value="__loc" selected>'+(S.locSrc=='last'?'آخر موقع':'موقعي الحالي')+'</option>':'')+'</select><select class="pz-me" onchange="AWP.m(this.value)">'+opt([['eg','العينة المصرية'],['mwl','رابطة العالم الإسلامي'],['uq','أم القرى']],S.method)+'</select><select class="pz-as" onchange="AWP.asr(this.value)">'+opt([['1','العصر: جمهور'],['2','العصر: حنفي']],String(S.asr))+'</select></div>';
  var cx={fajr:508,dhuhr:399,asr:288,maghrib:177,isha:68};
  h+='<div class="pzs pz-br">'+PZ_BR+P.map(function(p){var on=!!r[p[0]],n2=nk===p[0];return'<button class="pzb'+(on?' dn':'')+(n2?' nx':'')+'" style="left:'+((cx[p[0]]-52)/5.76)+'%" onclick="AWP.pr(\''+p[0]+'\')">'+pzi(PZ_IC[p[0]])+'<span>'+p[1]+'</span>'+(on?'<em>✓</em>':'')+'</button>'}).join('')+'</div></div>';
- h+='<div class="awp-card"><div class="awp-h">🔥 أيام متتالية بالصلوات الخمس: '+streak(function(x){return prDone(x)==5})+'</div>'+bars(function(x){return prDone(x)/5})+'</div>';
  return h}
 function adAll(){var L=[];ADH.forEach(function(a,i){if(a[4]&&a[4]!=AD)return;L.push({k:'b'+i,t:E(AD=='e'&&a[1]?a[1]:a[0]),v:'',s:E(a[3]),c:a[2]})});
  var nz=function(x){return String(x).replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/[^\u0621-\u064A0-9]/g,'')},seen={};ADH.forEach(function(x){seen[nz(x[0])]=1;if(x[1])seen[nz(x[1])]=1});
@@ -20992,8 +21003,8 @@ function render(){var b=$('plusBody');if(!b)return;try{var at=$('appTitle');if(a
 setInterval(tick,1000);
 window.AWP={
 go:function(t){tab=t;render()},gear:function(){try{window.wirdPost?wirdPost({type:'wird:openSettings'}):0}catch(e){}},back:function(){try{if(window.AwBridge&&AwBridge.close){AwBridge.close();return}}catch(e){}try{goHome()}catch(e){history.back()}},
-city:function(v){if(v=='__loc')return;delete S.loc;S.city=v;sv();render()},
-loc:function(){if(!navigator.geolocation){alert('تحديد الموقع غير متاح، اختر مدينتك من القائمة');return}navigator.geolocation.getCurrentPosition(function(p){S.loc={lat:p.coords.latitude,lng:p.coords.longitude};sv();render()},function(){alert('تعذّر تحديد الموقع، اختر مدينتك من القائمة')},{timeout:12000})},
+city:function(v){if(v=='__loc')return;delete S.loc;S.city=v;S.manual=1;S.locSrc='city';sv();render()},
+loc:function(){delete S.manual;sv();window.__awpDt=Date.now();window.awpDetect(0,true)},
 m:function(v){S.method=v;sv();render()},asr:function(v){S.asr=+v;sv();render()},
 pr:function(k){var d=dk();S.pr[d]=S.pr[d]||{};S.pr[d][k]=!S.pr[d][k];sv();vib(10);render()},
 set:function(v){AD=v;render()},
@@ -24460,9 +24471,7 @@ var AW48_TOOLS=[
  ['🧭 أذكار حسب الحالة','situations حالة','awShowSituations'],
  ['📔 المفكرة','journal مفكرة','awShowJournal'],
  ['⭐ المفضلة','favorites مفضلة','awShowFavorites'],
- ['🏆 الأهداف','goals أهداف','awShowGoals'],
  ['🕌 المواقيت','prayer مواقيت','awShowPrayerTimes'],
- ['✅ الصلوات','salah صلوات','awShowSalahTrack'],
  ['🤲 السلاسل','sufi سلاسل','awShowSufi']
 ];
 function awCmd2Items(q){
@@ -28284,6 +28293,18 @@ section:has(.awpz) #plusTabs,body:has(.awpz) header.sticky{display:none!importan
 .pzb.nx{box-shadow:0 0 16px rgba(251,210,102,.55),inset 0 0 0 2px #fbd266}
 .pzb.dn{background:linear-gradient(160deg,rgba(243,220,154,.9),rgba(184,137,43,.9))}.pzb.dn span{color:#1b1405}
 .pzb em{position:absolute;top:0;left:calc(var(--u)*8);font-style:normal;font-size:calc(var(--u)*16);color:#1b1405;font-weight:800}
+.awpz{overflow:hidden;-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:pan-y}
+#awToolsModal:has(.awpz){overflow-x:hidden!important;touch-action:pan-y}
+body:has(.awpz){overflow-x:hidden!important}
+.pz-k{top:calc(var(--u)*22);line-height:1.2}
+.pz-nm{font-size:calc(var(--u)*54);top:calc(var(--u)*46);line-height:1.2}
+.pz-tm{top:calc(var(--u)*40);font-size:calc(var(--u)*34);line-height:1.15}
+.pz-cd{top:calc(var(--u)*84);font-size:calc(var(--u)*20);line-height:1.2}
+.pz-w{top:calc(var(--u)*24);font-size:calc(var(--u)*30)}
+.pz-h{top:calc(var(--u)*60)}
+.pzt b{font-size:calc(var(--u)*24)}.pzt span{font-size:calc(var(--u)*22)}
+.pzb span{font-size:calc(var(--u)*21)}
+.pz-note{left:calc(var(--u)*100);width:calc(var(--u)*376);font-size:calc(var(--u)*16)}
 </style>
 <style id="awsit-css">
 #awToolsModal:has(.awsit) .awp-head,#awToolsModal:has(.awsit) .awp-hero{display:none!important}

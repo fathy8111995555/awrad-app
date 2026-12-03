@@ -74,7 +74,9 @@ public class MenuActivity extends Activity {
             "خريطة الالتزام", "حلقة جماعية", "المراجعة الذكية", "دفتر الامتنان", "تاريخ الطلاسم", "بطاقة ورد اليوم",
             // entry points Fathy removed later (42521791/42522466/42531888/42532485/42533863); code and stored data stay
             "مزاج الروح", "القبلة الدقيقة", "ورد وقت الشغل", "عدّاد الختمة", "أذكار بعد الصلاة",
-            "بحث متقدم", "برنامج الأوراد"};
+            "بحث متقدم", "برنامج الأوراد",
+            // rows removed from the side menu; their pages and stored data stay
+            "متابعة الصلوات", "الأهداف والتحديات"};
 
     static String[][] visibleTools() {
         java.util.ArrayList<String[]> out = new java.util.ArrayList<String[]>();
