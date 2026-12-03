@@ -1,0 +1,37 @@
+name: restore-prev
+
+# Rollback tool: restores the app-latest release in awrad-updates from the
+# apk-prev release (the auto-saved copy of whatever was live before the last
+# publish). Runs only on a push to the restore-* branch, then the branch can
+# be deleted. Reviewed CI, not a manual edit of the updates repo.
+
+on:
+  push:
+    branches: [restore-1390]
+
+permissions:
+  contents: read
+
+jobs:
+  restore:
+    name: restore app-latest from apk-prev
+    runs-on: ubuntu-latest
+    env:
+      UPDATES_REPO: fathyoman/awrad-updates
+      GH_TOKEN: ${{ secrets.UPDATES_TOKEN }}
+    steps:
+      - name: fetch the saved previous release
+        run: |
+          set -e
+          mkdir -p /tmp/prev
+          curl -sfL "https://github.com/$UPDATES_REPO/releases/download/apk-prev/awrad.apk" -o /tmp/prev/awrad.apk
+          curl -sfL "https://github.com/$UPDATES_REPO/releases/download/apk-prev/apk.json" -o /tmp/prev/apk.json
+          cat /tmp/prev/apk.json
+          sha256sum /tmp/prev/awrad.apk
+
+      - name: put it back on app-latest (apk first, then apk.json)
+        run: |
+          set -e
+          gh release upload app-latest /tmp/prev/awrad.apk -R "$UPDATES_REPO" --clobber
+          gh release upload app-latest /tmp/prev/apk.json -R "$UPDATES_REPO" --clobber
+          echo restored
