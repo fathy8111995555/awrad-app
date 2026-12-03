@@ -135,6 +135,48 @@ done
 shot 22-fixed-dm-installer
 adb logcat -d -s AwradUpd:I > "$RES/logcat-leg2.txt" 2>/dev/null
 
+echo "=== leg3: menu attachments entry without DownloadManager ==="
+provider_off
+sleep 2
+adb shell pm clear "$PKG" >/dev/null 2>&1
+adb logcat -c
+launch_menu
+sleep 30
+# an update prompt may sit on top: dismiss it if present
+tap_text 'لاحقًا'
+sleep 2
+shot 30-attachments-menu
+if tap_text 'تنزيل الملحقات'; then
+  sleep 20
+  shot 31-attachments-ask
+  dump
+  cp /tmp/ui.xml "$RES/ui-leg3.xml"
+  adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1
+else
+  shot 31-attachments-button-missing
+fi
+
+echo "=== leg4: library book download without DownloadManager ==="
+adb shell am start -n "$PKG/.LibraryActivity" >/dev/null 2>&1
+sleep 20
+shot 40-library-shelf
+dump
+cp /tmp/ui.xml "$RES/ui-leg4-shelf.xml"
+if tap_text 'إغاثة اللهفان'; then
+  sleep 12
+  shot 41-library-progress
+  for i in $(seq 1 24); do
+    F=$(adb shell dumpsys window 2>/dev/null | grep -i 'mCurrentFocus' | tail -1)
+    echo "$F" >> "$RES/library-focus.txt"
+    case "$F" in *BookReaderActivity*) break;; esac
+    sleep 5
+  done
+  shot 42-library-open
+else
+  shot 42-library-book-not-found
+fi
+adb logcat -d -s AwradUpd:I > "$RES/logcat-leg34.txt" 2>/dev/null
+
 provider_on
 echo "=== done ==="
 ls -l "$RES"
