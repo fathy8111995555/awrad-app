@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center" android:paddingLeft="14dp" android:paddingRight="14dp" android:paddingTop="8dp" android:paddingBottom="8dp" android:background="@drawable/w_pn_bg" android:layoutDirection="rtl">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layoutDirection="rtl">
+<ImageView android:id="@+id/ic" android:layout_width="34dp" android:layout_height="34dp" android:src="@drawable/ic_star" android:padding="4dp"/>
+<LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginRight="8dp" android:layout_marginLeft="8dp">
+<TextView android:id="@+id/t" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="14dp" android:textColor="#EEE9D6" android:textStyle="bold" android:maxLines="1"/>
+<TextView android:id="@+id/s" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="15dp" android:textColor="#E2C46C" android:textStyle="bold" android:maxLines="1"/>
+</LinearLayout>
+<Chronometer android:id="@+id/ch" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#7FD6A6" android:textSize="22dp" android:textStyle="bold" android:layoutDirection="ltr"/>
+</LinearLayout>
+</LinearLayout>

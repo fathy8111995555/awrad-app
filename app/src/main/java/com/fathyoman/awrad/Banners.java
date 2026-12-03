@@ -1,0 +1,452 @@
+package com.fathyoman.awrad;
+
+import android.app.Activity;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffColorFilter;
+import android.graphics.RadialGradient;
+import android.graphics.Rect;
+import android.graphics.Shader;
+import android.graphics.Typeface;
+import android.graphics.drawable.BitmapDrawable;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.BaseAdapter;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.TextView;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+/** Renders menu entries as their original calligraphy banner images,
+ *  width fit, height by image aspect - no stretching, original order. */
+public final class Banners {
+
+    public interface Opener {
+        void open(JSONObject item);
+    }
+
+    public interface LongPress {
+        void longPress(JSONObject item);
+    }
+
+    private Banners() {
+    }
+
+    private static final String LIST_PATTERN = "img/efae76f6c3f2b985090afa1f50900af8.webp";
+
+    // ---- themed banner planks (Fathy 43087858 + 43089404) --------------------
+    // The original banner lettering is extracted as a luminance mask and tinted
+    // with a muted grey that follows the theme, over a code-drawn dark plank
+    // (radial gradient + the same pattern, tinted). Planks stay dark and
+    // low-saturation in every look; the classic look reproduces the shipped
+    // images. Composed bitmaps are cached per banner and skin version.
+    private static android.util.LruCache<String, Bitmap> plankCache;
+    private static Bitmap patMask;
+
+    private static int lerpC(int a, int b, float f) {
+        return Color.argb(255,
+                (int) (Color.red(a) + (Color.red(b) - Color.red(a)) * f),
+                (int) (Color.green(a) + (Color.green(b) - Color.green(a)) * f),
+                (int) (Color.blue(a) + (Color.blue(b) - Color.blue(a)) * f));
+    }
+
+    private static int muteCap(int col, float satF, float valF, float minV, float maxV) {
+        float[] hsv = new float[3];
+        Color.colorToHSV(col, hsv);
+        hsv[1] *= satF;
+        hsv[2] = Math.min(maxV, Math.max(minV, hsv[2] * valF));
+        return Color.HSVToColor(hsv);
+    }
+
+    private static int mute(int col, float satF, float valF) {
+        float[] hsv = new float[3];
+        Color.colorToHSV(col, hsv);
+        hsv[1] *= satF;
+        hsv[2] *= valF;
+        return Color.HSVToColor(hsv);
+    }
+
+    private static int lum(int p) {
+        return (Color.red(p) * 299 + Color.green(p) * 587 + Color.blue(p) * 114) / 1000;
+    }
+
+    /** White bitmap whose alpha is the source's luminance above the plank's background. */
+    private static Bitmap lumMask(Bitmap src, int t0, int t1, int cap) {
+        int w = src.getWidth(), h = src.getHeight();
+        int[] px = new int[w * h];
+        src.getPixels(px, 0, w, 0, 0, w, h);
+        for (int i = 0; i < px.length; i++) {
+            int al = (lum(px[i]) - t0) * cap / Math.max(1, t1 - t0);
+            al = al < 0 ? 0 : al > cap ? cap : al;
+            px[i] = (al << 24) | 0xFFFFFF;
+        }
+        Bitmap m = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        m.setPixels(px, 0, w, 0, 0, w, h);
+        return m;
+    }
+
+    private static Bitmap patternMask(Activity a) {
+        if (patMask != null) {
+            return patMask;
+        }
+        Bitmap pat = Img.get(a, LIST_PATTERN);
+        if (pat == null) {
+            return null;
+        }
+        Bitmap half = Bitmap.createScaledBitmap(pat, pat.getWidth() / 2, pat.getHeight() / 2, true);
+        patMask = lumMask(half, 42, 120, 90);
+        return patMask;
+    }
+
+    /** Muted grey lettering tone for the active look (never pure white). */
+    static int letterColor() {
+        if (Skin.classic()) {
+            return 0xFF8A8F90; // measured from the shipped banners (RGB 138,143,144)
+        }
+        int c = lerpC(0xFF8A8F90, Skin.text(0xFFF5F0E1), 0.22f);
+        if (lum(c) < 112) {
+            c = lerpC(c, 0xFFE8E8E8, 0.45f);
+        }
+        return c;
+    }
+
+    /** The banner as a themed plank: code-drawn muted dark base + original lettering, tinted. */
+    static Bitmap plank(Activity a, String title) {
+        if (plankCache == null) {
+            plankCache = new android.util.LruCache<String, Bitmap>(32);
+        }
+        String key = title + "@" + Skin.version();
+        Bitmap hit = plankCache.get(key);
+        if (hit != null) {
+            return hit;
+        }
+        Bitmap banner = title.length() == 0 ? null : Img.get(a, title);
+        int w = banner == null ? 559 : banner.getWidth();
+        int h = banner == null ? 169 : banner.getHeight();
+        final int center, edge, stroke;
+        if (Skin.classic()) {
+            center = 0xFF2E6450;
+            edge = 0xFF0C1E22;
+            stroke = 0xFF427A64;
+        } else {
+            center = muteCap(Skin.cardTop(0xFF2E6450), 0.55f, 0.8f, 0.16f, 0.42f);
+            edge = muteCap(Skin.cardBottom(0xFF0C1E22), 0.5f, 0.5f, 0.08f, 0.22f);
+            stroke = lerpC(center, 0xFFFFFFFF, 0.22f);
+        }
+        Bitmap out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        Canvas cv = new Canvas(out);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setShader(new RadialGradient(w / 2f, h * 0.42f, (float) Math.hypot(w, h) * 0.62f,
+                center, edge, Shader.TileMode.CLAMP));
+        cv.drawRect(0, 0, w, h, p);
+        p.setShader(null);
+        Bitmap pm = patternMask(a);
+        if (pm != null) {
+            Paint pp = new Paint();
+            pp.setColorFilter(new PorterDuffColorFilter(stroke, PorterDuff.Mode.SRC_IN));
+            cv.drawBitmap(pm, null, new Rect(0, 0, w, h), pp);
+        }
+        p.setShader(new LinearGradient(0, h * 0.55f, 0, h, 0x00000000, 0x22000000,
+                Shader.TileMode.CLAMP));
+        cv.drawRect(0, 0, w, h, p);
+        p.setShader(null);
+        if (banner != null) {
+            Paint lp = new Paint();
+            lp.setColorFilter(new PorterDuffColorFilter(letterColor(), PorterDuff.Mode.SRC_IN));
+            cv.drawBitmap(lumMask(banner, 85, 150, 255), 0, 0, lp);
+        }
+        plankCache.put(key, out);
+        return out;
+    }
+
+    public static View row(Activity a, JSONObject item, View.OnClickListener click) {
+        return row(a, item, click, false);
+    }
+
+    public static View row(Activity a, JSONObject item, View.OnClickListener click, boolean clean) {
+        return row(a, item, click, clean, 0.072f);
+    }
+
+    public static View row(Activity a, JSONObject item, View.OnClickListener click, boolean clean,
+            float rowFrac) {
+        return row(a, item, click, clean, rowFrac, null);
+    }
+
+    /** onResize != null: admin sees -/+ chips that change this row's height (saved per row id). */
+    public static View row(final Activity a, JSONObject item, View.OnClickListener click, boolean clean,
+            float rowFrac, final Runnable onResize) {
+        // original list look: full-width planks, fixed height, dark wood gaps
+        int sh = a.getResources().getDisplayMetrics().heightPixels;
+        int rowH = Math.max(Ui.dp(a, 40), (int) (sh * rowFrac));
+        final String rid = item == null ? "" : item.optString("id", "");
+        final android.content.SharedPreferences rp = a.getSharedPreferences("awrad_ui", Activity.MODE_PRIVATE);
+        final int baseDp = Math.round(rowH / a.getResources().getDisplayMetrics().density);
+        final int ovDp = rid.length() == 0 ? 0 : rp.getInt("drow_" + rid, 0);
+        if (ovDp > 0) {
+            rowH = Ui.dp(a, ovDp);
+        }
+        final int curDp = ovDp > 0 ? ovDp : baseDp;
+        int gap = Math.max(Ui.dp(a, 1), (int) (sh * 0.0028f)); // very small gaps (Fathy 43068890)
+        FrameLayout row = new FrameLayout(a);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, rowH);
+        lp.setMargins(0, gap, 0, gap);
+        if (clean) {
+            // uniform clean plank (Fathy, 29119031): same height, same text
+            // scale, same contrast for every row - pattern background plus a
+            // centered Arabic title in the reader font, original wording kept
+            View plank = new View(a);
+            Bitmap pat = Img.get(a, LIST_PATTERN);
+            if (pat != null) {
+                BitmapDrawable pd = new BitmapDrawable(a.getResources(), pat);
+                pd.setTileModeXY(android.graphics.Shader.TileMode.REPEAT,
+                        android.graphics.Shader.TileMode.REPEAT);
+                plank.setBackground(pd);
+            } else {
+                plank.setBackgroundColor(Skin.c(0xFF1B3A2A));
+            }
+            row.addView(plank, lp);
+            String pg = item == null ? "" : item.optString("page", "");
+            String id = item == null ? "" : item.optString("id", "");
+            String t = pg.length() > 0 ? Data.pageTitle(pg) : Data.sectionTitle(id);
+            TextView tv = new TextView(a);
+            tv.setText(t);
+            tv.setTextColor(Skin.c(0xFFF5F0E1));
+            tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+            tv.setTypeface(Data.typeface(), Typeface.BOLD);
+            tv.setGravity(Gravity.CENTER);
+            tv.setSingleLine(true);
+            tv.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            tv.setTextDirection(View.TEXT_DIRECTION_RTL);
+            int hp = Ui.dp(a, 16);
+            tv.setPadding(hp, 0, hp, 0);
+            row.addView(tv, lp);
+        } else {
+            // themed plank: original lettering mask tinted over a code-drawn
+            // muted dark base, so the boxes follow the active look (43089404)
+            ImageView iv = new ImageView(a);
+            iv.setScaleType(ImageView.ScaleType.FIT_XY);
+            String title = item == null ? "" : item.optString("title", "");
+            boolean hasBanner = title.length() > 0 && Img.get(a, title) != null;
+            iv.setImageBitmap(plank(a, title));
+            row.addView(iv, lp);
+            if (!hasBanner) {
+                // admin-added entries have no banner image: same plank, Amiri text
+                String pg = item == null ? "" : item.optString("page", "");
+                String id = item == null ? "" : item.optString("id", "");
+                String t = pg.length() > 0 ? Data.pageTitle(pg) : Data.sectionTitle(id);
+                TextView tv = new TextView(a);
+                tv.setText(t);
+                tv.setTextColor(letterColor());
+                tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+                tv.setTypeface(Data.typeface(), Typeface.BOLD);
+                tv.setGravity(Gravity.CENTER);
+                tv.setSingleLine(false);
+                tv.setMaxLines(2);
+                tv.setTextDirection(View.TEXT_DIRECTION_RTL);
+                int hp = Ui.dp(a, 16);
+                tv.setPadding(hp, 0, hp, 0);
+                row.addView(tv, lp);
+            }
+        }
+        if (item != null) {
+            String id = item.optString("id");
+            if (Data.isHidden(id)) {
+                row.setAlpha(0.4f);
+            }
+            if (Data.pageEdited(id)) {
+                // small gold "edited" marker, top-start corner
+                View dot = new View(a);
+                android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+                g.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+                g.setColor(Ui.GOLD);
+                dot.setBackground(g);
+                FrameLayout.LayoutParams dlp = new FrameLayout.LayoutParams(
+                        Ui.dp(a, 10), Ui.dp(a, 10),
+                        android.view.Gravity.TOP | android.view.Gravity.START);
+                dlp.setMargins(Ui.dp(a, 6), gap + Ui.dp(a, 4), 0, 0);
+                row.addView(dot, dlp);
+            }
+        }
+        if (onResize != null && rid.length() > 0 && Data.adminSessionActive()) {
+            android.widget.LinearLayout ctl = new android.widget.LinearLayout(a);
+            ctl.setOrientation(android.widget.LinearLayout.VERTICAL);
+            String[] lab = {"+", "\u2212"};
+            final int[] dl = {12, -12};
+            for (int q = 0; q < 2; q++) {
+                android.widget.TextView cb = new ImgText(a);
+                cb.setText(lab[q]);
+                cb.setTextSize(18f);
+                cb.setTextColor(Skin.c(0xFFF8E4A0));
+                cb.setGravity(android.view.Gravity.CENTER);
+                android.graphics.drawable.GradientDrawable cg = new android.graphics.drawable.GradientDrawable();
+                cg.setColor(Skin.c(0xCC101E30));
+                cg.setCornerRadius(Ui.dp(a, 8));
+                cg.setStroke(Ui.dp(a, 1), Skin.c(0xFFC9A227));
+                cb.setBackground(cg);
+                final int dd = dl[q];
+                cb.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        int nv = Math.max(40, Math.min(260, curDp + dd));
+                        rp.edit().putInt("drow_" + rid, nv).apply();
+                        onResize.run();
+                    }
+                });
+                android.widget.LinearLayout.LayoutParams cl = new android.widget.LinearLayout.LayoutParams(
+                        Ui.dp(a, 34), Ui.dp(a, 26));
+                cl.setMargins(0, Ui.dp(a, 2), 0, Ui.dp(a, 2));
+                ctl.addView(cb, cl);
+            }
+            FrameLayout.LayoutParams fl = new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT,
+                    android.view.Gravity.LEFT | android.view.Gravity.CENTER_VERTICAL);
+            fl.setMargins(Ui.dp(a, 4), 0, 0, 0);
+            row.addView(ctl, fl);
+        }
+        if (onResize != null && rid.length() > 0 && Data.adminSessionActive()) {
+            JSONArray sib = Data.leftChildren();
+            int idx = 0;
+            for (int i = 0; i < sib.length(); i++) {
+                JSONObject so = sib.optJSONObject(i);
+                if (so != null && rid.equals(so.optString("id"))) {
+                    idx = i + 1;
+                }
+            }
+            final int total = sib.length();
+            TextView badge = new ImgText(a);
+            badge.setText(String.valueOf(idx));
+            badge.setTextSize(14f);
+            badge.setTypeface(Typeface.DEFAULT_BOLD);
+            badge.setTextColor(Skin.c(0xFF101E30));
+            badge.setGravity(Gravity.CENTER);
+            android.graphics.drawable.GradientDrawable bg2 = new android.graphics.drawable.GradientDrawable();
+            bg2.setColor(Skin.c(0xF0E0B84A));
+            bg2.setCornerRadius(Ui.dp(a, 4));
+            bg2.setStroke(Ui.dp(a, 1), Skin.c(0xFF101E30));
+            badge.setBackground(bg2);
+            badge.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    final android.widget.EditText et = new android.widget.EditText(a);
+                    et.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+                    et.setGravity(Gravity.CENTER);
+                    new ImgBuilder(a)
+                            .setTitle("رقم الزر (1 إلى " + total + ")")
+                            .setView(et)
+                            .setPositiveButton("نقل", new android.content.DialogInterface.OnClickListener() {
+                                @Override
+                                public void onClick(android.content.DialogInterface di, int w) {
+                                    try {
+                                        int n = Integer.parseInt(et.getText().toString().trim());
+                                        JSONArray ls = Data.leftChildren();
+                                        n = Math.max(1, Math.min(ls.length(), n));
+                                        String tid = ls.optJSONObject(n - 1).optString("id");
+                                        JSONArray full = Data.visibleChildren(null);
+                                        int fp = n;
+                                        for (int q = 0; q < full.length(); q++) {
+                                            if (tid.equals(full.optJSONObject(q).optString("id"))) {
+                                                fp = q + 1;
+                                            }
+                                        }
+                                        if (Data.moveEntryTo(null, rid, fp)) {
+                                            onResize.run();
+                                        }
+                                    } catch (Exception ignored) {
+                                    }
+                                }
+                            })
+                            .setNegativeButton("إلغاء", null)
+                            .show();
+                }
+            });
+            FrameLayout.LayoutParams blp = new FrameLayout.LayoutParams(
+                    Ui.dp(a, 30), Ui.dp(a, 26), Gravity.RIGHT | Gravity.TOP);
+            blp.setMargins(0, Ui.dp(a, 4), Ui.dp(a, 6), 0);
+            row.addView(badge, blp);
+        }
+        if (click != null) {
+            row.setOnClickListener(click);
+        }
+        return row;
+    }
+
+    public static BaseAdapter adapter(final Activity a, final JSONArray items, final Opener opener) {
+        return adapter(a, items, opener, null);
+    }
+
+    public static BaseAdapter adapter(final Activity a, final JSONArray items, final Opener opener,
+            final LongPress longPress) {
+        return adapter(a, items, opener, longPress, false);
+    }
+
+    public static BaseAdapter adapter(final Activity a, final JSONArray items, final Opener opener,
+            final LongPress longPress, final boolean clean) {
+        return adapter(a, items, opener, longPress, clean, 0.072f);
+    }
+
+    public static BaseAdapter adapter(final Activity a, final JSONArray items, final Opener opener,
+            final LongPress longPress, final boolean clean, final float rowFrac) {
+        return adapter(a, items, opener, longPress, clean, rowFrac, false);
+    }
+
+    public static BaseAdapter adapter(final Activity a, final JSONArray items, final Opener opener,
+            final LongPress longPress, final boolean clean, final float rowFrac, final boolean resizable) {
+        final JSONArray[] cur = {items};
+        return new BaseAdapter() {
+            @Override
+            public int getCount() {
+                return cur[0] == null ? 0 : cur[0].length();
+            }
+
+            @Override
+            public Object getItem(int position) {
+                return position;
+            }
+
+            @Override
+            public long getItemId(int position) {
+                return position;
+            }
+
+            @Override
+            public View getView(int position, View convert, ViewGroup parent) {
+                final JSONObject item = cur[0].optJSONObject(position);
+                View v = row(a, item, new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        if (item != null && opener != null) {
+                            opener.open(item);
+                        }
+                    }
+                }, clean, rowFrac, resizable ? new Runnable() {
+                    @Override
+                    public void run() {
+                        cur[0] = Data.leftChildren();
+                        notifyDataSetChanged();
+                    }
+                } : null);
+                if (longPress != null) {
+                    v.setOnLongClickListener(new View.OnLongClickListener() {
+                        @Override
+                        public boolean onLongClick(View view) {
+                            if (item != null) {
+                                longPress.longPress(item);
+                            }
+                            return true;
+                        }
+                    });
+                }
+                return v;
+            }
+        };
+    }
+}

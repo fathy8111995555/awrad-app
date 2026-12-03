@@ -1,0 +1,704 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>مكتبة الوراق</title>
+<style>
+/* Layout: short hero with search and filters, then wooden shelves of book spines beside a sticky detail card. On phones the card sits below the shelves. */
+:root {
+  --bg: #edf1f4;
+  --surface: #f8fafb;
+  --fg: #16202a;
+  --muted: #566474;
+  --line: #d3dbe2;
+  --accent: #0d7a84;
+  --accent-ink: #ffffff;
+  --wood: #a98560;
+  --wood-hi: #c3a07a;
+  --wood-lo: #7f6040;
+  --case-top: rgba(0, 0, 0, 0.03);
+  --case-bottom: rgba(0, 0, 0, 0.09);
+  --spine-s: 36%;
+  --spine-l: 31%;
+  --spine-ink: #f5f8fa;
+  --glow1: rgba(13, 122, 132, 0.15);
+  --glow2: rgba(201, 150, 70, 0.14);
+  --f-display: 'Reem Kufi', 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, sans-serif;
+  --f-body: 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, sans-serif;
+  --f-book: 'Amiri', 'Traditional Arabic', 'Times New Roman', serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1620;
+    --surface: #17212d;
+    --fg: #e6ecf2;
+    --muted: #93a1b1;
+    --line: #263445;
+    --accent: #5cc6cf;
+    --accent-ink: #0b1a1c;
+    --wood: #7a5c3d;
+    --wood-hi: #94744f;
+    --wood-lo: #4f3a25;
+    --case-top: rgba(0, 0, 0, 0.12);
+    --case-bottom: rgba(0, 0, 0, 0.3);
+    --spine-s: 34%;
+    --spine-l: 36%;
+    --glow1: rgba(92, 198, 207, 0.12);
+    --glow2: rgba(214, 160, 80, 0.09);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1620;
+  --surface: #17212d;
+  --fg: #e6ecf2;
+  --muted: #93a1b1;
+  --line: #263445;
+  --accent: #5cc6cf;
+  --accent-ink: #0b1a1c;
+  --wood: #7a5c3d;
+  --wood-hi: #94744f;
+  --wood-lo: #4f3a25;
+  --case-top: rgba(0, 0, 0, 0.12);
+  --case-bottom: rgba(0, 0, 0, 0.3);
+  --spine-s: 34%;
+  --spine-l: 36%;
+  --glow1: rgba(92, 198, 207, 0.12);
+  --glow2: rgba(214, 160, 80, 0.09);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: linear-gradient(180deg, var(--bg-top, var(--bg)) 0%, var(--bg-bot, var(--bg)) 100%);
+  background-attachment: fixed;
+  color: var(--fg);
+  font-family: var(--f-body);
+  font-size: 16px;
+  line-height: 1.7;
+  padding-block: 28px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+.glow {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(40rem 30rem at 12% 0%, var(--glow1), transparent 60%),
+    radial-gradient(36rem 28rem at 92% 8%, var(--glow2), transparent 60%);
+  animation: drift 22s ease-in-out infinite alternate;
+}
+@keyframes drift { to { transform: translate3d(-2%, 3%, 0) scale(1.06); } }
+
+.wrap { position: relative; z-index: 1; max-width: 1120px; margin-inline: auto; }
+
+/* Hero */
+.hero { display: grid; gap: 14px; margin-bottom: 28px; }
+.hero h1 {
+  margin: 0;
+  font-family: var(--f-display);
+  font-weight: 700;
+  font-size: clamp(2.3rem, 6.5vw, 3.7rem);
+  line-height: 1.15;
+  letter-spacing: 0;
+}
+.hero .lead { margin: 0; color: var(--muted); max-width: 54ch; font-size: 1.05rem; }
+.hero .note {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+  max-width: 60ch;
+  padding-inline-start: 14px;
+  border-inline-start: 2px solid var(--accent);
+}
+
+/* Toolbar */
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 36px; }
+.search {
+  flex: 1 1 260px;
+  max-width: 380px;
+  min-width: 0;
+  padding: 11px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--fg);
+  font: inherit;
+  font-size: 0.95rem;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.search::placeholder { color: var(--muted); }
+.search:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(13, 122, 132, 0.18); outline: none; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--fg);
+  border-radius: 999px;
+  padding: 7px 16px;
+  font: 500 0.9rem var(--f-body);
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, border-color 0.2s, transform 0.2s;
+}
+.chip:hover { border-color: var(--accent); transform: translateY(-1px); }
+.chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.count-pill {
+  margin-inline-start: auto;
+  font-size: 0.9rem;
+  color: var(--muted);
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px dashed var(--line);
+}
+.count-pill b { color: var(--fg); font-weight: 600; }
+
+/* Layout */
+.layout { display: grid; gap: 36px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) {
+  .layout { grid-template-columns: minmax(0, 1fr) 340px; gap: 44px; }
+  .detail { position: sticky; top: 16px; align-self: start; }
+}
+
+/* Shelves */
+.shelf { margin-bottom: 40px; }
+.shelf-head { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 3px; margin-bottom: 12px; }
+.shelf-head h2 { margin: 0; font-family: var(--f-display); font-weight: 700; font-size: 1.4rem; }
+.shelf-head span { color: var(--muted); font-size: 0.85rem; }
+.case {
+  border-radius: 10px 10px 4px 4px;
+  background: linear-gradient(180deg, var(--case-top), var(--case-bottom));
+  padding-bottom: 14px;
+}
+.case .board { margin: 0 10px; }
+.row {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  padding: 20px 18px 12px;
+  min-width: 0;
+}
+.board {
+  height: 14px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, var(--wood-hi), var(--wood) 45%, var(--wood-lo));
+  box-shadow: 0 14px 18px -10px rgba(0, 0, 0, 0.4);
+}
+
+.spine {
+  --h: 200; --w: 46; --inset: 0; --tlt: 0deg; --i: 0;
+  appearance: none;
+  border: 0;
+  cursor: pointer;
+  flex: none;
+  position: relative;
+  width: calc(100% - var(--inset) * 1px);
+  height: calc(var(--w) * 1px + 24px);
+  padding: 6px 16px 6px 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 3px;
+  color: var(--spine-ink);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0) 30%, rgba(0, 0, 0, 0.26)),
+    hsl(var(--h) var(--spine-s) var(--spine-l));
+  border-radius: 6px;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.2), inset 0 -4px 0 rgba(0, 0, 0, 0.28), 0 8px 14px -8px rgba(0, 0, 0, 0.55);
+  transform: rotate(var(--tlt));
+  transition: transform 0.3s cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 0.3s;
+}
+.spine::before {
+  content: "";
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  left: 8px;
+  width: 14px;
+  border-radius: 3px;
+  background: repeating-linear-gradient(180deg, #f2e9d0 0 2px, #cfc3a4 2px 3px);
+  box-shadow: inset 0 0 4px rgba(0, 0, 0, 0.3);
+  pointer-events: none;
+}
+.spine::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 5px;
+  background: rgba(0, 0, 0, 0.22);
+  pointer-events: none;
+}
+.spine .t {
+  font-family: var(--f-book);
+  font-weight: 700;
+  font-size: 19px;
+  line-height: 1.35;
+  text-align: right;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  overflow: hidden;
+}
+.spine .au {
+  font-family: var(--f-body);
+  font-size: 11.5px;
+  opacity: 0.85;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: left;
+}
+.spine.remote {
+  opacity: 0.88;
+  outline: 1.5px dashed var(--accent);
+  outline-offset: -4px;
+}
+.spine .dlb {
+  position: absolute;
+  top: -9px;
+  inset-inline-start: 12px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-family: var(--f-body);
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.35);
+}
+.spine.has-cov { padding-inline-end: 52px; }
+.spine .scov {
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  inset-inline-end: 8px;
+  width: 36px;
+  border-radius: 3px;
+  object-fit: cover;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+}
+.cover-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+}
+.spine:hover, .spine:focus-visible { transform: rotate(var(--tlt)) translateY(-3px); }
+.spine[aria-pressed="true"] {
+  transform: rotate(var(--tlt)) translateY(-2px);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.22), inset 0 -4px 0 rgba(0, 0, 0, 0.28), 0 0 0 2px var(--accent), 0 10px 18px -8px hsl(var(--h) 60% 45% / 0.6);
+}
+.intro .spine { animation: rise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; animation-delay: calc(var(--i) * 40ms); }
+@keyframes rise { from { transform: translateY(18px); opacity: 0.5; } }
+
+.empty { text-align: center; color: var(--muted); padding: 48px 0; }
+
+/* Detail card */
+.detail { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 22px; min-width: 0; }
+.cover-wrap { perspective: 700px; display: grid; place-items: center; padding: 6px 0 20px; }
+.cover {
+  --rx: 0deg; --ry: 0deg; --h: 200;
+  position: relative;
+  width: 100%;
+  max-width: 180px;
+  aspect-ratio: 2 / 3;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  text-align: center;
+  padding: 26px 18px 24px;
+  border-radius: 4px 10px 10px 4px;
+  color: var(--spine-ink);
+  background: linear-gradient(160deg, hsl(var(--h) var(--spine-s) calc(var(--spine-l) + 8%)), hsl(var(--h) var(--spine-s) calc(var(--spine-l) - 6%)));
+  box-shadow: inset 6px 0 0 rgba(0, 0, 0, 0.22), 0 22px 30px -14px rgba(0, 0, 0, 0.5);
+  transform: rotateX(var(--rx)) rotateY(var(--ry));
+  transition: transform 0.2s ease-out;
+}
+.cover::before {
+  content: "";
+  position: absolute;
+  inset: 12px 12px 12px 18px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.07) 0 2px, transparent 2px 14px);
+  pointer-events: none;
+}
+.cover > span { position: relative; }
+.c-kind { font-size: 0.72rem; letter-spacing: 0.04em; opacity: 0.85; }
+.c-title { font-family: var(--f-book); font-weight: 700; font-size: 1.45rem; line-height: 1.25; text-wrap: balance; overflow-wrap: anywhere; }
+.c-author { font-size: 0.8rem; opacity: 0.9; }
+
+.detail h2 { margin: 0; font-family: var(--f-display); font-weight: 700; font-size: 1.5rem; line-height: 1.3; text-wrap: balance; }
+.detail .by { margin: 4px 0 12px; color: var(--muted); font-size: 0.95rem; }
+.detail .blurb { margin: 0 0 18px; max-width: 65ch; }
+.btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-radius: 10px;
+  padding: 10px 18px;
+  font: 600 0.92rem var(--f-body);
+  cursor: pointer;
+  transition: transform 0.2s, background 0.2s, color 0.2s;
+}
+.btn:hover { transform: translateY(-1px); }
+.btn[aria-pressed="true"] { background: transparent; color: var(--accent); }
+.btn.ghost { background: transparent; color: var(--accent); margin-top: 14px; }
+.back { display: none; }
+@media (max-width: 899px) { .back { display: inline-flex; } }
+
+.rl { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
+.rl h3 { margin: 0 0 8px; font-family: var(--f-display); font-size: 1.05rem; }
+.rl ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.rl li { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 0.93rem; }
+.rl li span { min-width: 0; overflow-wrap: anywhere; }
+.rl li button { appearance: none; border: 0; background: none; color: var(--muted); font: inherit; font-size: 0.82rem; cursor: pointer; text-decoration: underline; flex: none; }
+.rl li button:hover { color: var(--accent); }
+.rl .none { color: var(--muted); font-size: 0.9rem; margin: 0; }
+
+@media (max-width: 480px) {
+  .row { padding-inline: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+<body>
+<div class="glow" aria-hidden="true"></div>
+<div class="wrap" dir="rtl" lang="ar">
+  <header class="hero">
+    <h1>مكتبة الوراق</h1>
+    <p class="lead">رفوف مكتبتك العلمية والروحانية. مرّر على أي كتاب ليرتفع من مكانه، واضغط عليه لتعرف حكايته ويفتح صفحاته.</p>
+    <p class="note">الوراق في المدن القديمة هو من ينسخ الكتب ويبيعها، ومن اسمه جاءت كلمة «الوراقة».</p>
+  </header>
+
+  <div class="toolbar">
+    <label class="sr" for="q" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">ابحث عن كتاب</label>
+    <input id="q" class="search" type="search" placeholder="ابحث عن عنوان أو مؤلف" autocomplete="off">
+    <div class="chips" id="chips" role="group" aria-label="تصفية الرفوف"></div>
+    <span class="count-pill">قائمة القراءة: <b id="cnt">٠</b></span>
+  </div>
+
+  <div class="layout">
+    <main id="shelves" class="intro" aria-live="polite"></main>
+    <aside class="detail" id="detail" aria-label="تفاصيل الكتاب"></aside>
+  </div>
+  <p class="empty" id="empty" hidden></p>
+</div>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var SHELVES = [], BOOKS = [], REMOTE = [], saved = [], sel = null, filter = 'all', q = '', admin = false;
+  var narrow = window.matchMedia('(max-width: 899px)');
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var bridge = (typeof AwLib !== 'undefined') ? AwLib : null;
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function hash(s) { var h = 0; s = String(s); for (var i = 0; i < s.length; i++) { h = (h * 31 + s.charCodeAt(i)) >>> 0; } return h; }
+  function fmtN(n) { return String(n).replace(/[0-9]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[+d]; }); }
+  function book(id) {
+    for (var i = 0; i < BOOKS.length; i++) { if (BOOKS[i].id === id) return BOOKS[i]; }
+    for (var j = 0; j < REMOTE.length; j++) { if (REMOTE[j].id === id) return REMOTE[j]; }
+    return null;
+  }
+
+  function applyTheme(t) {
+    if (!t) return;
+    var r = document.documentElement.style;
+    r.setProperty('--bg-top', t.bgT);
+    r.setProperty('--bg-bot', t.bgB);
+    r.setProperty('--bg', t.bgT);
+    r.setProperty('--surface', t.cardT);
+    r.setProperty('--fg', t.fg);
+    r.setProperty('--muted', t.dim);
+    r.setProperty('--line', t.dim + '44');
+    r.setProperty('--accent', t.acc);
+    r.setProperty('--accent-ink', t.bgB);
+    r.setProperty('--glow1', t.acc + '26');
+    r.setProperty('--glow2', t.gold + '24');
+    if (t.font) {
+      var st = document.createElement('style');
+      st.textContent = '@font-face{font-family:AppFont;src:url("' + t.font + '")}';
+      document.head.appendChild(st);
+      r.setProperty('--f-display', "'AppFont',sans-serif");
+      r.setProperty('--f-body', "'AppFont',sans-serif");
+      r.setProperty('--f-book', "'AppFont',serif");
+    }
+  }
+  function hue(b) { return hash(b.id) % 360; }
+  /* lib-107: غلاف الكتاب من الفهرس — مخزّن محليًا عبر الجسر إن توفر، وإلا من رابطه مباشرة */
+  function cvSrc(b) {
+    if (!b || !b.cv) return '';
+    if (bridge) {
+      try { var p = bridge.coverPath(b.cvid || b.id); if (p) return p; } catch (e) { }
+    }
+    return b.cv;
+  }
+  window.awLibCover = function (cid, path) {
+    var imgs = document.querySelectorAll('img[data-cid="' + cid + '"]');
+    for (var i = 0; i < imgs.length; i++) imgs[i].src = path;
+  };
+  function bw(b) { return 40 + hash('w' + b.id) % 14; }
+  function bh(b) { return 210 + hash('h' + b.id) % 40; }
+
+  window.awLibInit = function (data) {
+    try {
+      SHELVES = data.shelves || [];
+      BOOKS = data.books || [];
+      REMOTE = data.remote || [];
+      saved = data.saved || [];
+      admin = !!data.admin;
+      document.documentElement.setAttribute('data-theme', data.dark ? 'dark' : 'light');
+      applyTheme(data.theme);
+      renderChips();
+      renderShelves();
+      sel = BOOKS.length ? BOOKS[0].id : (REMOTE.length ? REMOTE[0].id : null);
+      renderDetail();
+      $('cnt').textContent = fmtN(saved.length);
+      setTimeout(function () { $('shelves').classList.remove('intro'); }, 1400);
+    } catch (e) { }
+  };
+
+  function visible() {
+    return BOOKS.concat(REMOTE).filter(function (b) {
+      if (filter !== 'all' && b.cat !== filter) return false;
+      if (q && (b.t + ' ' + b.a).indexOf(q) < 0) return false;
+      return true;
+    });
+  }
+
+  window.awLibSelect = function (id) {
+    sel = id;
+    renderShelves();
+    renderDetail();
+  };
+
+  function renderChips() {
+    var h = '<button class="chip" data-f="all" aria-pressed="' + (filter === 'all') + '">الكل</button>';
+    for (var i = 0; i < SHELVES.length; i++) {
+      var s = SHELVES[i];
+      var n = 0;
+      for (var j = 0; j < BOOKS.length; j++) { if (BOOKS[j].cat === s.id) n++; }
+      for (var j2 = 0; j2 < REMOTE.length; j2++) { if (REMOTE[j2].cat === s.id) n++; }
+      if (!n) continue;
+      h += '<button class="chip" data-f="' + esc(s.id) + '" aria-pressed="' + (filter === s.id) + '">' + esc(s.n) + '</button>';
+    }
+    $('chips').innerHTML = h;
+  }
+
+  function renderShelves() {
+    var vis = visible();
+    var h = '';
+    for (var i = 0; i < SHELVES.length; i++) {
+      var s = SHELVES[i];
+      var bs = vis.filter(function (b) { return b.cat === s.id; });
+      if (!bs.length) continue;
+      h += '<section class="shelf"><div class="shelf-head"><h2>' + esc(s.n) + '</h2><span>' + fmtN(bs.length) + (bs.length === 1 ? ' كتاب' : ' كتب') + '</span></div>';
+      h += '<div class="case"><div class="row">';
+      for (var j = 0; j < bs.length; j++) {
+        var b = bs[j];
+        var cov = cvSrc(b);
+        h += '<button class="spine' + (b.r ? ' remote' : '') + (cov ? ' has-cov' : '') + '" data-id="' + esc(b.id) + '" aria-pressed="' + (sel === b.id) + '" style="--h:' + hue(b) + ';--w:' + bw(b) + ';--inset:' + (bh(b) - 210) + ';--tlt:' + [-0.8, 0.5, -0.3, 0.8, 0][j % 5] + 'deg;--i:' + j + '" title="' + esc(b.t) + '">';
+        h += '<span class="t">' + esc(b.t) + '</span><span class="au">' + esc(b.a || '') + '</span>' + (b.r ? '<span class="dlb">⬇ تنزيل</span>' : '')
+          + (cov ? '<img class="scov" data-cid="' + esc(b.cvid || b.id) + '" src="' + esc(cov) + '" onerror="var s=this.closest(&quot;.spine&quot;);if(s)s.classList.remove(&quot;has-cov&quot;);this.remove()">' : '')
+          + '</button>';
+      }
+      h += '</div><div class="board"></div></div></section>';
+    }
+    $('shelves').innerHTML = h;
+    var em = $('empty');
+    if (!BOOKS.length && !REMOTE.length) {
+      em.textContent = 'المكتبة فارغة بعد. استورد كتبك بصيغة PDF أو نصية من زر «استيراد كتاب»، أو نزّل كتبًا جاهزة من زر «تنزيل الكتب».';
+      em.hidden = false;
+    } else if (!vis.length) {
+      em.textContent = 'لا يوجد كتاب بهذا الاسم. جرّب كلمة أقصر أو غيّر الرف.';
+      em.hidden = false;
+    } else {
+      em.hidden = true;
+    }
+  }
+
+  function renderDetail() {
+    var b = book(sel);
+    var d = $('detail');
+    if (!b) {
+      d.innerHTML = '<p class="blurb" style="text-align:center;color:var(--muted)">اختر كتابًا من الرف لتظهر تفاصيله هنا.</p>';
+      return;
+    }
+    if (b.r) {
+      var sz = b.sz ? (b.sz > 1048576 ? fmtN(Math.round(b.sz / 1048576)) + ' ميجا' : fmtN(Math.round(b.sz / 1024)) + ' كيلو') : '';
+      var rh = '';
+      rh += '<div class="cover-wrap" id="cw"><div class="cover" id="cv" style="--h:' + hue(b) + '">';
+      rh += '<span class="c-kind">' + esc(b.k || '') + '</span><span class="c-title">' + esc(b.t) + '</span><span class="c-author">' + esc(b.a || '') + '</span>';
+      var rcv = cvSrc(b);
+      if (rcv) rh += '<img class="cover-img" data-cid="' + esc(b.cvid || b.id) + '" src="' + esc(rcv) + '" onerror="this.remove()">';
+      rh += '</div></div>';
+      rh += '<h2>' + esc(b.t) + '</h2>';
+      rh += '<p class="by">' + esc(b.a || 'بدون مؤلف محدد') + (sz ? ' · ' + sz : '') + '</p>';
+      rh += '<p class="blurb">' + esc(b.at || 'كتاب جاهز للتنزيل من مكتبة التطبيق.') + '</p>';
+      rh += '<p class="blurb" style="color:var(--muted)">لم يُنزَّل بعد. نزّله مرة واحدة ثم يُقرأ دون إنترنت.</p>';
+      rh += '<div style="display:flex;gap:10px;flex-wrap:wrap">';
+      rh += '<button class="btn" id="dl">تنزيل الكتاب ⬇</button>';
+      rh += '</div>';
+      rh += '<button class="btn ghost back" id="back">عودة إلى الرفوف</button>';
+      d.innerHTML = rh;
+      return;
+    }
+    var inList = saved.indexOf(b.id) > -1;
+    var by = (b.a || 'بدون مؤلف محدد');
+    var meta = [];
+    if (b.ed) meta.push(b.ed);
+    if (b.src && b.src !== b.ed) meta.push(b.src);
+    meta.push(fmtN(b.pages || 0) + ' صفحة');
+    meta.push(b.type === 'pdf' ? 'PDF' : 'نصي');
+    var blurb = b.at || 'كتاب من مكتبتك. افتحه وابدأ القراءة.';
+    var counts = [];
+    if (b.m) counts.push('العلامات: ' + fmtN(b.m));
+    if (b.nt) counts.push('الملاحظات: ' + fmtN(b.nt));
+    var h = '';
+    h += '<div class="cover-wrap" id="cw"><div class="cover" id="cv" style="--h:' + hue(b) + '">';
+    h += '<span class="c-kind">' + esc(b.k || '') + '</span><span class="c-title">' + esc(b.t) + '</span><span class="c-author">' + esc(b.a || '') + '</span>';
+    var lcv = cvSrc(b);
+    if (lcv) h += '<img class="cover-img" data-cid="' + esc(b.cvid || b.id) + '" src="' + esc(lcv) + '" onerror="this.remove()">';
+    h += '</div></div>';
+    h += '<h2>' + esc(b.t) + '</h2>';
+    h += '<p class="by">' + esc(by) + ' · ' + esc(meta.join(' · ')) + '</p>';
+    h += '<p class="blurb">' + esc(blurb) + (counts.length ? '<br><span style="color:var(--muted);font-size:.88rem">' + esc(counts.join(' · ')) + '</span>' : '') + '</p>';
+    h += '<div style="display:flex;gap:10px;flex-wrap:wrap">';
+    h += '<button class="btn" id="read">قراءة</button>';
+    h += '<button class="btn" id="save" aria-pressed="' + inList + '">' + (inList ? 'في قائمة القراءة ✓' : 'أضف إلى قائمة القراءة') + '</button>';
+    h += '</div>';
+    if (admin) h += '<button class="btn ghost" id="meta">بيانات الكتاب</button>';
+    h += '<button class="btn ghost back" id="back">عودة إلى الرفوف</button>';
+    h += '<div class="rl"><h3>قائمة القراءة</h3>';
+    if (!saved.length) {
+      h += '<p class="none">لا كتب في القائمة بعد. أضف كتابًا من زر «أضف إلى قائمة القراءة».</p>';
+    } else {
+      h += '<ul>';
+      for (var i = 0; i < saved.length; i++) {
+        var sb = book(saved[i]);
+        if (!sb) continue;
+        h += '<li><span>' + esc(sb.t) + '</span><button data-rm="' + esc(sb.id) + '">إزالة</button></li>';
+      }
+      h += '</ul>';
+    }
+    h += '</div>';
+    d.innerHTML = h;
+
+    var cv = $('cv'), cw = $('cw');
+    if (cv && cw && !reduce) {
+      cw.addEventListener('pointermove', function (e) {
+        var r = cw.getBoundingClientRect();
+        var x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
+        cv.style.setProperty('--ry', (-x * 12) + 'deg');
+        cv.style.setProperty('--rx', (y * 10) + 'deg');
+      });
+      cw.addEventListener('pointerleave', function () {
+        cv.style.setProperty('--ry', '0deg');
+        cv.style.setProperty('--rx', '0deg');
+      });
+    }
+  }
+
+  function persist() {
+    $('cnt').textContent = fmtN(saved.length);
+    try { if (bridge) bridge.saveList(JSON.stringify(saved)); } catch (e) { }
+  }
+
+  function select(id, fromClick) {
+    sel = id;
+    var spines = document.querySelectorAll('.spine');
+    for (var i = 0; i < spines.length; i++) spines[i].setAttribute('aria-pressed', String(spines[i].getAttribute('data-id') === id));
+    renderDetail();
+    if (fromClick && narrow.matches) $('detail').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+  }
+
+  function bookById(id) {
+    for (var i = 0; i < BOOKS.length; i++) if (BOOKS[i].id === id) return BOOKS[i];
+    for (var j = 0; j < REMOTE.length; j++) if (REMOTE[j].id === id) return REMOTE[j];
+    return null;
+  }
+  window.awLibBusyDone = function (id) {
+    var s = document.querySelector('.spine[data-id="' + id + '"]');
+    if (s) {
+      s.classList.remove('busy');
+      var d = s.querySelector('.dlb');
+      if (d) d.textContent = '⬇ أعد التنزيل';
+    }
+  };
+  /* batch-e4 (Fathy): tap opens the book at once; remote books download with progress then open.
+     Long-press (contextmenu) opens the details panel. */
+  $('shelves').addEventListener('click', function (e) {
+    var s = e.target.closest('.spine');
+    if (!s) return;
+    var id = s.getAttribute('data-id');
+    var b = bookById(id);
+    if (b && b.r) {
+      if (s.classList.contains('busy')) return;
+      s.classList.add('busy');
+      var d = s.querySelector('.dlb');
+      if (d) d.textContent = '⏳ جاري التنزيل…';
+      try { if (bridge) bridge.openSmart(id); } catch (err) { s.classList.remove('busy'); if (d) d.textContent = '⬇ تنزيل'; }
+    } else {
+      try { if (bridge) bridge.open(id); } catch (err) { }
+    }
+  });
+  $('shelves').addEventListener('contextmenu', function (e) {
+    var s = e.target.closest('.spine');
+    if (s) {
+      e.preventDefault();
+      select(s.getAttribute('data-id'), true);
+    }
+  });
+  $('chips').addEventListener('click', function (e) {
+    var c = e.target.closest('.chip');
+    if (!c) return;
+    filter = c.getAttribute('data-f');
+    renderChips();
+    renderShelves();
+  });
+  $('q').addEventListener('input', function (e) { q = e.target.value.trim(); renderShelves(); });
+  $('detail').addEventListener('click', function (e) {
+    var t = e.target;
+    if (t.id === 'read') {
+      try { if (bridge) bridge.open(sel); } catch (err) { }
+    } else if (t.id === 'dl') {
+      t.disabled = true;
+      t.textContent = 'جاري التنزيل...';
+      try { if (bridge) bridge.download(sel); } catch (err) { t.disabled = false; t.textContent = 'تنزيل الكتاب ⬇'; }
+    } else if (t.id === 'meta') {
+      try { if (bridge) bridge.edit(sel); } catch (err) { }
+    } else if (t.id === 'save') {
+      var at = saved.indexOf(sel);
+      if (at > -1) saved.splice(at, 1); else saved.push(sel);
+      persist();
+      renderDetail();
+    } else if (t.getAttribute('data-rm')) {
+      var i = saved.indexOf(t.getAttribute('data-rm'));
+      if (i > -1) saved.splice(i, 1);
+      persist();
+      renderDetail();
+    } else if (t.id === 'back') {
+      $('shelves').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    }
+  });
+})();
+</script>
+</body></html>

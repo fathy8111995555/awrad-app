@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#0B2545</color>
+    <color name="bgDark">#06182B</color>
+    <color name="gold">#C9A227</color>
+    <color name="goldSoft">#E4C76B</color>
+    <color name="card">#122F52</color>
+    <color name="textLight">#F5F0E1</color>
+    <color name="textDim">#9FB3C8</color>
+</resources>

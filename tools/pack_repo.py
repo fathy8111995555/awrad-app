@@ -19,6 +19,7 @@ INCLUDE_DIRS = ['app/src/main/java', 'app/src/main/res']
 INCLUDE_FILES = [
     'build.sh',
     'app/src/main/assets/titles.json',
+    'app/src/main/assets/books_catalog.json',
     'app/src/main/assets/tools/index.html',
     'app/src/main/assets/changelog.txt',
     'app/src/main/assets/quran/meta.json',
