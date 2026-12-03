@@ -54,16 +54,50 @@ public class ToolsActivity extends Activity {
 
     /** The tools page must render at the phone's own density and font scale, whatever screen hosts it.
      *  MenuActivity pins density to 0.66 and fontScale to 1.18 for its chrome; without this pin the
-     *  page text comes out ~1.8x and overlaps (Fathy 56430292 / prayer page in 1.405). */
-    private static Context pinCtx(Context c) {
-        try {
-            android.content.res.Configuration cfg = new android.content.res.Configuration(
-                    c.getResources().getConfiguration());
-            cfg.fontScale = 1f;
-            cfg.densityDpi = android.util.DisplayMetrics.DENSITY_DEVICE_STABLE;
-            return c.createConfigurationContext(cfg);
-        } catch (Throwable e) {
-            return c.getApplicationContext();
+     *  page text comes out ~1.8x and overlaps (Fathy 56430292 / prayer page in 1.405).
+     *  Central: every host screen goes through this wrapper, so a new screen cannot forget the pin. */
+    private static final class PinnedCtx extends MutableContextWrapper {
+        private Context pinned;
+
+        PinnedCtx(Context base) {
+            super(base);
+        }
+
+        @Override
+        public void setBaseContext(Context base) {
+            super.setBaseContext(base);
+            pinned = null;
+        }
+
+        private Context pin() {
+            Context b = getBaseContext();
+            if (b == null) {
+                return null;
+            }
+            if (pinned == null) {
+                try {
+                    android.content.res.Configuration cfg = new android.content.res.Configuration(
+                            b.getResources().getConfiguration());
+                    cfg.fontScale = 1f;
+                    cfg.densityDpi = android.util.DisplayMetrics.DENSITY_DEVICE_STABLE;
+                    pinned = b.createConfigurationContext(cfg);
+                } catch (Throwable e) {
+                    pinned = b;
+                }
+            }
+            return pinned;
+        }
+
+        @Override
+        public android.content.res.Resources getResources() {
+            Context p = pin();
+            return p == null ? super.getResources() : p.getResources();
+        }
+
+        @Override
+        public android.content.res.AssetManager getAssets() {
+            Context p = pin();
+            return p == null ? super.getAssets() : p.getAssets();
         }
     }
 
@@ -102,7 +136,7 @@ public class ToolsActivity extends Activity {
         warm(a.getApplicationContext());
         sInline = a;
         sLayer = layer;
-        sCtx.setBaseContext(pinCtx(a));
+        sCtx.setBaseContext(a);
         keepTextSize(a);
         if (sWeb.getParent() != layer) {
             if (sWeb.getParent() instanceof ViewGroup) {
@@ -148,7 +182,7 @@ public class ToolsActivity extends Activity {
         warm(a.getApplicationContext());
         sInline = a;
         sLayer = layer;
-        sCtx.setBaseContext(pinCtx(a));
+        sCtx.setBaseContext(a);
         keepTextSize(a);
         if (sWeb.getParent() != layer) {
             if (sWeb.getParent() instanceof ViewGroup) {
@@ -292,7 +326,7 @@ public class ToolsActivity extends Activity {
                 ((ViewGroup) sWeb.getParent()).removeView(sWeb);
             }
             if (sCtx != null) {
-                sCtx.setBaseContext(pinCtx(a.getApplicationContext()));
+                sCtx.setBaseContext(a.getApplicationContext());
             }
             sInline = null;
             sLayer = null;
@@ -314,7 +348,7 @@ public class ToolsActivity extends Activity {
         if (sWeb != null) {
             return;
         }
-        sCtx = new MutableContextWrapper(pinCtx(app.getApplicationContext()));
+        sCtx = new PinnedCtx(app.getApplicationContext());
         sReady = false;
         WebView w = new WebView(sCtx);
         w.setBackgroundColor(BG);
@@ -806,7 +840,7 @@ public class ToolsActivity extends Activity {
         if (sWeb.getParent() instanceof ViewGroup) {
             ((ViewGroup) sWeb.getParent()).removeView(sWeb);
         }
-        sCtx.setBaseContext(pinCtx(this));
+        sCtx.setBaseContext(this);
         keepTextSize(this);
         root.addView(sWeb, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -888,7 +922,7 @@ public class ToolsActivity extends Activity {
             ((ViewGroup) sWeb.getParent()).removeView(sWeb);
         }
         if (sCtx != null) {
-            sCtx.setBaseContext(pinCtx(getApplicationContext()));
+            sCtx.setBaseContext(getApplicationContext());
         }
         super.onDestroy();
     }
