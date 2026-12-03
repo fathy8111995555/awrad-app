@@ -193,11 +193,25 @@ jobs:
             adb shell dumpsys gfxinfo $P > "$S/$2_scroll.txt" 2>&1
             adb shell am force-stop $P; sleep 2
           }
+          setname(){ # $1 username, $2 dailyWirdPage
+  adb shell am force-stop $P; sleep 1
+  adb shell "printf '<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\" ?>\n<map><string name=\"username\">$1</string><string name=\"dailyWirdPage\">$2</string></map>\n' > /data/data/$P/shared_prefs/awrad.xml; chown $U:$U /data/data/$P/shared_prefs/awrad.xml; chmod 660 /data/data/$P/shared_prefs/awrad.xml; restorecon /data/data/$P/shared_prefs/awrad.xml"
+  sleep 1
+}
+wirdshot(){ # $1 label
+  adb shell am force-stop $P; sleep 1
+  adb shell am start -n $P/.PageActivity --es page wazefa; sleep 8; shot "$1"
+  adb shell am force-stop $P; sleep 1
+}
+U=$(adb shell stat -c %u /data/data/$P | tr -d '\r')
           adb shell wm size 1092x2400; adb shell wm density 420; sleep 3
           measure /tmp/live.apk v405_390
+          setname "فتحي" "wazefa"; wirdshot wird390
+          adb shell am start -n $P/.SettingsActivity; sleep 7; adb shell input swipe 540 1700 540 700 200; sleep 1; adb shell input swipe 540 1700 540 700 200; sleep 1; shot settings390; adb shell am force-stop $P; sleep 1
           measure /tmp/apk404/awrad.apk v404_390
           adb shell wm size 840x1700; adb shell wm density 420; sleep 3
           measure /tmp/live.apk v405_320
+          setname "فتحي" "wazefa"; wirdshot wird320
           measure /tmp/apk404/awrad.apk v404_320
           adb shell wm size reset; adb shell wm density reset
           EOF
