@@ -193,12 +193,17 @@ jobs:
           " "$1" "$2"
           }
           tapq(){
+            local XY
             XY=$(probe "$1" 100000)
             log "tap [$1] -> [$XY]"
             [ -n "$XY" ] && adb shell input tap $XY
           }
           tapscroll(){
-            T=$1; LIM=$2; W=$3; H=$4
+            local T=$1
+            local LIM=$2
+            local W=$3
+            local H=$4
+            local i R Y OK
             for i in 1 2 3 4 5 6 7 8; do
               R=$(probe "$T" $LIM)
               Y=$(echo "$R" | awk '{print $2}'); OK=$(echo "$R" | awk '{print $3}')
@@ -214,7 +219,9 @@ jobs:
             adb shell "printf '<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\" ?>\n<map><string name=\"skin\">$1</string></map>\n' > /data/data/$P/shared_prefs/awrad_theme.xml; chown $U:$U /data/data/$P/shared_prefs/awrad_theme.xml; chmod 660 /data/data/$P/shared_prefs/awrad_theme.xml; restorecon /data/data/$P/shared_prefs/awrad_theme.xml"
           }
           run(){
-            W=$1; H=$2; T=$3
+            local W=$1
+            local H=$2
+            local T=$3
             adb shell wm size ${W}x${H}; adb shell wm density 420; sleep 2
             setskin classic; sleep 1
             adb shell am start -n $P/.SettingsActivity; sleep 12
