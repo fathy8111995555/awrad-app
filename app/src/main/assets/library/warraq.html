@@ -517,7 +517,7 @@ body {
         var cov = cvSrc(b);
         h += '<button class="spine' + (b.r ? ' remote' : '') + (cov ? ' has-cov' : '') + '" data-id="' + esc(b.id) + '" aria-pressed="' + (sel === b.id) + '" style="--h:' + hue(b) + ';--w:' + bw(b) + ';--inset:' + (bh(b) - 210) + ';--tlt:' + [-0.8, 0.5, -0.3, 0.8, 0][j % 5] + 'deg;--i:' + j + '" title="' + esc(b.t) + '">';
         h += '<span class="t">' + esc(b.t) + '</span><span class="au">' + esc(b.a || '') + '</span>' + (b.r ? '<span class="dlb">⬇ تنزيل</span>' : '')
-          + (cov ? '<img class="scov" data-cid="' + esc(b.cvid || b.id) + '" src="' + esc(cov) + '" onerror="var s=this.closest('.spine');if(s)s.classList.remove('has-cov');this.remove()">' : '')
+          + (cov ? '<img class="scov" data-cid="' + esc(b.cvid || b.id) + '" src="' + esc(cov) + '" onerror="var s=this.closest(&quot;.spine&quot;);if(s)s.classList.remove(&quot;has-cov&quot;);this.remove()">' : '')
           + '</button>';
       }
       h += '</div><div class="board"></div></div></section>';
