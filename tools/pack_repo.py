@@ -32,6 +32,7 @@ INCLUDE_FILES = [
 ]
 BINARIES = [
     'app/src/main/assets/quran/quran.txt.gz',
+    'app/src/main/res/raw/prayer_tone.ogg',
 ]
 BINARIES += ['app/src/main/assets/relics/r%02d.webp' % _i for _i in range(1, 96)]
 BINARIES += ['app/src/main/res/drawable-nodpi/gem_p%d.jpg' % _i for _i in range(1, 12)]

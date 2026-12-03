@@ -2914,7 +2914,7 @@ public class SettingsActivity extends Activity {
                 pvMp.start();
             } else if (type == PrayerAlerts.T_PLAIN) {
                 pvMp = new android.media.MediaPlayer();
-                pvMp.setDataSource(this, android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_NOTIFICATION));
+                pvMp.setDataSource(this, android.net.Uri.parse("android.resource://" + getPackageName() + "/" + R.raw.prayer_tone));
                 pvMp.prepare();
                 pvMp.start();
             }

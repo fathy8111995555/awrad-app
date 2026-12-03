@@ -21,7 +21,7 @@ import java.util.Locale;
 
 /** Plays one prayer alert (spoken, adhan or plain) with a notification, then stops. */
 public class PrayerAlertService extends Service {
-    static final String CH_QUIET = "awrad-pr-quiet", CH_PLAIN = "awrad-pr-plain";
+    static final String CH_QUIET = "awrad-pr-quiet", CH_PLAIN = "awrad-pr-plain", CH_TONE = "awrad-pr-tone";
     private MediaPlayer mp;
     private TextToSpeech tts;
     private final Handler h = new Handler();
@@ -73,6 +73,9 @@ public class PrayerAlertService extends Service {
             }
         }
         boolean plain = type == PrayerAlerts.T_PLAIN;
+        // Fathy's approved voice clip is the fixed sound of the normal-tone early alert (edit 3)
+        final boolean tone = plain && pre && !post && !hr;
+        final android.net.Uri toneUri = android.net.Uri.parse("android.resource://" + getPackageName() + "/" + R.raw.prayer_tone);
         String uri = PrayerAlerts.adhanUri(this, k == 0);
         if (type == PrayerAlerts.T_ADHAN && uri.length() == 0) {
             plain = true; // no adhan file chosen yet: plain alert instead of silence
@@ -83,6 +86,10 @@ public class PrayerAlertService extends Service {
             q.setSound(null, null);
             nm.createNotificationChannel(q);
             nm.createNotificationChannel(new NotificationChannel(CH_PLAIN, "تنبيه الصلاة (نغمة)", NotificationManager.IMPORTANCE_HIGH));
+            NotificationChannel tc = new NotificationChannel(CH_TONE, "تنبيه الصلاة (الجملة بصوت)", NotificationManager.IMPORTANCE_HIGH);
+            tc.setSound(toneUri, new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
+            nm.createNotificationChannel(tc);
         }
         Intent open = post ? new Intent(this, PostPrayerActivity.class).putExtra("k", k)
                 .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP)
@@ -90,11 +97,16 @@ public class PrayerAlertService extends Service {
         int pf = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
         PendingIntent pi = PendingIntent.getActivity(this, post ? 20 + k : hr ? 40 + k : 5, open, pf);
         Notification.Builder b = Build.VERSION.SDK_INT >= 26
-                ? new Notification.Builder(this, plain ? CH_PLAIN : CH_QUIET) : new Notification.Builder(this);
+                ? new Notification.Builder(this, tone ? CH_TONE : plain ? CH_PLAIN : CH_QUIET) : new Notification.Builder(this);
         b.setSmallIcon(R.drawable.ic_stat_awrad).setColor(0xFF0B7A5A).setContentTitle(title).setContentText(text)
                 .setAutoCancel(true).setContentIntent(pi);
         if (Build.VERSION.SDK_INT < 26 && plain) {
-            b.setPriority(Notification.PRIORITY_HIGH).setDefaults(Notification.DEFAULT_ALL);
+            if (tone) {
+                b.setPriority(Notification.PRIORITY_HIGH).setSound(toneUri)
+                        .setDefaults(Notification.DEFAULT_VIBRATE | Notification.DEFAULT_LIGHTS);
+            } else {
+                b.setPriority(Notification.PRIORITY_HIGH).setDefaults(Notification.DEFAULT_ALL);
+            }
         }
         try {
             startForeground(post ? 4420 + k : hr ? 4430 + k : 4410, b.build());
