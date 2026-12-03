@@ -27,6 +27,8 @@ import java.util.List;
  * narration packs. The catalog may be empty or unreachable; the app then just says so.
  * A downloaded book is copied into the normal library (offline afterwards) and opens in the
  * normal reader. Nothing is bundled: books come only from the index the owner publishes.
+ * Download-all always asks first with the total size, checks free storage, and warns when the
+ * phone is not on Wi-Fi, so a multi-GB pull never starts silently on mobile data.
  */
 final class BookCatalog {
     private BookCatalog() {
