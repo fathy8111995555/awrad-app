@@ -2,6 +2,7 @@ package com.fathyoman.awrad;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.Dialog;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.graphics.Typeface;
@@ -12,6 +13,7 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
@@ -669,6 +671,132 @@ public class SettingsActivity extends Activity {
                 Skin.chooser(SettingsActivity.this);
             }
         });
+        card.addView(divider());
+        LinearLayout appThemesRow = row(card, R.drawable.ic_palette, "ثيمات التطبيق",
+                "خمسة تصاميم جاهزة والأخضر الحالي");
+        dropValue(appThemesRow, Skin.currentName());
+        appThemesRow.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                themePicker();
+            }
+        });
+    }
+
+    /** The five designed looks plus the current green, one row each: its name, four of its own colours
+     *  and a tick on the one in use. A tap applies the look through Skin.set, which writes the skin
+     *  preference, so it holds after a restart and an app update. */
+    private void themePicker() {
+        final Dialog d = new Dialog(this);
+        d.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        ScrollView sv = new ScrollView(this);
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        col.setPadding(Ui.dp(this, 14), Ui.dp(this, 14), Ui.dp(this, 14), Ui.dp(this, 10));
+        GradientDrawable panel = new GradientDrawable();
+        panel.setColor(0xFF0B1A17);
+        panel.setCornerRadius(Ui.dp(this, 22));
+        sv.setBackground(panel);
+
+        TextView title = new TextView(this);
+        title.setText("ثيمات التطبيق");
+        title.setTextColor(0xFFF1D98F);
+        title.setTextSize(18);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        title.setGravity(Gravity.CENTER);
+        col.addView(title, new LinearLayout.LayoutParams(-1, -2));
+
+        TextView sub = new TextView(this);
+        sub.setText("يُطبق فوراً على كل الشاشات ويبقى بعد إعادة التشغيل.");
+        sub.setTextColor(0xFF9FB3A8);
+        sub.setTextSize(12);
+        sub.setGravity(Gravity.CENTER);
+        sub.setPadding(0, Ui.dp(this, 2), 0, Ui.dp(this, 6));
+        col.addView(sub, new LinearLayout.LayoutParams(-1, -2));
+
+        final String[] keys = {Skin.CLASSIC, Skin.ROYAL, Skin.CNIGHT, Skin.MANU, Skin.MARBLE, Skin.ZELLIGE};
+        final String[] names = {"الأخضر الحالي (الافتراضي)", Skin.NAMES[1], Skin.NAMES[2], Skin.NAMES[3], Skin.NAMES[4], Skin.NAMES[5]};
+        for (int i = 0; i < keys.length; i++) {
+            final String k = keys[i];
+            final boolean on = k.equals(Skin.current());
+            LinearLayout rowView = new LinearLayout(this);
+            rowView.setOrientation(LinearLayout.HORIZONTAL);
+            rowView.setGravity(Gravity.CENTER_VERTICAL);
+            rowView.setMinimumHeight(Ui.dp(this, 52));
+            rowView.setPadding(Ui.dp(this, 10), Ui.dp(this, 6), Ui.dp(this, 10), Ui.dp(this, 6));
+            GradientDrawable rb = new GradientDrawable();
+            rb.setColor(on ? 0xFF16362B : 0xFF0F241E);
+            rb.setCornerRadius(Ui.dp(this, 14));
+            if (on) {
+                rb.setStroke(Ui.dp(this, 1), 0xFFD9B45A);
+            }
+            rowView.setBackground(rb);
+
+            TextView nm = new TextView(this);
+            nm.setText(names[i]);
+            nm.setTextColor(on ? 0xFFF1D98F : 0xFFE9F0E9);
+            nm.setTextSize(13);
+            nm.setTypeface(on ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+            nm.setMaxLines(2);
+            rowView.addView(nm, new LinearLayout.LayoutParams(0, -2, 1f));
+
+            LinearLayout sw = new LinearLayout(this);
+            sw.setOrientation(LinearLayout.HORIZONTAL);
+            sw.setGravity(Gravity.CENTER_VERTICAL);
+            int[] cols = themeSwatches(k);
+            for (int s = 0; s < cols.length; s++) {
+                View dot = new View(this);
+                GradientDrawable g = new GradientDrawable();
+                g.setShape(GradientDrawable.OVAL);
+                g.setColor(cols[s]);
+                g.setStroke(Ui.dp(this, 1), 0x40FFFFFF);
+                dot.setBackground(g);
+                LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(Ui.dp(this, 12), Ui.dp(this, 12));
+                dl.leftMargin = Ui.dp(this, 4);
+                sw.addView(dot, dl);
+            }
+            rowView.addView(sw, new LinearLayout.LayoutParams(-2, -2));
+
+            TextView tick = new TextView(this);
+            tick.setText(on ? "\u2713" : "");
+            tick.setTextColor(0xFFD9B45A);
+            tick.setTextSize(16);
+            tick.setTypeface(Typeface.DEFAULT_BOLD);
+            tick.setGravity(Gravity.CENTER);
+            LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(Ui.dp(this, 22), -2);
+            tl.leftMargin = Ui.dp(this, 8);
+            rowView.addView(tick, tl);
+
+            rowView.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    d.dismiss();
+                    Skin.set(k);
+                    recreate();
+                }
+            });
+            LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-1, -2);
+            rl.topMargin = Ui.dp(this, 6);
+            col.addView(rowView, rl);
+        }
+        sv.addView(col);
+        d.setContentView(sv);
+        if (d.getWindow() != null) {
+            d.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0));
+            d.getWindow().setLayout((int) (getResources().getDisplayMetrics().widthPixels * 0.92f),
+                    (int) (getResources().getDisplayMetrics().heightPixels * 0.8f));
+        }
+        d.show();
+    }
+
+    /** Four colours that stand for one look: its page, its raised surface, its accent and its text. */
+    private int[] themeSwatches(String key) {
+        Skin.T t = Skin.tok(key);
+        if (t == null) {
+            return new int[]{0xFF0E6B4F, 0xFF0A3A2C, 0xFFE0B84A, 0xFFF5F0E1};
+        }
+        return new int[]{t.s0, t.s2, t.accent, t.text};
     }
 
     // 42620251: سرعة التشغيل والتكرار انتقلوا لشريط تشغيل الصوت نفسه؛
