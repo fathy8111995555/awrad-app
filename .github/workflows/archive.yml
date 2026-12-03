@@ -1,0 +1,43 @@
+name: archive
+
+on:
+  push:
+    branches: [archive]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  archive:
+    name: archive published versions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: fetch channel copies and archive each as its own release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          REPO="${{ github.repository }}"
+          mkdir -p /tmp/a
+          arch() { # $1 tag-on-channel  $2 release-tag  $3 commit
+            T=$1; NEW=$2; CMT=$3
+            mkdir -p /tmp/a/$NEW
+            curl -sSL --retry 3 -o /tmp/a/$NEW/awrad.apk "https://github.com/fathyoman/awrad-updates/releases/download/$T/awrad.apk"
+            curl -sSL --retry 3 -o /tmp/a/$NEW/apk.json "https://github.com/fathyoman/awrad-updates/releases/download/$T/apk.json"
+            ( cd /tmp/a/$NEW && sha256sum awrad.apk apk.json > SHA256SUMS )
+            VER=$(python3 -c "import json;print(json.load(open('/tmp/a/$NEW/apk.json'))['versionName'])")
+            VC=$(python3 -c "import json;print(json.load(open('/tmp/a/$NEW/apk.json'))['versionCode'])")
+            SHA=$(python3 -c "import json;print(json.load(open('/tmp/a/$NEW/apk.json'))['sha256'])")
+            GOT=$(sha256sum /tmp/a/$NEW/awrad.apk | cut -d' ' -f1)
+            echo "downloaded $NEW: json=$VER/$VC expected=$SHA got=$GOT"
+            test "$SHA" = "$GOT" || { echo "sha mismatch for $NEW"; exit 1; }
+            printf 'version=%s\nversionCode=%s\napp_commit=%s\nsha256=%s\narchived=%s\n' "$VER" "$VC" "$CMT" "$SHA" "$(date -u +%F)" > /tmp/a/$NEW/VERSION.txt
+            gh release view "$NEW" -R "$REPO" > /dev/null 2>&1 || gh release create "$NEW" -R "$REPO" --title "$VER" --notes "نسخة محفوظة: $VER (versionCode $VC) — كوميت $CMT. لا تُحذف."
+            gh release upload "$NEW" -R "$REPO" /tmp/a/$NEW/awrad.apk /tmp/a/$NEW/apk.json /tmp/a/$NEW/SHA256SUMS /tmp/a/$NEW/VERSION.txt --clobber
+            echo "archived $NEW ok"
+          }
+          arch app-latest v1.405 05e5dac
+          arch apk-prev v1.404 c47eed3
+          gh release list -R "$REPO" | head -10
