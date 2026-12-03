@@ -174,6 +174,7 @@ public class PageActivity extends Activity {
         scroll.setOnTouchListener(new View.OnTouchListener() {
             @Override
             public boolean onTouch(View v, android.view.MotionEvent e) {
+                reciteTouchMs = android.os.SystemClock.uptimeMillis();
                 if (autoScrolling && e.getAction() == android.view.MotionEvent.ACTION_DOWN) {
                     stopAutoScroll();
                 }
@@ -2362,6 +2363,8 @@ public class PageActivity extends Activity {
             contentBox.addView(bas);
         }
         int n = Quran.surahAyat(sn);
+        ayTv = new TextView[n + 2];
+        ayOff = new int[n + 2];
         int chunk = 25;
         for (int a0 = 1; a0 <= n; a0 += chunk) {
             StringBuilder sb = new StringBuilder();
@@ -2369,6 +2372,7 @@ public class PageActivity extends Activity {
                 if (sb.length() > 0) {
                     sb.append(' ');
                 }
+                ayOff[a] = sb.length();
                 sb.append(Quran.ayah(sn, a)).append(" \uFD3F").append(arabicDigits(a)).append("\uFD3E");
             }
             TextView tv = new TextView(this);
@@ -2381,6 +2385,9 @@ public class PageActivity extends Activity {
             tv.setLineSpacing(0, 1.6f);
             tv.setPadding(Ui.dp(this, 10), Ui.dp(this, 6), Ui.dp(this, 10), Ui.dp(this, 6));
             contentBox.addView(tv);
+            for (int a = a0; a < a0 + chunk && a <= n; a++) {
+                ayTv[a] = tv;
+            }
         }
     }
 
@@ -2736,8 +2743,18 @@ public class PageActivity extends Activity {
 
         row.addView(narrStripIcon(), new LinearLayout.LayoutParams(Ui.dp(this, 50), Ui.dp(this, 44)));
 
-        View flex = new View(this);
-        row.addView(flex, new LinearLayout.LayoutParams(0, 1, 1f));
+        final boolean surahPg = surahNumber() != 0;
+        if (surahPg) {
+            narrIcon.setOnClickListener(new View.OnClickListener() {
+                public void onClick(View v) {
+                    reciteToggle();
+                }
+            });
+            row.addView(reciterChip(), new LinearLayout.LayoutParams(0, Ui.dp(this, 38), 1f));
+        } else {
+            View flex = new View(this);
+            row.addView(flex, new LinearLayout.LayoutParams(0, 1, 1f));
+        }
 
         // font-size control (Fathy, 29103145): obvious chips on a dark slim
         // strip - A- , current size (tap for the classic dropdown), A+ -
@@ -2779,6 +2796,9 @@ public class PageActivity extends Activity {
         fcap.setTextColor(lightStrip ? 0xFF111111 : 0xFFF5F0E1);
         fcap.setTypeface(Typeface.DEFAULT_BOLD);
         fcap.setGravity(Gravity.CENTER);
+        if (surahPg && getResources().getConfiguration().screenWidthDp < 400) {
+            fcap.setVisibility(View.GONE); // narrow screens: the caption gives way, the A-/A+ controls stay
+        }
         row.addView(fcap, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, Ui.dp(this, 44)));
         row.addView(fontBox, flp);
@@ -3738,6 +3758,9 @@ public class PageActivity extends Activity {
     @Override
     protected void onStop() {
         super.onStop();
+        if (surahNumber() != 0 && !isChangingConfigurations() && Recite.isActive(surahNumber())) {
+            Recite.stop();
+        }
         // leaving this page stops its narration (back, home, other page); a locked screen does not
         android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
         if (!isChangingConfigurations() && !advancing && pm != null && pm.isInteractive()
@@ -3761,5 +3784,286 @@ public class PageActivity extends Activity {
             }
         }
         players.clear();
+    }
+
+    // ---------------- Quran recitation on surah pages
+    private TextView[] ayTv;
+    private int[] ayOff;
+    private long reciteTouchMs;
+    private TextView reciterTxt;
+    private android.animation.ValueAnimator followAnim;
+
+    private TextView reciterChip() {
+        reciterTxt = new TextView(this);
+        reciterTxt.setSingleLine(true);
+        reciterTxt.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        reciterTxt.setGravity(Gravity.CENTER);
+        reciterTxt.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        reciterTxt.setTypeface(Typeface.DEFAULT_BOLD);
+        reciterTxt.setMinWidth(Ui.dp(this, 48));
+        reciterTxt.setContentDescription("القارئ");
+        final boolean light = lum(effectiveBg()) > 140;
+        reciterTxt.setTextColor(light ? 0xFF0E4A38 : 0xFFE0B84A);
+        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+        g.setCornerRadius(Ui.dp(this, 10));
+        g.setStroke(Ui.dp(this, 1), light ? 0xFF0E4A38 : 0xFFE0B84A);
+        reciterTxt.setBackground(g);
+        reciterTxt.setPadding(Ui.dp(this, 6), 0, Ui.dp(this, 6), 0);
+        reciterTxt.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                reciterDialog();
+            }
+        });
+        refreshReciterChip();
+        return reciterTxt;
+    }
+
+    private void refreshReciterChip() {
+        if (reciterTxt != null) {
+            reciterTxt.setText(Recite.SHORT[Recite.picked(this)] + " \u25BE");
+        }
+    }
+
+    private void reciteToggle() {
+        final int s = surahNumber();
+        final int n = Quran.surahAyat(s);
+        if (Recite.isActive(s)) {
+            if (Recite.isPlaying()) {
+                Recite.pause();
+            } else {
+                Recite.resume();
+            }
+            return;
+        }
+        int r = Recite.playable(this, s, n);
+        if (r < 0) {
+            toast("لا يوجد تسجيل محمّل لهذه السورة. اختر القارئ ثم اضغط تحميل.");
+            reciterDialog();
+            return;
+        }
+        if (r != Recite.picked(this)) {
+            toast("القارئ المختار غير محمّل، يُشغَّل " + Recite.SHORT[r]);
+        }
+        Recite.start(this, s, firstVisibleAyah(n), n, r, new Recite.Listener() {
+            public void onAyah(int a) {
+                followAyah(a);
+            }
+
+            public void onState(boolean playing) {
+                if (narrIcon != null) {
+                    narrIcon.setAlpha(playing ? 1f : 0.7f);
+                }
+            }
+        });
+    }
+
+    private int firstVisibleAyah(int n) {
+        if (scrollView == null || ayTv == null) {
+            return 1;
+        }
+        int sy = scrollView.getScrollY();
+        for (int a = 1; a <= n; a++) {
+            if (ayTv[a] != null && ayahY(a) >= sy - Ui.dp(this, 8)) {
+                return a;
+            }
+        }
+        return 1;
+    }
+
+    private int ayahY(int a) {
+        TextView tv = ayTv[a];
+        android.text.Layout l = tv.getLayout();
+        if (l == null) {
+            return 0;
+        }
+        int y = l.getLineTop(l.getLineForOffset(Math.min(ayOff[a], Math.max(0, tv.getText().length() - 1)))) + tv.getPaddingTop();
+        View v = tv;
+        while (v != null && v != scrollView) {
+            y += v.getTop();
+            v = v.getParent() instanceof View ? (View) v.getParent() : null;
+        }
+        return y;
+    }
+
+    /** Keeps the ayah being recited in view with a slow glide; a manual scroll wins for two seconds. */
+    private void followAyah(int a) {
+        if (scrollView == null || ayTv == null || a >= ayTv.length || ayTv[a] == null) {
+            return;
+        }
+        if (android.os.SystemClock.uptimeMillis() - reciteTouchMs < 2500) {
+            return;
+        }
+        final int h = scrollView.getHeight();
+        final int y = ayahY(a);
+        final int from = scrollView.getScrollY();
+        if (y > from + h * 0.12f && y < from + h * 0.55f) {
+            return;
+        }
+        final int to = Math.max(0, y - Math.round(h * 0.25f));
+        if (followAnim != null) {
+            followAnim.cancel();
+        }
+        followAnim = android.animation.ValueAnimator.ofInt(from, to);
+        followAnim.setDuration(Math.min(1400, 450 + Math.abs(to - from)));
+        followAnim.setInterpolator(new android.view.animation.DecelerateInterpolator());
+        followAnim.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
+            public void onAnimationUpdate(android.animation.ValueAnimator va) {
+                if (android.os.SystemClock.uptimeMillis() - reciteTouchMs < 400) {
+                    va.cancel();
+                    return;
+                }
+                scrollView.scrollTo(0, (Integer) va.getAnimatedValue());
+            }
+        });
+        followAnim.start();
+    }
+
+    private void reciterDialog() {
+        final int s = surahNumber();
+        final int n = Quran.surahAyat(s);
+        final android.app.AlertDialog[] dlg = new android.app.AlertDialog[1];
+        final LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        box.setPadding(Ui.dp(this, 12), Ui.dp(this, 10), Ui.dp(this, 12), Ui.dp(this, 6));
+        box.setBackgroundColor(Skin.c(0xFF0E1622));
+        final int txt = Skin.text(0xFFF5F0E1), acc = Skin.accent(0xFFE0B84A), dim = Skin.dim(0xFFB9C7BF);
+        TextView head = new TextView(this);
+        head.setText("القارئ · سورة " + Quran.surahName(s));
+        head.setTextColor(acc);
+        head.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        head.setTypeface(Typeface.DEFAULT_BOLD);
+        head.setPadding(0, 0, 0, Ui.dp(this, 8));
+        box.addView(head);
+        final Runnable[] fill = new Runnable[1];
+        fill[0] = new Runnable() {
+            public void run() {
+                while (box.getChildCount() > 1) {
+                    box.removeViewAt(1);
+                }
+                for (int i = 0; i < Recite.NAME.length; i++) {
+                    box.addView(reciterRow(i, s, n, txt, acc, dim, fill[0]));
+                }
+                TextView note = new TextView(PageActivity.this);
+                note.setText("لا يُحمَّل شيء إلا بضغطك على تحميل.");
+                note.setTextColor(dim);
+                note.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+                note.setPadding(0, Ui.dp(PageActivity.this, 6), 0, 0);
+                box.addView(note);
+            }
+        };
+        fill[0].run();
+        android.widget.ScrollView sv = new android.widget.ScrollView(this);
+        sv.addView(box);
+        dlg[0] = new android.app.AlertDialog.Builder(this).setView(sv).create();
+        dlg[0].setOnDismissListener(new DialogInterface.OnDismissListener() {
+            public void onDismiss(DialogInterface d) {
+                refreshReciterChip();
+            }
+        });
+        dlg[0].show();
+    }
+
+    private View reciterRow(final int r, final int s, final int n, int txt, final int acc, int dim, final Runnable refresh) {
+        final LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(Ui.dp(this, 52));
+        row.setPadding(Ui.dp(this, 4), Ui.dp(this, 4), Ui.dp(this, 4), Ui.dp(this, 4));
+        final boolean sel = Recite.picked(this) == r;
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        TextView nm = new TextView(this);
+        nm.setText((sel ? "\u25CF " : "\u25CB ") + Recite.NAME[r]);
+        nm.setTextColor(sel ? acc : txt);
+        nm.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        nm.setTypeface(Typeface.DEFAULT_BOLD);
+        col.addView(nm);
+        final TextView st = new TextView(this);
+        st.setTextColor(dim);
+        st.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        col.addView(st);
+        row.addView(col, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        final TextView btn = new TextView(this);
+        btn.setGravity(Gravity.CENTER);
+        btn.setMinWidth(Ui.dp(this, 76));
+        btn.setMinHeight(Ui.dp(this, 44));
+        btn.setTextColor(acc);
+        btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        btn.setTypeface(Typeface.DEFAULT_BOLD);
+        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+        g.setCornerRadius(Ui.dp(this, 10));
+        g.setStroke(Ui.dp(this, 1), acc);
+        btn.setBackground(g);
+        row.addView(btn, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        nm.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                Recite.pick(PageActivity.this, r);
+                refreshReciterChip();
+                refresh.run();
+            }
+        });
+        if (Recite.downloaded(this, r, s, n)) {
+            st.setText("محمّل \u2713 " + Recite.size(Recite.bytesOnDisk(this, r, s, n)));
+            btn.setText("حذف");
+            btn.setOnClickListener(new View.OnClickListener() {
+                public void onClick(View v) {
+                    if (Recite.isActive(s)) {
+                        Recite.stop();
+                    }
+                    Recite.delete(PageActivity.this, r, s, n);
+                    refresh.run();
+                }
+            });
+        } else {
+            st.setText("جارٍ حساب الحجم…");
+            btn.setText("تحميل");
+            btn.setAlpha(0.5f);
+            Recite.sizeOf(this, r, s, n, new Recite.Done() {
+                public void run(long b) {
+                    if (isDestroyed()) {
+                        return;
+                    }
+                    if (b < 0) {
+                        st.setText("غير متاح لهذه السورة");
+                        btn.setVisibility(View.INVISIBLE);
+                        return;
+                    }
+                    if (b == 0) {
+                        st.setText("تعذّر معرفة الحجم (لا اتصال؟)");
+                        return;
+                    }
+                    st.setText("الحجم " + Recite.size(b));
+                    btn.setAlpha(1f);
+                    btn.setOnClickListener(new View.OnClickListener() {
+                        public void onClick(View v) {
+                            btn.setOnClickListener(null);
+                            btn.setText("إلغاء");
+                            btn.setOnClickListener(new View.OnClickListener() {
+                                public void onClick(View v2) {
+                                    Recite.cancelDownload();
+                                }
+                            });
+                            Recite.download(PageActivity.this, r, s, n, new Recite.Progress() {
+                                public void at(int d, int t) {
+                                    st.setText("جارٍ التحميل " + (d * 100 / t) + "%");
+                                }
+
+                                public void end(boolean ok) {
+                                    if (isDestroyed()) {
+                                        return;
+                                    }
+                                    if (!ok) {
+                                        toast("لم يكتمل التحميل");
+                                    }
+                                    refresh.run();
+                                }
+                            });
+                        }
+                    });
+                }
+            });
+        }
+        return row;
     }
 }
