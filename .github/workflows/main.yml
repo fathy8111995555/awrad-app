@@ -308,18 +308,7 @@ jobs:
               git -C /tmp/live-src fetch --quiet --depth 1 origin "$lsha"
               git -C /tmp/live-src checkout --quiet FETCH_HEAD
               ( cd /tmp/live-src && python3 unpack.py )
-              prev=$(python3 /dev/stdin <<'PY'
-import hashlib, os
-os.chdir('/tmp/live-src')
-h = hashlib.sha256()
-for root in ['app/src/main/java', 'app/src/main/res', 'app/src/main/AndroidManifest.xml']:
-    files = [root] if os.path.isfile(root) else sorted(
-        os.path.join(d, f) for d, _, fs in os.walk(root) for f in fs)
-    for f in files:
-        h.update(f.encode()); h.update(open(f, 'rb').read())
-print(h.hexdigest())
-PY
-)
+              prev=$(cd /tmp/live-src && python3 -c "import hashlib,os; h=hashlib.sha256(); roots=['app/src/main/java','app/src/main/res','app/src/main/AndroidManifest.xml']; [ [h.update(f.encode()) or h.update(open(f,'rb').read()) for f in ([r] if os.path.isfile(r) else sorted(os.path.join(d,x) for d,_,fs in os.walk(r) for x in fs))] for r in roots]; print(h.hexdigest())")
             fi
             if [ -z "$prev" ]; then reason=live-fingerprint-unreadable; fi
           fi
