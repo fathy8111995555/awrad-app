@@ -270,42 +270,6 @@ body.fx .sheen { animation: sheenGo 7s linear infinite; }
       + (b.a ? '<div class="au">' + esc(b.a) + '</div>' : '') + '</div></div></button>';
   }
 
-  var shelfIO = null, shelfRest = null;
-  function growShelf() {
-    var caseEl = document.querySelector('#shelves .case');
-    if (!caseEl) return;
-    var foot = caseEl.querySelector('.foot');
-    if (!foot) return;
-    var mark = document.createElement('div');
-    mark.style.height = '1px';
-    caseEl.insertBefore(mark, foot);
-    var step = function () {
-      if (!shelfRest || !shelfRest.length) return false;
-      mark.insertAdjacentHTML('beforebegin', shelfRest.splice(0, 6).join(''));
-      return shelfRest.length > 0;
-    };
-    if (window.IntersectionObserver) {
-      shelfIO = new IntersectionObserver(function (es) {
-        for (var i = 0; i < es.length; i++) {
-          if (es[i].isIntersecting) {
-            while (step()) { }        /* المستخدم قرب من الآخر: أكمل فورًا */
-            if (shelfIO) { shelfIO.disconnect(); shelfIO = null; }
-          }
-        }
-      }, { rootMargin: '600px' });
-      shelfIO.observe(mark);
-    }
-    /* والباقي يُبنى في وقت خامل قبل ما يوصل المستخدم لآخره */
-    var idle = window.requestIdleCallback
-      ? function (f) { requestIdleCallback(f, { timeout: 400 }); }
-      : function (f) { setTimeout(f, 120); };
-    var pump = function () {
-      if (!shelfRest || !shelfRest.length) { return; }
-      step();
-      idle(pump);
-    };
-    idle(pump);
-  }
   function renderShelves() {
     var vis = visible();
     var parts = [];
@@ -327,11 +291,8 @@ body.fx .sheen { animation: sheenGo 7s linear infinite; }
         parts.push('<div class="srow">' + wideBook(wd[w]) + '</div><div class="board"></div>');
       }
     }
-    if (shelfIO) { try { shelfIO.disconnect(); } catch (e) { } shelfIO = null; }
     var head = '<div class="case"><img class="pl" src="img/plantl.webp" alt=""><img class="pr" src="img/plantr.webp" alt="">';
-    $('shelves').innerHTML = any ? head + parts.slice(0, 10).join('') + '<div class="foot"></div></div>' : '';
-    shelfRest = parts.slice(10);
-    if (shelfRest.length) growShelf();
+    $('shelves').innerHTML = any ? head + parts.join('') + '<div class="foot"></div></div>' : '';
     var em = $('empty');
     if (!BOOKS.length && !REMOTE.length) {
       em.textContent = 'المكتبة فارغة بعد. استورد كتبك بصيغة PDF أو نصية من زر «استيراد كتاب»، أو نزّل كتبًا جاهزة من زر «تنزيل الكتب».';
