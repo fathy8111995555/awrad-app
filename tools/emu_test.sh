@@ -1,0 +1,131 @@
+#!/usr/bin/env bash
+# Emulator proof for the updater fallback fix (Fathy 53238647 / 53245151).
+# Three legs:
+#   leg0: 1.385 code + downloads provider DISABLED -> expect "could not start" toast (reproduction)
+#   leg1: fixed code  + downloads provider DISABLED -> legacy in-app download completes -> installer
+#   leg2: fixed code  + downloads provider ENABLED  -> DownloadManager path completes -> installer
+# Screenshots + logcat land in results/ for the workflow to publish.
+set -u
+PKG=com.fathyoman.awrad
+RES=results
+mkdir -p "$RES"
+FIXED_APK="${FIXED_APK:-build/fixed.apk}"
+BROKEN_APK="${BROKEN_APK:-/tmp/broken/build/broken.apk}"
+
+shot() {  # shot <name>
+  adb exec-out screencap -p > "$RES/$1.png" 2>/dev/null || true
+  echo "shot $1 $(stat -c%s "$RES/$1.png" 2>/dev/null)"
+}
+
+dump() {  # refresh /tmp/ui.xml
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb exec-out cat /sdcard/ui.xml > /tmp/ui.xml 2>/dev/null
+}
+
+tap_text() {  # tap_text <substring> -> 0 if tapped
+  dump
+  local xy
+  xy=$(python3 tools/emu_tap.py "$1")
+  if [ -n "$xy" ]; then
+    adb shell input tap $xy
+    return 0
+  fi
+  echo "NOT-FOUND: $1"
+  return 1
+}
+
+provider_off() {
+  adb shell pm disable-user --user 0 com.android.providers.downloads 2>&1 | tail -1
+  adb shell pm disable-user --user 0 com.android.providers.downloads.ui 2>&1 | tail -1
+}
+
+provider_on() {
+  adb shell pm enable com.android.providers.downloads 2>&1 | tail -1
+  adb shell pm enable com.android.providers.downloads.ui 2>&1 | tail -1
+}
+
+launch_menu() {
+  adb shell am start -n "$PKG/.MenuActivity" >/dev/null 2>&1
+}
+
+wait_installer() {  # wait_installer <timeout_sec> -> 0 when package installer visible
+  local n=$(( $1 / 5 ))
+  for i in $(seq 1 "$n"); do
+    dump
+    if grep -q 'packageinstaller' /tmp/ui.xml 2>/dev/null; then
+      return 0
+    fi
+    sleep 5
+  done
+  return 1
+}
+
+echo "=== leg0: broken 1.385 + provider disabled (reproduction) ==="
+adb install -r "$BROKEN_APK" 2>&1 | tail -1
+provider_off
+adb shell pm clear "$PKG" >/dev/null 2>&1
+adb logcat -c
+launch_menu
+sleep 30
+shot 00-broken-update-dialog
+if tap_text 'تحديث'; then
+  sleep 2; shot 01-broken-toast-a
+  sleep 2; shot 01-broken-toast-b
+  sleep 2; shot 01-broken-toast-c
+else
+  shot 01-broken-no-update-button
+fi
+adb logcat -d > "$RES/logcat-leg0.txt" 2>/dev/null
+
+echo "=== leg1: fixed + provider disabled (legacy fallback) ==="
+adb install -r "$FIXED_APK" 2>&1 | tail -1
+adb shell pm clear "$PKG" >/dev/null 2>&1
+adb logcat -c
+launch_menu
+sleep 30
+shot 10-fixed-update-dialog
+tap_text 'تحديث'
+sleep 15
+shot 11-fixed-progress
+for i in $(seq 1 60); do
+  adb logcat -d -s AwradUpd:I > "$RES/logcat-leg1.txt" 2>/dev/null
+  if grep -q 'legacy done' "$RES/logcat-leg1.txt" 2>/dev/null; then
+    break
+  fi
+  if [ $((i % 6)) -eq 0 ]; then shot "11-fixed-progress-$i"; fi
+  sleep 5
+done
+if wait_installer 60; then
+  echo "leg1 installer visible"
+else
+  echo "leg1 installer NOT visible"
+fi
+shot 12-fixed-legacy-installer
+adb logcat -d -s AwradUpd:I > "$RES/logcat-leg1.txt" 2>/dev/null
+adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1
+
+echo "=== leg2: fixed + provider enabled (DownloadManager path) ==="
+provider_on
+sleep 3
+adb shell pm clear "$PKG" >/dev/null 2>&1
+adb logcat -c
+launch_menu
+sleep 30
+shot 20-fixed-update-dialog-dm
+tap_text 'تحديث'
+sleep 15
+shot 21-fixed-dm-progress
+adb shell ls -l /sdcard/Android/data/$PKG/files/Download/ 2>/dev/null > "$RES/dm-dir.txt" || true
+for i in $(seq 1 60); do
+  if wait_installer 5; then
+    echo "leg2 installer visible"
+    break
+  fi
+  adb shell ls -l /sdcard/Android/data/$PKG/files/Download/ 2>/dev/null >> "$RES/dm-dir.txt" || true
+done
+shot 22-fixed-dm-installer
+adb logcat -d -s AwradUpd:I > "$RES/logcat-leg2.txt" 2>/dev/null
+
+provider_on
+echo "=== done ==="
+ls -l "$RES"
