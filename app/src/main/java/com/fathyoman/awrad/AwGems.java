@@ -152,6 +152,7 @@ public final class AwGems {
             String s = new String(b, 0, n, "UTF-8");
             JSONObject awl = new JSONObject(s.substring(s.indexOf('{'), s.lastIndexOf('}') + 1));
             JSONArray secs = awl.optJSONArray("secs");
+            java.util.Set<String> gone = AwlDeleted.ids(c);
             for (int i = 0; secs != null && i < secs.length(); i++) {
                 JSONArray groups = secs.optJSONObject(i) != null ? secs.optJSONObject(i).optJSONArray("g") : null;
                 for (int j = 0; groups != null && j < groups.length(); j++) {
@@ -159,6 +160,9 @@ public final class AwGems {
                     for (int k = 0; cards != null && k < cards.length(); k++) {
                         JSONArray card = cards.optJSONArray(k);
                         if (card == null || card.length() < 4) {
+                            continue;
+                        }
+                        if (gone.contains(card.optString(0, ""))) {
                             continue;
                         }
                         String img = card.optString(3, "");

@@ -72,6 +72,31 @@ public class AwliyaActivity extends Activity {
                     }
                 });
             }
+            /** Admin-only card delete (edit A): ids kept in a local list that survives content packs and app updates. */
+            @android.webkit.JavascriptInterface
+            public boolean admin() {
+                return Data.adminSessionActive();
+            }
+
+            @android.webkit.JavascriptInterface
+            public String deleted() {
+                return AwlDeleted.json(AwliyaActivity.this);
+            }
+
+            @android.webkit.JavascriptInterface
+            public boolean del(String id) {
+                return Data.adminSessionActive() && AwlDeleted.add(AwliyaActivity.this, id);
+            }
+
+            @android.webkit.JavascriptInterface
+            public boolean restore(String id) {
+                return Data.adminSessionActive() && AwlDeleted.remove(AwliyaActivity.this, id);
+            }
+
+            @android.webkit.JavascriptInterface
+            public boolean restoreAll() {
+                return Data.adminSessionActive() && AwlDeleted.clear(AwliyaActivity.this);
+            }
         }, "AwlBridge");
         String id = getIntent().getStringExtra("id");
         w.loadUrl("file:///android_asset/awliya/index.html" + (id != null ? "#id=" + android.net.Uri.encode(id) : ""));
