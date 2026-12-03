@@ -25,6 +25,20 @@ final class Recite {
     static final String[] FOLDER = {"Abdul_Basit_Murattal_64kbps", "Minshawy_Murattal_128kbps", "Husary_64kbps",
             "Mustafa_Ismail_48kbps", "mahmoud_ali_al_banna_32kbps"};
     static final int FALLBACK = 1;
+    /** Reciters whose per-ayah set is incomplete on everyayah: one file per surah from mp3quran.net. */
+    static final String[] WHOLE = {null, null, null, "https://cdn.mp3quran.net/audio/mustafa-ismail/r1/", null};
+
+    static boolean whole(int r) {
+        return WHOLE[r] != null;
+    }
+
+    static File wf(Context c, int r, int s) {
+        return new File(dir(c, r), String.format(java.util.Locale.US, "%03d.mp3", s));
+    }
+
+    static String wurl(int r, int s) {
+        return WHOLE[r] + String.format(java.util.Locale.US, "%03d.mp3", s);
+    }
 
     interface Listener {
         void onAyah(int ayah);
@@ -68,6 +82,9 @@ final class Recite {
     }
 
     static boolean downloaded(Context c, int r, int s, int n) {
+        if (whole(r)) {
+            return wf(c, r, s).length() > 0;
+        }
         File d = dir(c, r);
         for (int a = 1; a <= n; a++) {
             File f = new File(d, file(s, a));
@@ -80,6 +97,9 @@ final class Recite {
 
     static long bytesOnDisk(Context c, int r, int s, int n) {
         long t = 0;
+        if (whole(r)) {
+            return wf(c, r, s).length();
+        }
         File d = dir(c, r);
         for (int a = 1; a <= n; a++) {
             t += new File(d, file(s, a)).length();
@@ -88,6 +108,10 @@ final class Recite {
     }
 
     static void delete(Context c, int r, int s, int n) {
+        if (whole(r)) {
+            wf(c, r, s).delete();
+            return;
+        }
         File d = dir(c, r);
         for (int a = 1; a <= n; a++) {
             new File(d, file(s, a)).delete();
@@ -113,7 +137,14 @@ final class Recite {
             public void run() {
                 long total = 0;
                 try {
-                    for (int a = 1; a <= n; a++) {
+                    if (whole(r)) {
+                        HttpURLConnection h = (HttpURLConnection) new URL(wurl(r, s)).openConnection();
+                        h.setRequestMethod("HEAD");
+                        h.setConnectTimeout(8000);
+                        h.setReadTimeout(8000);
+                        total = h.getResponseCode() == 200 ? Math.max(0, h.getContentLengthLong()) : -1;
+                        h.disconnect();
+                    } else for (int a = 1; a <= n; a++) {
                         HttpURLConnection h = (HttpURLConnection) new URL(BASE + FOLDER[r] + "/" + file(s, a)).openConnection();
                         h.setRequestMethod("HEAD");
                         h.setConnectTimeout(8000);
@@ -153,6 +184,55 @@ final class Recite {
             public void run() {
                 boolean ok = true;
                 File d = dir(c, r);
+                if (whole(r)) {
+                    File f = wf(c, r, s);
+                    File tmp = new File(d, f.getName() + ".part");
+                    try {
+                        HttpURLConnection h = (HttpURLConnection) new URL(wurl(r, s)).openConnection();
+                        h.setConnectTimeout(10000);
+                        h.setReadTimeout(15000);
+                        if (h.getResponseCode() != 200) {
+                            ok = false;
+                        } else {
+                            long len = Math.max(1, h.getContentLengthLong());
+                            InputStream in = h.getInputStream();
+                            FileOutputStream out = new FileOutputStream(tmp);
+                            byte[] buf = new byte[16384];
+                            long got = 0;
+                            int k, last = -1;
+                            while (ok && (k = in.read(buf)) > 0) {
+                                if (cancel.get()) {
+                                    ok = false;
+                                    break;
+                                }
+                                out.write(buf, 0, k);
+                                got += k;
+                                int pc = (int) (got * 100 / len);
+                                if (pc != last) {
+                                    last = pc;
+                                    post(p, pc, 100);
+                                }
+                            }
+                            out.close();
+                            in.close();
+                            if (ok && !tmp.renameTo(f)) {
+                                ok = false;
+                            }
+                        }
+                    } catch (Throwable e) {
+                        ok = false;
+                    }
+                    if (!ok) {
+                        tmp.delete();
+                    }
+                    final boolean res0 = ok;
+                    UI.post(new Runnable() {
+                        public void run() {
+                            p.end(res0);
+                        }
+                    });
+                    return;
+                }
                 for (int a = 1; a <= n && ok; a++) {
                     if (cancel.get()) {
                         ok = false;
@@ -241,7 +321,74 @@ final class Recite {
         curAyah = Math.max(1, from);
         lastAyah = n;
         curReciter = r;
+        if (whole(r)) {
+            playWhole(c.getApplicationContext(), from);
+            return;
+        }
         playAyah(c.getApplicationContext());
+    }
+
+    private static final Runnable TICK = new Runnable() {
+        public void run() {
+            try {
+                if (mp != null && playing && wCum != null) {
+                    int pos = mp.getCurrentPosition(), dur = Math.max(1, mp.getDuration());
+                    double f = pos / (double) dur * wCum[wCum.length - 1];
+                    int a = 1;
+                    while (a < wCum.length - 1 && wCum[a] <= f) {
+                        a++;
+                    }
+                    if (a != curAyah) {
+                        curAyah = a;
+                        if (listener != null) {
+                            listener.onAyah(a);
+                        }
+                    }
+                }
+            } catch (Throwable ignored) { }
+            if (playing) {
+                UI.postDelayed(this, 300);
+            }
+        }
+    };
+    private static double[] wCum;
+
+    /** Whole-surah file: the current ayah is estimated from the share of text played so far. */
+    private static void playWhole(final Context c, int from) {
+        try {
+            Quran.init(c);
+            wCum = new double[lastAyah + 1];
+            for (int a = 1; a <= lastAyah; a++) {
+                wCum[a] = wCum[a - 1] + Quran.ayah(curSurah, a).length() + 6;
+            }
+            mp = new MediaPlayer();
+            mp.setDataSource(wf(c, curReciter, curSurah).getAbsolutePath());
+            mp.setOnCompletionListener(new MediaPlayer.OnCompletionListener() {
+                public void onCompletion(MediaPlayer m) {
+                    stop();
+                }
+            });
+            mp.setOnErrorListener(new MediaPlayer.OnErrorListener() {
+                public boolean onError(MediaPlayer m, int w, int e) {
+                    stop();
+                    return true;
+                }
+            });
+            mp.prepare();
+            if (from > 1 && from <= lastAyah) {
+                mp.seekTo((int) (mp.getDuration() * (wCum[from - 1] / wCum[lastAyah])));
+            }
+            mp.start();
+            playing = true;
+            paused = false;
+            if (listener != null) {
+                listener.onAyah(curAyah);
+                listener.onState(true);
+            }
+            UI.postDelayed(TICK, 300);
+        } catch (Throwable e) {
+            stop();
+        }
     }
 
     private static void playAyah(final Context c) {
@@ -300,6 +447,9 @@ final class Recite {
                 mp.start();
                 playing = true;
                 paused = false;
+                if (whole(curReciter)) {
+                    UI.postDelayed(TICK, 300);
+                }
                 if (listener != null) {
                     listener.onState(true);
                     listener.onAyah(curAyah);
