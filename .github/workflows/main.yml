@@ -289,21 +289,37 @@ jobs:
             prev=$(echo "$live" | python3 -c "import json,sys; print(json.load(sys.stdin).get('codefp','') or '')" 2>/dev/null || true)
           fi
           if [ -z "$reason" ] && [ -z "$prev" ]; then
-            # bootstrap for an apk.json written before codefp existed: fingerprint of the live run's snapshot
+            # bootstrap for an apk.json written before codefp existed: rebuild the live build's
+            # fingerprint from its own commit (artifacts get pruned; the commit does not)
             lrun=$(echo "$live" | python3 -c "import json,sys; print(json.load(sys.stdin).get('run','') or '')" 2>/dev/null || true)
             lid=""
             if [ -n "$lrun" ]; then
-              lid=$(gh api "$api/actions/workflows/main.yml/runs?per_page=30&branch=main" --jq --arg rn "$lrun" '[.workflow_runs[] | select((.run_number|tostring)==$rn)][0].id // ""' 2>/dev/null || true)
+              lid=$(gh api "$api/actions/workflows/main.yml/runs?per_page=40&branch=main" --jq --arg rn "$lrun" '[.workflow_runs[] | select((.run_number|tostring)==$rn)][0].id // ""' 2>/dev/null || true)
             fi
-            lsnap=""
+            lsha=""
             if [ -n "$lid" ] && [ "$lid" != "null" ]; then
-              lsnap=$(gh api "$api/actions/runs/$lid/artifacts?per_page=100" --jq '[.artifacts[] | select(.name=="Awrad-assets-snapshot")][0].id' 2>/dev/null || true)
+              lsha=$(gh api "$api/actions/runs/$lid" --jq '.head_sha // ""' 2>/dev/null || true)
             fi
-            if [ -n "$lsnap" ] && [ "$lsnap" != "null" ]; then
-              rm -rf /tmp/prev-assets; mkdir -p /tmp/prev-assets
-              gh api "$api/actions/artifacts/$lsnap/zip" > /tmp/prev.zip
-              python3 -c "import zipfile; zipfile.ZipFile('/tmp/prev.zip').extractall('/tmp/prev-assets')"
-              prev=$(cat /tmp/prev-assets/_code.sha 2>/dev/null || true)
+            if [ -n "$lsha" ] && [ "$lsha" != "null" ]; then
+              rm -rf /tmp/live-src
+              mkdir -p /tmp/live-src
+              git -C /tmp/live-src init -q
+              git -C /tmp/live-src remote add origin "https://github.com/$GITHUB_REPOSITORY"
+              git -C /tmp/live-src fetch --quiet --depth 1 origin "$lsha"
+              git -C /tmp/live-src checkout --quiet FETCH_HEAD
+              ( cd /tmp/live-src && python3 unpack.py )
+              prev=$(python3 /dev/stdin <<'PY'
+import hashlib, os
+os.chdir('/tmp/live-src')
+h = hashlib.sha256()
+for root in ['app/src/main/java', 'app/src/main/res', 'app/src/main/AndroidManifest.xml']:
+    files = [root] if os.path.isfile(root) else sorted(
+        os.path.join(d, f) for d, _, fs in os.walk(root) for f in fs)
+    for f in files:
+        h.update(f.encode()); h.update(open(f, 'rb').read())
+print(h.hexdigest())
+PY
+)
             fi
             if [ -z "$prev" ]; then reason=live-fingerprint-unreadable; fi
           fi
