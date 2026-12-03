@@ -67,6 +67,10 @@ public class PrayerAlertService extends Service {
             text = post ? "بعد صلاة " + name + " · اضغط لأذكار الختام" : pre ? "بعد " + AwWidgets.ar2(String.valueOf(PrayerAlerts.lead(this))) + " دقيقة" : "حيّ على الصلاة";
             title = Reminders.substituteName(title);
             text = Reminders.personalize(text);
+            if (pre && !post && type == PrayerAlerts.T_PLAIN) {
+                // edit 3 (Fathy's exact words): with the normal tone, the early alert's text is this sentence
+                text = "الصلاة الصلاة لا خير في امرئ ضيع الصلاة";
+            }
         }
         boolean plain = type == PrayerAlerts.T_PLAIN;
         String uri = PrayerAlerts.adhanUri(this, k == 0);

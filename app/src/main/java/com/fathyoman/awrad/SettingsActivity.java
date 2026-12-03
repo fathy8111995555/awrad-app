@@ -2979,6 +2979,9 @@ public class SettingsActivity extends Activity {
         list.setOrientation(LinearLayout.VERTICAL);
         final TextView[] pbs = new TextView[items.length];
         final View[] cardVs = new View[items.length];
+        final View[] radioVs = new View[items.length];
+        final int[] curH = {cur};
+        final boolean[] changedH = {false};
         final android.widget.ProgressBar[] bars = new android.widget.ProgressBar[items.length];
         for (int i = 0; i < items.length; i++) {
             final int ii = i;
@@ -2995,6 +2998,7 @@ public class SettingsActivity extends Activity {
             rd.setColor(sel ? GOLDC : Skin.c(0x00000000));
             rd.setStroke(Ui.dp(this, 2), sel ? GOLDC : Skin.c(0x88E0B84A));
             radio.setBackground(rd);
+            radioVs[ii] = radio;
             card.addView(radio, new LinearLayout.LayoutParams(Ui.dp(this, 20), Ui.dp(this, 20)));
             LinearLayout tx = new LinearLayout(this);
             tx.setOrientation(LinearLayout.VERTICAL);
@@ -3050,6 +3054,19 @@ public class SettingsActivity extends Activity {
             card.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
+                    if (preview && (vals[ii] == PrayerAlerts.T_ADHAN || vals[ii] == PrayerAlerts.T_PLAIN)) {
+                        // edit 4: picking the adhan or the normal tone plays it right away; the sheet stays open
+                        // so the sound is heard, the screen refreshes when the sheet closes
+                        PrayerAlerts.sp(SettingsActivity.this).edit().putInt(key, vals[ii]).apply();
+                        PrayerAlerts.schedule(SettingsActivity.this);
+                        curH[0] = vals[ii];
+                        changedH[0] = true;
+                        pvPlay(vals[ii], bars[ii]);
+                        if (pvRefresh != null) {
+                            pvRefresh.run();
+                        }
+                        return;
+                    }
                     pvStop();
                     dlg.dismiss();
                     prSetInt(key, vals[ii]);
@@ -3064,7 +3081,14 @@ public class SettingsActivity extends Activity {
             public void run() {
                 for (int i = 0; i < items.length; i++) {
                     boolean playing = pvType != -1 && pvType == vals[i];
-                    boolean sel0 = vals[i] == cur;
+                    boolean sel0 = vals[i] == curH[0];
+                    if (radioVs[i] != null) {
+                        android.graphics.drawable.GradientDrawable rd2 = new android.graphics.drawable.GradientDrawable();
+                        rd2.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+                        rd2.setColor(sel0 ? GOLDC : Skin.c(0x00000000));
+                        rd2.setStroke(Ui.dp(SettingsActivity.this, 2), sel0 ? GOLDC : Skin.c(0x88E0B84A));
+                        radioVs[i].setBackground(rd2);
+                    }
                     if (pbs[i] != null) {
                         pbs[i].setText(playing ? "\u25A0" : "\u25B6");
                     }
@@ -3086,6 +3110,9 @@ public class SettingsActivity extends Activity {
                 pvStop(); // يقف فورًا مع قفل النافذة أو الرجوع
                 pvRefresh = null;
                 pvBar = null;
+                if (changedH[0]) {
+                    recreate();
+                }
             }
         });
         if (dlg.getWindow() != null) {
