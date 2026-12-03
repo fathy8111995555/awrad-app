@@ -213,6 +213,17 @@ jobs:
             sleep 6; shot ${a}_end
           done
           adb logcat -d > "$S/logcat_all.txt" 2>&1
+          
+          # settings: open time, first frame and after the sections are built
+          adb shell am force-stop $P; sleep 2
+          adb shell am start -W -n $P/.SettingsActivity >> "$S/settings_open.txt" 2>&1
+          sleep 0.4; shot settings_t0
+          sleep 1; shot settings_t1
+          sleep 3; shot settings_t2
+          sleep 4; shot settings_end
+          adb shell dumpsys gfxinfo $P reset
+          scroll 10
+          gfx settings_scroll
           EOF
           echo done
       - name: run
