@@ -194,6 +194,9 @@ jobs:
           adb shell "am start -n $P/.ToolsActivity --es js \"sidebarGo('plus');AWP.go('pray')\""
           sleep 22
           shot prayer_gps
+          adb shell "am start -n $P/.ToolsActivity --es js \"awOpenTool('awShowFavorites')\""
+          sleep 20
+          shot favorites_empty
           adb logcat -d > $S/logcat.txt
           EOF
           echo done
