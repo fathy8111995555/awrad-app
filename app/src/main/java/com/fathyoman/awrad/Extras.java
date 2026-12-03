@@ -404,8 +404,18 @@ public final class Extras {
             }
             try {
                 // one alarm at the next occurrence; the receiver re-arms for the following
-                // day, which keeps a prayer-relative reminder correct as the times shift
-                am.set(AlarmManager.RTC_WAKEUP, nextTrigger(o), notifIntent(id));
+                // day, which keeps a prayer-relative reminder correct as the times shift.
+                // exact when the system allows it, so a reminder lands at its minute
+                long ts = nextTrigger(o);
+                if (android.os.Build.VERSION.SDK_INT >= 23) {
+                    if (HijriAlarm.canExact(ctx)) {
+                        am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ts, notifIntent(id));
+                    } else {
+                        am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ts, notifIntent(id));
+                    }
+                } else {
+                    am.setExact(AlarmManager.RTC_WAKEUP, ts, notifIntent(id));
+                }
             } catch (Throwable e) {
                 Data.log("reminder schedule failed " + id + ": " + e);
             }

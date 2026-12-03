@@ -120,6 +120,15 @@ public class ReminderReceiver extends BroadcastReceiver {
             }
             nm.notify(id.hashCode(), b.build());
             Extras.audit("notification shown " + id);
+            if (o.optBoolean("once", false)) {
+                try {
+                    JSONObject off = new JSONObject(o.toString());
+                    off.put("on", false);
+                    Extras.putNotif(off);
+                } catch (Throwable e) {
+                    Data.log("once reminder off: " + e);
+                }
+            }
             // prayer times shift daily, so arm the next occurrence right away
             Extras.scheduleAll();
         } catch (Throwable e) {

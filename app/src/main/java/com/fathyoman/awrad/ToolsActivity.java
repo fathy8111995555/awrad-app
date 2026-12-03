@@ -323,6 +323,14 @@ public class ToolsActivity extends Activity {
             public void onPageFinished(WebView v, String url) {
                 Skin.applyWeb(v);
                 v.evaluateJavascript(TIP_FIX, null); // Fathy 46630690: day-wird box admin only, duplicate line removed
+                // فتح شاشة معيّنة للاختبار على المحاكي فقط (extra من adb، لا يظهر للمستخدم)
+                try {
+                    String dhjs = getIntent() == null ? null : getIntent().getStringExtra("dhjs");
+                    if (dhjs != null && dhjs.length() > 0) {
+                        v.evaluateJavascript(dhjs, null);
+                    }
+                } catch (Throwable ignored) {
+                }
             }
 
             @Override
@@ -516,6 +524,71 @@ public class ToolsActivity extends Activity {
 
     /** Called by the page (JS thread). */
     static class Bridge {
+        /** تذكير ذكر من شاشة الإضافة: يمرّ على نظام تذكيرات الأوراد نفسه (قناة + إعادة جدولة بعد التشغيل). */
+        @JavascriptInterface
+        public String dhikrReminder(String id, String title, String text, int h, int m, boolean daily, boolean on) {
+            try {
+                String rid = "dhikr:" + id;
+                if (!on) {
+                    Extras.removeNotif(rid);
+                    Extras.scheduleAll();
+                    return "off";
+                }
+                org.json.JSONObject o = Extras.makeNotif(rid, title, text, "clock", 0, h, m, "");
+                o.put("once", !daily);
+                Extras.putNotif(o);
+                Extras.scheduleAll();
+                return notifAllowed() ? "on" : "noperm";
+            } catch (Throwable e) {
+                Data.log("dhikr reminder: " + e);
+                return "error";
+            }
+        }
+
+        @JavascriptInterface
+        public boolean notifAllowed() {
+            try {
+                Activity a = host();
+                if (a == null) {
+                    return true;
+                }
+                if (android.os.Build.VERSION.SDK_INT >= 33
+                        && a.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+                        != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                    return false;
+                }
+                android.app.NotificationManager nm = (android.app.NotificationManager)
+                        a.getSystemService(Context.NOTIFICATION_SERVICE);
+                return nm == null || nm.areNotificationsEnabled();
+            } catch (Throwable e) {
+                return true;
+            }
+        }
+
+        @JavascriptInterface
+        public void askNotifPerm() {
+            final Activity a = host();
+            if (a == null) {
+                return;
+            }
+            a.runOnUiThread(new Runnable() {
+                public void run() {
+                    try {
+                        if (android.os.Build.VERSION.SDK_INT >= 33
+                                && a.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+                                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                            a.requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 91);
+                        } else {
+                            Intent i = new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+                            i.putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, a.getPackageName());
+                            a.startActivity(i);
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                }
+            });
+        }
+
         @JavascriptInterface
         public String favPages() {
             try {
