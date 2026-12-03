@@ -294,7 +294,7 @@ jobs:
             lrun=$(echo "$live" | python3 -c "import json,sys; print(json.load(sys.stdin).get('run','') or '')" 2>/dev/null || true)
             lid=""
             if [ -n "$lrun" ]; then
-              lid=$(gh api "$api/actions/workflows/main.yml/runs?per_page=40&branch=main" --jq --arg rn "$lrun" '[.workflow_runs[] | select((.run_number|tostring)==$rn)][0].id // ""' 2>/dev/null || true)
+              lid=$(gh api "$api/actions/workflows/main.yml/runs?per_page=60&branch=main" 2>/dev/null | python3 -c "import json,sys; d=json.load(sys.stdin); print(([r['id'] for r in d['workflow_runs'] if str(r['run_number'])==sys.argv[1]] or [''])[0])" "$lrun" 2>/dev/null || true)
             fi
             lsha=""
             if [ -n "$lid" ] && [ "$lid" != "null" ]; then
