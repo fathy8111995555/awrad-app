@@ -1,0 +1,8 @@
+--------- beginning of main
+12-03 18:45:25.013  2772  2772 I PDFPAGE : open page=0 ms=83
+12-03 18:45:29.384  2772  2772 I PDFPAGE : turn page=1 ms=0
+12-03 18:45:31.609  2772  2772 I PDFPAGE : turn page=2 ms=0
+12-03 18:45:33.800  2772  2772 I PDFPAGE : turn page=3 ms=0
+12-03 18:45:36.021  2772  2772 I PDFPAGE : turn page=2 ms=1
+12-03 18:45:38.228  2772  2772 I PDFPAGE : turn page=1 ms=0
+12-03 18:45:40.426  2772  2772 I PDFPAGE : turn page=0 ms=0
