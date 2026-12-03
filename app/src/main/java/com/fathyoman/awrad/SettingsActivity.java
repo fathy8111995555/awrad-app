@@ -1550,12 +1550,17 @@ public class SettingsActivity extends Activity {
         updStatus.setPadding(0, Ui.dp(this, 8), 0, Ui.dp(this, 6));
         inner.addView(updStatus);
         LinearLayout r0 = btnRow(inner);
-        r0.addView(updBtn("تحديث التطبيق", new View.OnClickListener() {
+        TextView mainBtn = updBtn("تحديث التطبيق", new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 checkUpdate(3);
             }
-        }));
+        });
+        r0.addView(mainBtn);
+        // modest bump for the whole update card (x1.12, keeps the user's own text scale), then a taller, larger main button
+        bumpText(card, 1.12f);
+        mainBtn.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, mainBtn.getTextSize() * 1.18f);
+        mainBtn.setPadding(Ui.dp(this, 8), Ui.dp(this, 19), Ui.dp(this, 8), Ui.dp(this, 19));
         if (!adm) {
             return;
         }
@@ -1603,6 +1608,19 @@ public class SettingsActivity extends Activity {
                 openDownload();
             }
         }));
+    }
+
+    /** Scales every TextView under v by f, from its current pixel size (keeps whatever text scale is already applied). */
+    private void bumpText(View v, float f) {
+        if (v instanceof TextView) {
+            TextView t = (TextView) v;
+            t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, t.getTextSize() * f);
+        } else if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                bumpText(g.getChildAt(i), f);
+            }
+        }
     }
 
     private LinearLayout btnRow(LinearLayout parent) {
