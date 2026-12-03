@@ -517,6 +517,44 @@ public class ToolsActivity extends Activity {
     /** Called by the page (JS thread). */
     static class Bridge {
         @JavascriptInterface
+        public String favPages() {
+            try {
+                org.json.JSONArray src = Extras.favs(), out = new org.json.JSONArray();
+                for (int i = 0; i < src.length(); i++) {
+                    String id = src.optString(i);
+                    out.put(new org.json.JSONObject().put("id", id).put("label", Data.pageLabel(id)));
+                }
+                return out.toString();
+            } catch (Throwable e) {
+                return "[]";
+            }
+        }
+
+        @JavascriptInterface
+        public void favOpen(final String id) {
+            final Activity a = host();
+            if (a == null) {
+                return;
+            }
+            a.runOnUiThread(new Runnable() {
+                public void run() {
+                    try {
+                        a.startActivity(new Intent(a, PageActivity.class).putExtra("page", id));
+                    } catch (Throwable ignored) { }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void favRemove(String id) {
+            try {
+                if (Extras.isFav(id)) {
+                    Extras.toggleFav(id);
+                }
+            } catch (Throwable ignored) { }
+        }
+
+        @JavascriptInterface
         public String locFix() {
             return GeoLoc.snapshot(host());
         }
