@@ -1,0 +1,94 @@
+name: live-shots
+
+on:
+  push:
+    branches: [live-shots]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  emu:
+    name: live 1.405 shots
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: kvm
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: script
+        run: |
+          mkdir -p shots
+          cat > /tmp/r.sh <<'EOF'
+          P=com.fathyoman.awrad
+          S=$GITHUB_WORKSPACE/shots
+          shot(){ adb exec-out screencap -p > "$S/$1.png"; }
+          gfx(){ adb shell dumpsys gfxinfo $P > "$S/$1.txt" 2>&1; }
+          scroll(){ N=$1; i=1; while [ $i -le $N ]; do adb shell input swipe 540 1700 540 600 180; sleep 0.2; i=$((i+1)); done; }
+          setname(){
+            adb shell am force-stop $P; sleep 1
+            adb shell "printf '<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\" ?>\n<map><string name=\"username\">$1</string></map>\n' > /data/data/$P/shared_prefs/awrad.xml; chown $U:$U /data/data/$P/shared_prefs/awrad.xml; chmod 660 /data/data/$P/shared_prefs/awrad.xml; restorecon /data/data/$P/shared_prefs/awrad.xml"
+            sleep 1
+          }
+          curl -sL -o /tmp/live.apk "https://github.com/fathyoman/awrad-updates/releases/download/app-latest/awrad.apk"
+          ls -la /tmp/live.apk
+          adb install -r /tmp/live.apk
+          adb shell pm grant $P android.permission.POST_NOTIFICATIONS 2>/dev/null
+          adb root; adb wait-for-device; sleep 3
+          U=$(adb shell stat -c %u /data/data/$P | tr -d '\r')
+          adb shell dumpsys package $P | grep -m1 versionName > "$S/version.txt" 2>&1
+          adb shell am start -n $P/.MainActivity; sleep 10; adb shell am force-stop $P; sleep 2
+          wird(){ # $1 label, $2 name
+            setname "$2"
+            adb logcat -c
+            adb shell am start -n $P/.PageActivity --es page wazefa
+            sleep 7
+            shot ${1}
+            adb logcat -d > "$S/${1}_logcat.txt" 2>&1
+            adb shell am force-stop $P; sleep 1
+          }
+          adb shell wm size 1092x2400; adb shell wm density 420; sleep 3
+          wird w390_fathi "فتحي"
+          wird w390_one "الله"
+          wird w390_none "ب"
+          setname "فتحي"
+          adb shell am start -n $P/.SettingsActivity; sleep 6; scroll 2; shot w390_settings
+          adb shell am force-stop $P; sleep 1
+          adb shell am start -n $P/.LibraryActivity; sleep 8
+          adb shell dumpsys gfxinfo $P reset
+          scroll 10
+          gfx w390_lib_scroll
+          shot w390_lib
+          adb shell am force-stop $P; sleep 1
+          adb shell wm size 840x1700; adb shell wm density 420; sleep 3
+          wird w320_fathi "فتحي"
+          wird w320_none "ب"
+          adb shell wm size reset; adb shell wm density reset
+          EOF
+      - name: run
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: default
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-boot-anim -camera-back none -camera-front none
+          script: bash /tmp/r.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live-shots
+          path: shots
+      - name: publish shots branch
+        if: always()
+        run: |
+          cd shots
+          git init -q
+          git checkout -q -b live-shots-art
+          git add -A
+          git -c user.email=ci@example.com -c user.name=ci commit -qm live-shots
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" live-shots-art
