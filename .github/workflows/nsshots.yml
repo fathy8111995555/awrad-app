@@ -175,45 +175,36 @@ jobs:
           S=$GITHUB_WORKSPACE/shots
           shot(){ adb exec-out screencap -p > "$S/$1.png"; }
           scroll(){ N=$1; i=1; while [ $i -le $N ]; do adb shell input swipe 540 1700 540 600 180; sleep 0.2; i=$((i+1)); done; }
-          setname(){ # $1 = name
+          setname(){
             adb shell am force-stop $P; sleep 1
             adb shell "printf '<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\" ?>\n<map><string name=\"username\">$1</string></map>\n' > /data/data/$P/shared_prefs/awrad.xml; chown $U:$U /data/data/$P/shared_prefs/awrad.xml; chmod 660 /data/data/$P/shared_prefs/awrad.xml; restorecon /data/data/$P/shared_prefs/awrad.xml"
             sleep 1
           }
-          
           adb install -r "$GITHUB_WORKSPACE/apk/awrad.apk"
           adb shell pm grant $P android.permission.POST_NOTIFICATIONS 2>/dev/null
           adb root; adb wait-for-device; sleep 3
           U=$(adb shell stat -c %u /data/data/$P | tr -d '\r')
           adb shell am start -n $P/.MainActivity; sleep 10; adb shell am force-stop $P; sleep 2
-          
-          size390(){ adb shell wm size 1092x2400; adb shell wm density 420; sleep 3; }
-          size320(){ adb shell wm size 840x1700; adb shell wm density 420; sleep 3; }
-          
-          run(){ # $1 label, $2 name
+          page(){
             setname "$2"
-            adb logcat -c
-            adb shell am start -n $P/.SettingsActivity; sleep 6
-            scroll 2
-            shot ${1}_settings_row
-            adb shell am force-stop $P; sleep 1
-            adb shell am start -n $P/.NameScaleActivity --ez selftest true
-            sleep 1; shot ${1}_t1
-            sleep 3; shot ${1}_t2
-            sleep 4; shot ${1}_results
-            scroll 3
-            shot ${1}_results_scrolled
+            adb shell am start -n $P/.PageActivity --es page $3 --ez nstest true
+            sleep 8
+            shot ${1}
             adb logcat -d > "$S/${1}_logcat.txt" 2>&1
-            grep "nstest" "$S/${1}_logcat.txt" > "$S/${1}_nstest.txt" 2>&1
+            grep -i "name scale" "$S/${1}_logcat.txt" > "$S/${1}_ns.txt" 2>&1
             adb shell am force-stop $P; sleep 1
           }
-          
-          size390
-          run n390 "فتحي"
-          run n390_al "الشافعي"
-          run n390_none "ژ"
-          size320
-          run n320 "فتحي"
+          adb shell wm size 1092x2400; adb shell wm density 420; sleep 3
+          page p390_fathi "فتحي" alrhman
+          page p390_one "الله" alrhman
+          page p390_none "ژ" alrhman
+          setname "فتحي"
+          adb shell am start -n $P/.SettingsActivity; sleep 5; scroll 2; shot p390_settings
+          adb shell am force-stop $P; sleep 1
+          adb shell wm size 840x1700; adb shell wm density 420; sleep 3
+          page p320_fathi "فتحي" alrhman
+          page p320_one "الله" alrhman
+          page p320_none "ژ" alrhman
           adb shell wm size reset; adb shell wm density reset
           EOF
           echo done

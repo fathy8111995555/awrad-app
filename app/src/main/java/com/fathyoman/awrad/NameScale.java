@@ -176,7 +176,7 @@ final class NameScale {
         GodName[] out = new GodName[NAMES.length];
         for (int i = 0; i < NAMES.length; i++) {
             String c = clean(NAMES[i]);
-            String calc = keep ? c : stripAl(c);
+            String calc = (keep || c.equals("الله")) ? c : stripAl(c);
             int v = 0;
             for (int j = 0; j < calc.length(); j++) {
                 Integer x = VAL.get(calc.charAt(j));
@@ -227,5 +227,129 @@ final class NameScale {
             picked[depth] = i;
             rec(names, i + 1, k, left - v, picked, depth + 1, sink);
         }
+    }
+
+    /** التركيبة المختارة لصفحة الورد: أقل عدد أسماء، وأول تركيبة بترتيب القائمة. */
+    static final class Match {
+        final String[] names;
+        final int[] values;
+        final int total;
+
+        Match(String[] names, int[] values, int total) {
+            this.names = names;
+            this.values = values;
+            this.total = total;
+        }
+    }
+
+    private static volatile Match cache;
+    private static volatile String cacheFor = "";
+
+    static Match cached(String username) {
+        String u = username == null ? "" : username;
+        return u.equals(cacheFor) ? cache : null;
+    }
+
+    /** يحسب مرة واحدة لكل اسم في الخلفية، ثم ينادي ready. */
+    static void ensure(final String username, final Runnable ready) {
+        final String u = username == null ? "" : username;
+        if (u.equals(cacheFor)) {
+            if (ready != null) {
+                ready.run();
+            }
+            return;
+        }
+        cacheFor = u;
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                Match m = best(u);
+                cache = m;
+                if (ready != null) {
+                    ready.run();
+                }
+            }
+        }, "name-scale").start();
+    }
+
+    static Match best(String username) {
+        Prepared p = prepareName(username);
+        if (p.total <= 0) {
+            return null;
+        }
+        Result r = search(p.total, false, 5);
+        for (int k = 1; k <= 5; k++) {
+            java.util.List<int[]> list = r.of(k);
+            if (list == null || list.isEmpty()) {
+                continue;
+            }
+            int[] best = null;
+            for (int[] c : list) {
+                if (best == null || before(r.names, c, best)) {
+                    best = c;
+                }
+            }
+            String[] names = new String[best.length];
+            int[] values = new int[best.length];
+            for (int i = 0; i < best.length; i++) {
+                names[i] = r.names[best[i]].original;
+                values[i] = r.names[best[i]].value;
+            }
+            return new Match(names, values, p.total);
+        }
+        return null;
+    }
+
+    private static boolean before(GodName[] names, int[] a, int[] b) {
+        for (int i = 0; i < a.length && i < b.length; i++) {
+            int ia = names[a[i]].id;
+            int ib = names[b[i]].id;
+            if (ia != ib) {
+                return ia < ib;
+            }
+        }
+        return false;
+    }
+
+    /** اختبارات مرجعية تُكتب في السجل (تُنادى من الصفحة عند طلب nstest). */
+    static void selfTest() {
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                log("الله strip", godNames(false)[0].value, 66);
+                log("الله keep", godNames(true)[0].value, 66);
+                int v35 = 0;
+                for (GodName g : godNames(false)) {
+                    if (g.value == 35) {
+                        v35++;
+                    }
+                }
+                log("names with value 35", v35, 0);
+                ref("محمد", 92, "الوهاب (14) + الحكيم (78)");
+                ref("رمضان", 1091, "الملك (90) + الضار (1001)");
+                ref("علي رمضان", 1201, "الرحمن (298) + القابض (903)");
+                ref("فتحي", 498, "الجبار (206) + الرؤوف (292)");
+            }
+        }, "name-scale-test").start();
+    }
+
+    private static void ref(String name, int wantTotal, String wantCombo) {
+        Prepared p = prepareName(name);
+        Match m = best(name);
+        StringBuilder b = new StringBuilder();
+        if (m != null) {
+            for (int i = 0; i < m.names.length; i++) {
+                if (i > 0) {
+                    b.append(" + ");
+                }
+                b.append(m.names[i]).append(" (").append(m.values[i]).append(")");
+            }
+        }
+        boolean ok = p.total == wantTotal && wantCombo.equals(b.toString());
+        Data.log("nstest " + name + " total=" + p.total + " combo=" + b + (ok ? " OK" : " FAIL want=" + wantCombo));
+    }
+
+    private static void log(String label, int got, int want) {
+        Data.log("nstest " + label + " got=" + got + " want=" + want + (got == want ? " OK" : " FAIL"));
     }
 }

@@ -1213,12 +1213,81 @@ public class PageActivity extends Activity {
 
     // ------------------------------------------------------------- page content
 
+    /** مربعات ميزان الأسماء في أعلى صفحة الورد (صفحة فيها عدادات فقط). */
+    private void addNameScaleBoxes() {
+        try {
+            if (getIntent().getBooleanExtra("nstest", false)) {
+                NameScale.selfTest();
+            }
+            boolean wird = page != null
+                    && (page.optInt("counters", 0) > 0 || INLINE_COUNTERS.containsKey(pageId));
+            if (!wird && !getIntent().getBooleanExtra("nstest", false)) {
+                return;
+            }
+            final String user = Data.username();
+            if (user.length() == 0) {
+                return;
+            }
+            NameScale.Match m = NameScale.cached(user);
+            if (m == null) {
+                NameScale.ensure(user, new Runnable() {
+                    @Override
+                    public void run() {
+                        runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                if (!isFinishing() && !isDestroyed() && contentBox != null) {
+                                    fillContent();
+                                }
+                            }
+                        });
+                    }
+                });
+                return;
+            }
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+            row.setGravity(Gravity.CENTER);
+            int p8 = Ui.dp(this, 8);
+            for (int i = 0; i < m.names.length; i++) {
+                LinearLayout cell = new LinearLayout(this);
+                cell.setOrientation(LinearLayout.VERTICAL);
+                cell.setGravity(Gravity.CENTER);
+                android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+                bg.setColor(Theme.cardTop());
+                bg.setCornerRadius(Ui.dp(this, 10));
+                bg.setStroke(Ui.dp(this, 1), Theme.GOLD);
+                cell.setBackground(bg);
+                cell.setPadding(p8, Ui.dp(this, 6), p8, Ui.dp(this, 6));
+                TextView nm = Ui.text(this, m.names[i], 16f, Theme.GOLD);
+                nm.setTypeface(Typeface.DEFAULT_BOLD);
+                nm.setGravity(Gravity.CENTER);
+                TextView w = Ui.text(this, String.valueOf(m.values[i]), 14f, 0xFF000000);
+                w.setGravity(Gravity.CENTER);
+                cell.addView(nm);
+                cell.addView(w);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                lp.setMargins(Ui.dp(this, 4), 0, Ui.dp(this, 4), 0);
+                row.addView(cell, lp);
+            }
+            LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            rl.setMargins(0, Ui.dp(this, 8), 0, Ui.dp(this, 10));
+            contentBox.addView(row, rl);
+        } catch (Throwable e) {
+            Data.log("name scale boxes failed: " + e);
+        }
+    }
+
     /** Renders every text block (with any images inserted after it) and the photo list. */
     private void fillContent() {
         if (contentBox == null) {
             return;
         }
         contentBox.removeAllViews();
+        addNameScaleBoxes();
         gallery.clear();
         gallerySrc.clear();
         if (Extras.readingMode()) {
