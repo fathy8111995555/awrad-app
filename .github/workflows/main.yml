@@ -193,6 +193,11 @@ jobs:
             python3 tools/make_content_pack.py --assets /tmp/new-assets --baseline /tmp/prev-assets \
               --version "$GITHUB_RUN_NUMBER" --base "$base" --out "build/pack-b$base$suffix.zip" || rc=$?
             echo "base $base suffix '$suffix' rc $rc"
+            # empty pack (manifest only, no asset files) must not ship: it would shadow the real pack artifact for that base
+            if [ -f "build/pack-b$base$suffix.zip" ]; then
+              nf=$(python3 -c "import zipfile,sys; print(len([n for n in zipfile.ZipFile(sys.argv[1]).namelist() if n not in ('manifest.json','pack.json')]))" "build/pack-b$base$suffix.zip")
+              if [ "$nf" = "0" ]; then rm -f "build/pack-b$base$suffix.zip"; echo "base $base: empty pack dropped"; fi
+            fi
           done
           ls -la build
           # artifact name lists the builds a pack exists for; "c" marks code changed since that build
@@ -253,7 +258,7 @@ jobs:
             [ -n "$curid" ] && [ "$curid" != "null" ] && break
             sleep 10
           done
-          if [ -z "$curid" ] || [ "$curid" = "null" ]; then echo "no current snapshot after retries; publishing anyway"; exit 0; fi
+          if [ -z "$curid" ] || [ "$curid" = "null" ]; then echo "no current snapshot after retries; NOT publishing (fail-closed)"; echo "SKIP=1" >> "$GITHUB_ENV"; exit 0; fi
           mkdir -p /tmp/cur-assets
           gh api "$api/actions/artifacts/$curid/zip" > /tmp/cur.zip
           python3 -c "import zipfile; zipfile.ZipFile('/tmp/cur.zip').extractall('/tmp/cur-assets')"
@@ -266,15 +271,16 @@ jobs:
             [ -n "$prevrun" ] && [ "$prevrun" != "null" ] && break
             sleep 10
           done
-          if [ -z "$prevrun" ] || [ "$prevrun" = "null" ]; then echo "no previous run; publishing anyway"; exit 0; fi
+          if [ -z "$prevrun" ] || [ "$prevrun" = "null" ]; then echo "no previous run; NOT publishing (fail-closed)"; echo "SKIP=1" >> "$GITHUB_ENV"; exit 0; fi
           previd=$(gh api "$api/actions/runs/$prevrun/artifacts?per_page=100" --jq '[.artifacts[] | select(.name=="Awrad-assets-snapshot")][0].id' 2>/dev/null || true)
-          if [ -z "$previd" ] || [ "$previd" = "null" ]; then echo "no previous snapshot on run $prevrun; publishing anyway"; exit 0; fi
+          if [ -z "$previd" ] || [ "$previd" = "null" ]; then echo "no previous snapshot on run $prevrun; NOT publishing (fail-closed)"; echo "SKIP=1" >> "$GITHUB_ENV"; exit 0; fi
           mkdir -p /tmp/prev-assets
           gh api "$api/actions/artifacts/$previd/zip" > /tmp/prev.zip
           python3 -c "import zipfile; zipfile.ZipFile('/tmp/prev.zip').extractall('/tmp/prev-assets')"
           prev=$(cat /tmp/prev-assets/_code.sha 2>/dev/null || true)
           echo "code fingerprint: current=$cur previous=$prev (previous run $prevrun)"
-          if [ -n "$cur" ] && [ "$cur" = "$prev" ]; then
+          if [ -z "$cur" ] || [ -z "$prev" ]; then echo "fingerprint unreadable; NOT publishing (fail-closed)"; echo "SKIP=1" >> "$GITHUB_ENV"; exit 0; fi
+          if [ "$cur" = "$prev" ]; then
             echo "native code unchanged since the last build: an assets-only update; the small content pack ships it, skipping the full APK publish"
             echo "SKIP=1" >> "$GITHUB_ENV"
           fi
