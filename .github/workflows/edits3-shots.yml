@@ -169,8 +169,8 @@ jobs:
               adb shell am start -n $P/.MainActivity
               sleep 12
               shot ${T}_${K}_home
-              adb shell am start -n $P/.ToolsActivity --es js "awOpenTool('awShowPrayerTimes')"
-              sleep 12
+              adb shell "am start -n $P/.ToolsActivity --es js \"awOpenTool('awShowPrayerTimes')\""
+              sleep 20
               shot ${T}_${K}_prayer_dialog
               adb shell input keyevent 4
               sleep 1
@@ -191,8 +191,8 @@ jobs:
           adb shell pm grant $P android.permission.ACCESS_COARSE_LOCATION
           adb emu geo fix 30.79 31.0
           sleep 2
-          adb shell am start -n $P/.ToolsActivity --es js "awOpenTool('awShowPrayerTimes')"
-          sleep 14
+          adb shell "am start -n $P/.ToolsActivity --es js \"awOpenTool('awShowPrayerTimes')\""
+          sleep 22
           shot prayer_gps
           adb logcat -d > $S/logcat.txt
           EOF
