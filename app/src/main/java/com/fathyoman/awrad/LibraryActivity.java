@@ -82,31 +82,41 @@ public class LibraryActivity extends Activity {
 
         web = null;
         if (!index && cat == null && !adv) {
-            // الرئيسية: صفحة «مكتبة الوراق» التي أرسلها فتحي داخل WebView (42609878)
-            WebView w = new WebView(this);
-            web = w;
-            android.webkit.WebSettings st = w.getSettings();
-            st.setJavaScriptEnabled(true);
-            st.setDomStorageEnabled(true);
-            st.setTextZoom(100);
-            w.setWebViewClient(new WebViewClient() {
-                @Override
-                public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest r) {
-                    return WebContent.intercept(r);
-                }
-
-                @Override
-                public void onPageFinished(WebView view, String url) {
-                    injectLib();
-                    Skin.applyWeb(view);
-                }
-            });
-            w.addJavascriptInterface(new LibBridge(), "AwLib");
-            w.loadUrl("file:///android_asset/library/warraq.html");
-            column.addView(w, new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+            // الرئيسية: صفحة «مكتبة الوراق» داخل WebView. النافذة تُعرض أولاً ثم يُبنى الـ WebView
+            // وتُحمّل الصفحة بعد أول إطار، حتى لا يتأخر ظهور الشاشة ببنائه.
             setContentView(root);
             StarFab.attach(this, root);
+            final LinearLayout colRef = column;
+            root.post(new Runnable() {
+                @Override
+                public void run() {
+                    if (isFinishing() || isDestroyed()) {
+                        return;
+                    }
+                    WebView w = new WebView(LibraryActivity.this);
+                    web = w;
+                    android.webkit.WebSettings st = w.getSettings();
+                    st.setJavaScriptEnabled(true);
+                    st.setDomStorageEnabled(true);
+                    st.setTextZoom(100);
+                    w.setWebViewClient(new WebViewClient() {
+                        @Override
+                        public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest r) {
+                            return WebContent.intercept(r);
+                        }
+
+                        @Override
+                        public void onPageFinished(WebView view, String url) {
+                            injectLib();
+                            Skin.applyWeb(view);
+                        }
+                    });
+                    w.addJavascriptInterface(new LibBridge(), "AwLib");
+                    colRef.addView(w, new LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+                    w.loadUrl("file:///android_asset/library/warraq.html");
+                }
+            });
             // الرف يعرض أيضًا كتب فهرس التنزيل حتى لا يبدو فارغًا (42832077)
             if (remote == null) {
                 BookCatalog.fetchIndex(this, new BookCatalog.IndexCb() {
@@ -283,6 +293,15 @@ public class LibraryActivity extends Activity {
                     : "file:///android_asset/fonts/" + fn);
             data.put("theme", th);
             web.evaluateJavascript("try{awLibInit(" + data.toString() + ")}catch(e){}", null);
+            // سرعة: الكروت خارج الشاشة لا تُحسب ولا تُرسم، والصور تُفك عند الحاجة فقط
+            web.evaluateJavascript("try{"
+                    + "var st=document.createElement('style');"
+                    + "st.textContent='.bk{content-visibility:auto;contain-intrinsic-size:auto 260px}"
+                    + "}img{content-visibility:auto}';"
+                    + "document.head.appendChild(st);"
+                    + "for(var i=0;i<document.images.length;i++){var e=document.images[i];"
+                    + "e.loading='lazy';e.decoding='async';}"
+                    + "}catch(e){}", null);
         } catch (Throwable e) {
             Data.log("lib inject: " + e);
         }
