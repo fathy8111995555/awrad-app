@@ -16,7 +16,7 @@ env:
   KEY_ALIAS: awrad
 
 jobs:
-  apk:
+  apk404:
     name: build 1.404
     runs-on: ubuntu-latest
     steps:
