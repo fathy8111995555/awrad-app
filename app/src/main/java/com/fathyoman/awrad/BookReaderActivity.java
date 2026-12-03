@@ -149,7 +149,58 @@ public class BookReaderActivity extends Activity {
         page = Math.max(0, Math.min(page, pages - 1));
     }
 
+    private PdfPagerView pager;
+
+    private void buildPager() {
+        android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
+        pager = new PdfPagerView(this, renderer, pages, page, new PdfPagerView.Host() {
+            @Override
+            public void onPageChanged(int p) {
+                page = p;
+                Library.setPosition(id(), page);
+            }
+
+            @Override
+            public void onMenu() {
+                pagerMenu();
+            }
+        });
+        pager.primeFirst(dm.widthPixels);
+        setContentView(pager);
+    }
+
+    private void pagerMenu() {
+        final String[] items = {"الذهاب إلى صفحة", "علامة على هذه الصفحة", "ملاحظة", "بحث", "العلامات"};
+        new ImgBuilder(this)
+                .setTitle((pager.getPage() + 1) + " / " + pages)
+                .setItems(items, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface d, int w) {
+                        page = pager.getPage();
+                        if (w == 0) {
+                            goToPageDialog();
+                        } else if (w == 1) {
+                            boolean on = Library.toggleMark(id(), page);
+                            Toast.makeText(BookReaderActivity.this,
+                                    on ? "أُضيفت علامة على الصفحة " + (page + 1)
+                                            : "أُزيلت العلامة", Toast.LENGTH_SHORT).show();
+                        } else if (w == 2) {
+                            noteDialog();
+                        } else if (w == 3) {
+                            searchDialog();
+                        } else {
+                            marksDialog();
+                        }
+                    }
+                })
+                .show();
+    }
+
     private void build() {
+        if (renderer != null) {
+            buildPager();
+            return;
+        }
         FrameLayout root = new FrameLayout(this);
         Theme.apply(root);
 
@@ -657,6 +708,10 @@ public class BookReaderActivity extends Activity {
         }
         page = p;
         Library.setPosition(id(), page);
+        if (pager != null) {
+            pager.setPage(p);
+            return;
+        }
         if (renderer != null) {
             pageLabel.setText((page + 1) + " / " + pages);
             markBtn.setColorFilter(Library.isMarked(id(), page) ? Theme.accent() : Theme.textDim());
@@ -674,6 +729,9 @@ public class BookReaderActivity extends Activity {
     }
 
     private void render() {
+        if (pager != null) {
+            return;
+        }
         pageLabel.setText((page + 1) + " / " + pages);
         markBtn.setColorFilter(Library.isMarked(id(), page) ? Theme.accent() : Theme.textDim());
         boolean pdf = renderer != null;
@@ -813,6 +871,9 @@ public class BookReaderActivity extends Activity {
         super.onDestroy();
         Library.setPosition(id(), page);
         try {
+            if (pager != null) {
+                pager.close();
+            }
             if (pdfExec != null) {
                 pdfExec.shutdownNow();
             }
