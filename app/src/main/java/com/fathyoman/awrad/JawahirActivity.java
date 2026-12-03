@@ -19,6 +19,8 @@ import java.io.ByteArrayInputStream;
 
 /** «الجواهر الخمس»: صفحة فتحي (assets/tools/jawahir.html) كما وصلت، تعمل دون إنترنت بخط التطبيق. */
 public class JawahirActivity extends Activity {
+
+    private android.view.View veil;
     private WebView web;
 
     @Override
@@ -75,6 +77,7 @@ public class JawahirActivity extends Activity {
 
             @Override
             public void onPageFinished(WebView v, String url) {
+            Veil.hideOnDraw(v, veil);
                 // shorter page header (about 30%): style only, the page text is untouched
                 v.evaluateJavascript("(function(){var s=document.createElement('style');s.textContent="
                         + "'header{padding:.75rem 1rem!important;gap:.5rem!important}"
@@ -93,7 +96,15 @@ public class JawahirActivity extends Activity {
         });
         column.addView(web, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
-        setContentView(root);
+        android.widget.FrameLayout frame = new android.widget.FrameLayout(this);
+        frame.addView(root, new android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT));
+        veil = Veil.make(this, "الجواهر الخمس");
+        frame.addView(veil, new android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT));
+        setContentView(frame);
         web.loadUrl("file:///android_asset/tools/jawahir.html");
     }
 

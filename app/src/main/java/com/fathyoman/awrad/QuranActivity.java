@@ -25,6 +25,8 @@ import java.io.InputStream;
  * Audio per ayah streams from everyayah.com, so it needs internet. Position syncs to Quran.savePosition.
  */
 public class QuranActivity extends Activity {
+
+    private android.view.View veil;
     private WebView web;
     private long t0;
 
@@ -55,6 +57,7 @@ public class QuranActivity extends Activity {
 
             @Override
             public void onPageFinished(WebView v, String url) {
+            Veil.hideOnDraw(v, veil);
                 android.util.Log.i("AWQ", "pageFinished ms=" + (System.currentTimeMillis() - t0));
                 if (dbgJs != null && dbgJs.length() > 0) {
                     v.evaluateJavascript(dbgJs, null);
@@ -62,7 +65,15 @@ public class QuranActivity extends Activity {
             }
         });
         root.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        setContentView(root);
+        android.widget.FrameLayout frame = new android.widget.FrameLayout(this);
+        frame.addView(root, new android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT));
+        veil = Veil.make(this, "القرآن");
+        frame.addView(veil, new android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT));
+        setContentView(frame);
         final int s0 = getIntent().getIntExtra("surah", 0);
         final int a0 = getIntent().getIntExtra("ayah", 0);
         new Thread(new Runnable() {

@@ -14,6 +14,8 @@ import android.webkit.WebViewClient;
 /** Shows the bundled "الطرق الصوفية" guide (with its images) full screen, offline. */
 public class SufiGuideActivity extends Activity {
 
+    private android.view.View veil;
+
     private WebView w;
 
     @Override
@@ -37,6 +39,7 @@ public class SufiGuideActivity extends Activity {
 
             @Override
             public void onPageFinished(WebView v, String url) {
+            Veil.hideOnDraw(v, veil);
                 v.getSettings().setLoadsImagesAutomatically(true);
             }
 
@@ -57,8 +60,15 @@ public class SufiGuideActivity extends Activity {
                 return true;
             }
         });
-        setContentView(w, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT));
+        android.widget.FrameLayout frame = new android.widget.FrameLayout(this);
+        frame.addView(w, new android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT));
+        veil = Veil.make(this, "دليل الصوفية");
+        frame.addView(veil, new android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT));
+        setContentView(frame);
         String pg = getIntent().getStringExtra("p");
         w.loadUrl("file:///android_asset/" + ("maqamat".equals(pg) ? "maqamat" : "sufi") + "/index.html");
     }

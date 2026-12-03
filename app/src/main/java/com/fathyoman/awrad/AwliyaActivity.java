@@ -15,6 +15,8 @@ import android.webkit.WebViewClient;
 /** Shows the bundled "الأولياء وآل البيت" guide (with its images) full screen, offline. */
 public class AwliyaActivity extends Activity {
 
+    private android.view.View veil;
+
     private WebView w;
 
     @Override
@@ -38,6 +40,7 @@ public class AwliyaActivity extends Activity {
 
             @Override
             public void onPageFinished(WebView v, String url) {
+            Veil.hideOnDraw(v, veil);
                 Skin.applyWeb(v);
             }
 
@@ -62,7 +65,15 @@ public class AwliyaActivity extends Activity {
         wrap.addView(w, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         StarFab.attach(this, wrap);
-        setContentView(wrap);
+        android.widget.FrameLayout frame = new android.widget.FrameLayout(this);
+        frame.addView(wrap, new android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT));
+        veil = Veil.make(this, "العروسية");
+        frame.addView(veil, new android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT));
+        setContentView(frame);
                 w.addJavascriptInterface(new Object() {
             @android.webkit.JavascriptInterface
             public void close() {
