@@ -246,24 +246,38 @@ jobs:
         run: |
           api="$GITHUB_API_URL/repos/$GITHUB_REPOSITORY"
           rm -rf /tmp/cur-assets /tmp/prev-assets
-          curid=$(gh api "$api/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=100" --jq '[.artifacts[] | select(.name=="Awrad-assets-snapshot")][0].id' 2>/dev/null || true)
-          if [ -z "$curid" ] || [ "$curid" = "null" ]; then echo "no current snapshot; publishing anyway"; exit 0; fi
+          # current run's snapshot (run-scoped lookup, retried)
+          curid=""
+          for i in 1 2 3 4 5; do
+            curid=$(gh api "$api/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=100" --jq '[.artifacts[] | select(.name=="Awrad-assets-snapshot")][0].id' 2>/dev/null || true)
+            [ -n "$curid" ] && [ "$curid" != "null" ] && break
+            sleep 10
+          done
+          if [ -z "$curid" ] || [ "$curid" = "null" ]; then echo "no current snapshot after retries; publishing anyway"; exit 0; fi
           mkdir -p /tmp/cur-assets
           gh api "$api/actions/artifacts/$curid/zip" > /tmp/cur.zip
           python3 -c "import zipfile; zipfile.ZipFile('/tmp/cur.zip').extractall('/tmp/cur-assets')"
           cur=$(cat /tmp/cur-assets/_code.sha 2>/dev/null || true)
-          previd=$(gh api "$api/actions/artifacts?per_page=100" --jq '[.artifacts[] | select(.expired==false and .name=="Awrad-assets-snapshot" and .workflow_run.id != '"$GITHUB_RUN_ID"')][0].id' 2>/dev/null || true)
-          if [ -z "$previd" ] || [ "$previd" = "null" ]; then echo "no previous snapshot; publishing anyway"; exit 0; fi
+          # previous main.yml run by run_number (push order = code lineage; concurrent
+          # runs make the repo-wide artifact list order unreliable - 1.391 misfire)
+          prevrun=""
+          for i in 1 2 3; do
+            prevrun=$(gh api "$api/actions/workflows/main.yml/runs?per_page=20&branch=main" --jq --arg rid "$GITHUB_RUN_ID" --arg rn "$GITHUB_RUN_NUMBER" '[.workflow_runs[] | select((.id|tostring) != $rid and ((.run_number|tostring) | tonumber) < ($rn | tonumber))] | sort_by(.run_number) | reverse | [.[0].id][0] // ""' 2>/dev/null || true)
+            [ -n "$prevrun" ] && [ "$prevrun" != "null" ] && break
+            sleep 10
+          done
+          if [ -z "$prevrun" ] || [ "$prevrun" = "null" ]; then echo "no previous run; publishing anyway"; exit 0; fi
+          previd=$(gh api "$api/actions/runs/$prevrun/artifacts?per_page=100" --jq '[.artifacts[] | select(.name=="Awrad-assets-snapshot")][0].id' 2>/dev/null || true)
+          if [ -z "$previd" ] || [ "$previd" = "null" ]; then echo "no previous snapshot on run $prevrun; publishing anyway"; exit 0; fi
           mkdir -p /tmp/prev-assets
           gh api "$api/actions/artifacts/$previd/zip" > /tmp/prev.zip
           python3 -c "import zipfile; zipfile.ZipFile('/tmp/prev.zip').extractall('/tmp/prev-assets')"
           prev=$(cat /tmp/prev-assets/_code.sha 2>/dev/null || true)
-          echo "code fingerprint: current=$cur previous=$prev"
+          echo "code fingerprint: current=$cur previous=$prev (previous run $prevrun)"
           if [ -n "$cur" ] && [ "$cur" = "$prev" ]; then
             echo "native code unchanged since the last build: an assets-only update; the small content pack ships it, skipping the full APK publish"
             echo "SKIP=1" >> "$GITHUB_ENV"
           fi
-
       - name: build tools
         if: env.SKIP != '1'
         run: |
