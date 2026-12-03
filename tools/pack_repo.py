@@ -20,6 +20,7 @@ INCLUDE_FILES = [
     'build.sh',
     'app/src/main/assets/titles.json',
     'app/src/main/assets/books_catalog.json',
+    'app/src/main/assets/library/warraq.html',
     'app/src/main/assets/tools/index.html',
     'app/src/main/assets/changelog.txt',
     'app/src/main/assets/quran/meta.json',

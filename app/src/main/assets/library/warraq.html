@@ -270,30 +270,60 @@ body.fx .sheen { animation: sheenGo 7s linear infinite; }
       + (b.a ? '<div class="au">' + esc(b.a) + '</div>' : '') + '</div></div></button>';
   }
 
+  var shelfIO = null, shelfRest = null;
+  function growShelf() {
+    var caseEl = document.querySelector('#shelves .case');
+    if (!caseEl) return;
+    var foot = caseEl.querySelector('.foot');
+    if (!foot) return;
+    var mark = document.createElement('div');
+    mark.style.height = '1px';
+    caseEl.insertBefore(mark, foot);
+    var step = function () {
+      if (!shelfRest || !shelfRest.length) return false;
+      mark.insertAdjacentHTML('beforebegin', shelfRest.splice(0, 6).join(''));
+      return shelfRest.length > 0;
+    };
+    if (window.IntersectionObserver) {
+      shelfIO = new IntersectionObserver(function (es) {
+        for (var i = 0; i < es.length; i++) {
+          if (es[i].isIntersecting && !step() && shelfIO) {
+            shelfIO.disconnect();
+            shelfIO = null;
+          }
+        }
+      }, { rootMargin: '400px' });
+      shelfIO.observe(mark);
+    } else {
+      while (step()) { }
+    }
+  }
   function renderShelves() {
     var vis = visible();
-    var h = '<div class="case">';
-    h += '<img class="pl" src="img/plantl.webp" alt=""><img class="pr" src="img/plantr.webp" alt="">';
+    var parts = [];
     var any = false;
     for (var i = 0; i < SHELVES.length; i++) {
       var s = SHELVES[i];
       var bs = vis.filter(function (b) { return b.cat === s.id; });
       if (!bs.length) continue;
       any = true;
-      h += '<div class="shead"><b>' + esc(s.n) + '</b><span>' + fmtN(bs.length) + (bs.length === 1 ? ' كتاب' : ' كتب') + '</span></div>';
+      parts.push('<div class="shead"><b>' + esc(s.n) + '</b><span>' + fmtN(bs.length) + (bs.length === 1 ? ' كتاب' : ' كتب') + '</span></div>');
       var nm = bs.filter(function (b) { return !isWide(b); });
       var wd = bs.filter(isWide);
       for (var k = 0; k < nm.length; k += 3) {
-        h += '<div class="srow">';
-        for (var m = k; m < k + 3 && m < nm.length; m++) h += normalBook(nm[m]);
-        h += '</div><div class="board"></div>';
+        var row = '<div class="srow">';
+        for (var m = k; m < k + 3 && m < nm.length; m++) row += normalBook(nm[m]);
+        parts.push(row + '</div><div class="board"></div>');
       }
       for (var w = 0; w < wd.length; w++) {
-        h += '<div class="srow">' + wideBook(wd[w]) + '</div><div class="board"></div>';
+        parts.push('<div class="srow">' + wideBook(wd[w]) + '</div><div class="board"></div>');
       }
     }
-    h += '<div class="foot"></div></div>';
-    $('shelves').innerHTML = any ? h : '';
+    if (shelfIO) { try { shelfIO.disconnect(); } catch (e) { } shelfIO = null; }
+    var head = '<div class="case"><img class="pl" src="img/plantl.webp" alt=""><img class="pr" src="img/plantr.webp" alt="">';
+    $('shelves').innerHTML = any ? head + parts.slice(0, 6).join('') + '<div class="foot"></div></div>' : '';
+    shelfRest = parts.slice(6);
+    if (shelfRest.length) growShelf();
     var em = $('empty');
     if (!BOOKS.length && !REMOTE.length) {
       em.textContent = 'المكتبة فارغة بعد. استورد كتبك بصيغة PDF أو نصية من زر «استيراد كتاب»، أو نزّل كتبًا جاهزة من زر «تنزيل الكتب».';
