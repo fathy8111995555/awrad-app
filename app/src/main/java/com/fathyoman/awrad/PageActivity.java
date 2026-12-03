@@ -1213,14 +1213,16 @@ public class PageActivity extends Activity {
 
     // ------------------------------------------------------------- page content
 
-    /** مربعات ميزان الأسماء في أعلى صفحة الورد (صفحة فيها عدادات فقط). */
+    /** مربعات ميزان الأسماء في أعلى صفحة الورد: صفحة فيها عدادات أو الصفحة المختارة كورِد يومي. */
     private void addNameScaleBoxes() {
         try {
             if (getIntent().getBooleanExtra("nstest", false)) {
                 NameScale.selfTest();
             }
             boolean wird = page != null
-                    && (page.optInt("counters", 0) > 0 || INLINE_COUNTERS.containsKey(pageId));
+                    && (page.optInt("counters", 0) > 0
+                    || INLINE_COUNTERS.containsKey(pageId)
+                    || (pageId != null && pageId.equals(Data.dailyWirdPage())));
             if (!wird && !getIntent().getBooleanExtra("nstest", false)) {
                 return;
             }
