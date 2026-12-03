@@ -60,8 +60,17 @@ wait_installer() {  # wait_installer <timeout_sec> -> 0 when package installer v
   return 1
 }
 
+install_apk() {  # install_apk <path> -> aborts script when install fails
+  adb install -r "$1" 2>&1 | tee "$RES/install-$(basename "$1").txt" | tail -1
+  if ! adb shell pm list packages 2>/dev/null | grep -q "$PKG"; then
+    echo "INSTALL FAILED: $1"
+    shot "install-failed-$(basename "$1" .apk)"
+    exit 1
+  fi
+}
+
 echo "=== leg0: broken 1.385 + provider disabled (reproduction) ==="
-adb install -r "$BROKEN_APK" 2>&1 | tail -1
+install_apk "$BROKEN_APK"
 provider_off
 adb shell pm clear "$PKG" >/dev/null 2>&1
 adb logcat -c
@@ -78,7 +87,7 @@ fi
 adb logcat -d > "$RES/logcat-leg0.txt" 2>/dev/null
 
 echo "=== leg1: fixed + provider disabled (legacy fallback) ==="
-adb install -r "$FIXED_APK" 2>&1 | tail -1
+install_apk "$FIXED_APK"
 adb shell pm clear "$PKG" >/dev/null 2>&1
 adb logcat -c
 launch_menu
