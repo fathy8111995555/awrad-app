@@ -1,0 +1,24 @@
+--- trial 1
+Starting: Intent { cmp=com.fathyoman.awrad/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.fathyoman.awrad/.MenuActivity
+TotalTime: 1765
+WaitTime: 1769
+Complete
+--- trial 2
+Starting: Intent { cmp=com.fathyoman.awrad/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.fathyoman.awrad/.MenuActivity
+TotalTime: 1740
+WaitTime: 1741
+Complete
+--- trial 3
+Starting: Intent { cmp=com.fathyoman.awrad/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.fathyoman.awrad/.MenuActivity
+TotalTime: 1709
+WaitTime: 1714
+Complete

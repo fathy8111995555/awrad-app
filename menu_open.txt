@@ -1,0 +1,7 @@
+Starting: Intent { cmp=com.fathyoman.awrad/.MenuActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.fathyoman.awrad/.MenuActivity
+TotalTime: 1614
+WaitTime: 1620
+Complete
