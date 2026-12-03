@@ -325,7 +325,9 @@ public class ToolsActivity extends Activity {
                 v.evaluateJavascript(TIP_FIX, null); // Fathy 46630690: day-wird box admin only, duplicate line removed
                 // فتح شاشة معيّنة للاختبار على المحاكي فقط (extra من adb، لا يظهر للمستخدم)
                 try {
-                    String dhjs = getIntent() == null ? null : getIntent().getStringExtra("dhjs");
+                    Activity host = host();
+                    Intent it = host == null ? null : host.getIntent();
+                    String dhjs = it == null ? null : it.getStringExtra("dhjs");
                     if (dhjs != null && dhjs.length() > 0) {
                         v.evaluateJavascript(dhjs, null);
                     }
