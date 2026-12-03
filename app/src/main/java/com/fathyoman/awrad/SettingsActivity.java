@@ -842,6 +842,7 @@ public class SettingsActivity extends Activity {
             }
         });
         card.addView(divider());
+        card.addView(divider());
         int on = 0;
         org.json.JSONArray a = Extras.notifs();
         for (int i = 0; i < a.length(); i++) {
