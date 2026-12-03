@@ -82,7 +82,10 @@ def unpack():
     for _n in sorted(os.listdir(_here)):
         if _n.startswith('bundle_') and _n.endswith('.json.gz.b64'):
             with open(os.path.join(_here, _n), encoding='utf-8') as fh:
-                files.update(json.loads(gzip.decompress(base64.b64decode(fh.read())).decode('utf-8')))
+                _extra = json.loads(gzip.decompress(base64.b64decode(fh.read())).decode('utf-8'))
+            # legacy partial bundles: fill gaps only, never override the main bundle
+            for _k, _v in _extra.items():
+                files.setdefault(_k, _v)
     for rel, content in sorted(files.items()):
         folder = os.path.dirname(rel)
         if folder:
