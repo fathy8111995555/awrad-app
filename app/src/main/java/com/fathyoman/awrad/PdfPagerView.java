@@ -65,6 +65,9 @@ public class PdfPagerView extends View {
     private VelocityTracker vt;
     private ValueAnimator anim;
     private boolean scaling, turning;
+    private long t0 = android.os.SystemClock.elapsedRealtime();
+    private boolean timed;
+    private String why = "open";
 
     public PdfPagerView(Context c, PdfRenderer r, int pageCount, int startPage, Host h) {
         super(c);
@@ -189,6 +192,9 @@ public class PdfPagerView extends View {
         }
         page = p;
         resetState();
+        why = "goto";
+        timed = false;
+        t0 = android.os.SystemClock.elapsedRealtime();
         afterPageChange();
     }
 
@@ -429,6 +435,9 @@ public class PdfPagerView extends View {
                     if (d != 0) {
                         page = page + d;
                         resetState();
+                        why = "turn";
+                        timed = false;
+                        t0 = android.os.SystemClock.elapsedRealtime();
                         afterPageChange();
                     } else {
                         dragX = 0;
@@ -508,6 +517,10 @@ public class PdfPagerView extends View {
             cur = (hi != null && hiPage == page && zoom > 1.3f) ? hi : cache.get(page);
         }
         drawPage(c, page, dragX, zoom, tx, ty, cur);
+        if (!timed && cur != null && dragX == 0) {
+            timed = true;
+            android.util.Log.i("PDFPAGE", why + " page=" + page + " ms=" + (android.os.SystemClock.elapsedRealtime() - t0));
+        }
         if (dragX != 0) {
             Bitmap nb, pb;
             synchronized (lock) {
