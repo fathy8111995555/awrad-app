@@ -1,18 +1,16 @@
 #!/usr/bin/env bash
-# Emulator proof for the updater fallback fix (Fathy 53238647 / 53245151).
-# Three legs:
-#   leg0: 1.385 code + downloads provider DISABLED -> expect "could not start" toast (reproduction)
-#   leg1: fixed code  + downloads provider DISABLED -> legacy in-app download completes -> installer
-#   leg2: fixed code  + downloads provider ENABLED  -> DownloadManager path completes -> installer
-# Screenshots + logcat land in results/ for the workflow to publish.
+# Emulator proof for 1.388 (update button one-tap flow, equal home buttons,
+# visible content-only override):
+#   leg4: library shelf (126 books) + book download without DownloadManager
+#   leg5: home buttons on default and small screens (screenshots)
+#   leg6: star fan -> update bead single tap -> full-APK branch (bar + installer)
+#   leg7: files/content override visibly changes the library page (AWC logcat + shot)
 set -u
 PKG=com.fathyoman.awrad
 RES=results
 mkdir -p "$RES"
 FIXED_APK="${FIXED_APK:-build/fixed.apk}"
-BROKEN_APK="${BROKEN_APK:-/tmp/broken/build/broken.apk}"
 
-# root lets us start non-exported activities and inspect the app cache
 adb root >/dev/null 2>&1 || true
 adb wait-for-device
 sleep 3
@@ -65,106 +63,98 @@ wait_installer() {  # wait_installer <timeout_sec> -> 0 when package installer v
   return 1
 }
 
-install_apk() {  # install_apk <path> -> aborts script when install fails
+install_apk() {
   adb install -r "$1" 2>&1 | tee "$RES/install-$(basename "$1").txt" | tail -1
   if ! adb shell pm list packages 2>/dev/null | grep -q "$PKG"; then
     echo "INSTALL FAILED: $1"
-    shot "install-failed-$(basename "$1" .apk)"
+    shot "install-failed"
     exit 1
   fi
 }
 
-echo "=== leg0: broken 1.385 + provider disabled (reproduction) ==="
-install_apk "$BROKEN_APK"
-provider_off
-adb shell pm clear "$PKG" >/dev/null 2>&1
-adb logcat -c
-launch_menu
-sleep 30
-shot 00-broken-update-dialog
-if tap_text 'تحديث'; then
-  sleep 2; shot 01-broken-toast-a
-  sleep 2; shot 01-broken-toast-b
-  sleep 2; shot 01-broken-toast-c
-else
-  shot 01-broken-no-update-button
-fi
-adb logcat -d > "$RES/logcat-leg0.txt" 2>/dev/null
-
-echo "=== leg1: fixed + provider disabled (legacy fallback) ==="
 install_apk "$FIXED_APK"
+
+echo "=== leg5: home buttons, default and small screens ==="
+provider_on
+adb shell pm clear "$PKG" >/dev/null 2>&1
+launch_menu
+sleep 25
+tap_text 'لاحقًا' || true
+sleep 2
+shot 50-home-buttons-default
+adb shell wm size 720x1280
+adb shell wm density 320
+sleep 2
+launch_menu
+sleep 10
+shot 51-home-buttons-small
+adb shell wm size reset
+adb shell wm density reset
+sleep 2
+
+echo "=== leg6: update bead single tap -> full APK branch ==="
 adb shell pm clear "$PKG" >/dev/null 2>&1
 adb logcat -c
 launch_menu
-sleep 30
-shot 10-fixed-update-dialog
-tap_text 'تحديث'
-sleep 15
-shot 11-fixed-progress
-for i in $(seq 1 60); do
-  adb logcat -d -s AwradUpd:I > "$RES/logcat-leg1.txt" 2>/dev/null
-  if grep -q 'legacy done' "$RES/logcat-leg1.txt" 2>/dev/null; then
-    break
+sleep 25
+tap_text 'لاحقًا' || true
+sleep 2
+shot 60-home-before-fan
+# open the star fan (the FAB's content-desc is Menu)
+if tap_text 'Menu'; then
+  sleep 3
+  shot 61-fan-open
+  if tap_text 'تحديث التطبيق'; then
+    sleep 4
+    shot 62-tap-toast
+    # mobile-data confirm may appear on some emulators
+    if tap_text 'تنزيل'; then
+      echo "leg6 data confirm tapped"
+    fi
+    sleep 15
+    shot 63-download-bar
+    for i in $(seq 1 60); do
+      adb logcat -d -s AwradUpd:I > "$RES/logcat-leg6.txt" 2>/dev/null
+      if grep -q 'legacy done' "$RES/logcat-leg6.txt" 2>/dev/null; then
+        break
+      fi
+      if wait_installer 5; then
+        echo "leg6 installer visible"
+        break
+      fi
+      if [ $((i % 6)) -eq 0 ]; then shot "63-download-bar-$i"; fi
+    done
+    wait_installer 60 && echo "leg6 installer visible" || echo "leg6 installer NOT visible"
+    shot 64-installer
+    adb pull /data/data/$PKG/cache/awrad-update.apk "$RES/leg6-update.apk" >/dev/null 2>&1 && sha256sum "$RES/leg6-update.apk" > "$RES/leg6-sha.txt" || echo "no pulled apk" > "$RES/leg6-sha.txt"
+  else
+    shot 62-bead-missing
   fi
-  if [ $((i % 6)) -eq 0 ]; then shot "11-fixed-progress-$i"; fi
-  sleep 5
-done
-if wait_installer 60; then
-  echo "leg1 installer visible"
 else
-  echo "leg1 installer NOT visible"
+  shot 61-star-missing
 fi
-shot 12-fixed-legacy-installer
-adb shell ls -l /data/data/$PKG/cache/ > "$RES/leg1-cache.txt" 2>/dev/null
-adb pull /data/data/$PKG/cache/awrad-update.apk "$RES/leg1-update.apk" >/dev/null 2>&1 && sha256sum "$RES/leg1-update.apk" > "$RES/leg1-sha.txt" || echo "no pulled apk" > "$RES/leg1-sha.txt"
-adb logcat -d -s AwradUpd:I > "$RES/logcat-leg1.txt" 2>/dev/null
+adb logcat -d > "$RES/logcat-leg6-full.txt" 2>/dev/null
 adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1
 
-echo "=== leg2: fixed + provider enabled (DownloadManager path) ==="
-provider_on
-sleep 3
+echo "=== leg7: files/content override visibly changes the library page ==="
 adb shell pm clear "$PKG" >/dev/null 2>&1
 adb logcat -c
-launch_menu
-sleep 30
-shot 20-fixed-update-dialog-dm
-tap_text 'تحديث'
-sleep 15
-shot 21-fixed-dm-progress
-adb shell ls -l /sdcard/Android/data/$PKG/files/Download/ 2>/dev/null > "$RES/dm-dir.txt" || true
-for i in $(seq 1 60); do
-  if wait_installer 5; then
-    echo "leg2 installer visible"
-    break
-  fi
-  adb shell ls -l /sdcard/Android/data/$PKG/files/Download/ 2>/dev/null >> "$RES/dm-dir.txt" || true
-done
-shot 22-fixed-dm-installer
-adb pull /data/data/$PKG/cache/awrad-update.apk "$RES/leg2-update.apk" >/dev/null 2>&1 && sha256sum "$RES/leg2-update.apk" > "$RES/leg2-sha.txt" || echo "no pulled apk" > "$RES/leg2-sha.txt"
-adb logcat -d -s AwradUpd:I > "$RES/logcat-leg2.txt" 2>/dev/null
+adb shell mkdir -p /data/data/$PKG/files/content/library 2>/dev/null
+adb push /tmp/override/warraq.html /sdcard/warraq-override.html >/dev/null 2>&1
+adb shell cp /sdcard/warraq-override.html /data/data/$PKG/files/content/library/warraq.html
+adb shell ls -l /data/data/$PKG/files/content/library/ > "$RES/leg7-seed.txt" 2>/dev/null
+adb shell am start -n "$PKG/.LibraryActivity" >/dev/null 2>&1
+sleep 18
+shot 70-library-override
+adb logcat -d -s AWC:I > "$RES/logcat-leg7-awc.txt" 2>/dev/null
+grep -c 'override' "$RES/logcat-leg7-awc.txt" > "$RES/leg7-awc-count.txt" 2>/dev/null || true
+adb shell rm -rf /data/data/$PKG/files/content 2>/dev/null
 
-echo "=== leg3: menu attachments entry without DownloadManager ==="
+echo "=== leg4: library shelf + book download without DownloadManager ==="
 provider_off
 sleep 2
 adb shell pm clear "$PKG" >/dev/null 2>&1
 adb logcat -c
-launch_menu
-sleep 30
-# an update prompt may sit on top: dismiss it if present
-tap_text 'لاحقًا'
-sleep 2
-shot 30-attachments-menu
-if tap_text 'تنزيل الملحقات'; then
-  sleep 20
-  shot 31-attachments-ask
-  dump
-  cp /tmp/ui.xml "$RES/ui-leg3.xml"
-  adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1
-else
-  shot 31-attachments-button-missing
-fi
-
-echo "=== leg4: library book download without DownloadManager ==="
 adb shell am start -n "$PKG/.LibraryActivity" >/dev/null 2>&1
 sleep 20
 shot 40-library-shelf
@@ -183,7 +173,7 @@ if tap_text 'إغاثة اللهفان'; then
 else
   shot 42-library-book-not-found
 fi
-adb logcat -d -s AwradUpd:I > "$RES/logcat-leg34.txt" 2>/dev/null
+adb logcat -d -s AwradUpd:I > "$RES/logcat-leg4.txt" 2>/dev/null
 
 provider_on
 echo "=== done ==="

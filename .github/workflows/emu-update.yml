@@ -62,28 +62,24 @@ jobs:
           mkdir -p app/src/main/assets/awliya
           python3 -c "import zipfile; zipfile.ZipFile('/tmp/awliya.zip').extractall('app/src/main/assets/awliya')"
           python3 unpack.py
-          export VERSION_CODE=1385 VERSION_NAME=1.385-fix
+          export VERSION_CODE=1385 VERSION_NAME=1.388-test
           export BT="$ANDROID_HOME/build-tools/33.0.2" PLATFORM="$ANDROID_HOME/platforms/android-33/android.jar"
           bash build.sh
           cp build/awrad.apk build/fixed.apk
 
-      - name: build broken apk (commit 5e91af4 = shipped 1.385)
+      - name: content-override seed page (leg7)
         run: |
-          rm -rf /tmp/broken && mkdir -p /tmp/broken
-          git archive 5e91af4 | tar -x -C /tmp/broken
-          cd /tmp/broken
-          for i in 1 2 3; do
-            python3 -c "import zipfile; zipfile.ZipFile('/tmp/parts/part$i.zip').extractall('app/src/main/assets')"
-          done
-          cat awliya_zip_1.txt awliya_zip_2.txt | base64 -d > /tmp/awliya.zip
-          mkdir -p app/src/main/assets/awliya
-          python3 -c "import zipfile; zipfile.ZipFile('/tmp/awliya.zip').extractall('app/src/main/assets/awliya')"
-          python3 unpack.py
-          export VERSION_CODE=1385 VERSION_NAME=1.385
-          export BT="$ANDROID_HOME/build-tools/33.0.2" PLATFORM="$ANDROID_HOME/platforms/android-33/android.jar"
-          bash build.sh
-          cp build/awrad.apk build/broken.apk
-          ls -l build/broken.apk
+          mkdir -p /tmp/override
+          python3 - <<'PY'
+          import io
+          s = io.open('app/src/main/assets/library/warraq.html', encoding='utf-8').read()
+          banner = '<div id="aw-test-override" style="position:fixed;top:0;left:0;right:0;z-index:99999;background:#c00;color:#fff;font-size:40px;padding:30px;text-align:center">اختبار المحتوى ١٣٨٨ — التحديث الصغير يعمل</div>'
+          import re
+          s2 = re.sub(r'(<body[^>]*>)', r'\1' + banner, s, count=1)
+          assert s2 != s
+          io.open('/tmp/override/warraq.html', 'w', encoding='utf-8').write(s2)
+          print('override page bytes:', len(s2))
+          PY
 
       - name: enable kvm
         run: |
