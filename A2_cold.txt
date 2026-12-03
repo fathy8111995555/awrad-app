@@ -1,0 +1,24 @@
+Starting: Intent { cmp=com.fathyoman.awrad/.MainActivity }
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Status: ok
+LaunchState: UNKNOWN (0)
+Activity: com.android.permissioncontroller/.permission.ui.GrantPermissionsActivity
+TotalTime: 0
+WaitTime: 2
+Complete
+Starting: Intent { cmp=com.fathyoman.awrad/.MainActivity }
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Status: ok
+LaunchState: UNKNOWN (0)
+Activity: com.android.permissioncontroller/.permission.ui.GrantPermissionsActivity
+TotalTime: 0
+WaitTime: 1
+Complete
+Starting: Intent { cmp=com.fathyoman.awrad/.MainActivity }
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Status: ok
+LaunchState: UNKNOWN (0)
+Activity: com.android.permissioncontroller/.permission.ui.GrantPermissionsActivity
+TotalTime: 0
+WaitTime: 2
+Complete
