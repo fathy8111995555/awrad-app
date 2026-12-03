@@ -51,6 +51,48 @@ launch_menu() {
   adb shell am start -n "$PKG/.MenuActivity" >/dev/null 2>&1
 }
 
+app_focused() {  # app_focused -> 0 when our app holds the current focus
+  adb shell dumpsys window 2>/dev/null | grep -i 'mCurrentFocus' | grep -q "$PKG"
+}
+
+dismiss_crash() {  # close a "keeps stopping" dialog if it is up
+  dump
+  if grep -q 'keeps stopping' /tmp/ui.xml 2>/dev/null; then
+    tap_text 'Close app' || true
+    sleep 1
+    return 0
+  fi
+  return 1
+}
+
+launch_menu_retry() {  # cold start dies sometimes (native WebView death): retry up to 4x
+  for i in 1 2 3 4; do
+    launch_menu
+    sleep 20
+    if app_focused; then
+      echo "menu focused on attempt $i"
+      return 0
+    fi
+    dismiss_crash || true
+    echo "menu launch attempt $i failed; retrying"
+  done
+  return 1
+}
+
+launch_lib_retry() {
+  for i in 1 2 3 4; do
+    adb shell am start -n "$PKG/.LibraryActivity" >/dev/null 2>&1
+    sleep 16
+    if app_focused; then
+      echo "library focused on attempt $i"
+      return 0
+    fi
+    dismiss_crash || true
+    echo "library launch attempt $i failed; retrying"
+  done
+  return 1
+}
+
 wait_installer() {  # wait_installer <timeout_sec> -> 0 when package installer visible
   local n=$(( $1 / 5 ))
   for i in $(seq 1 "$n"); do
@@ -77,16 +119,16 @@ install_apk "$FIXED_APK"
 echo "=== leg5: home buttons, default and small screens ==="
 provider_on
 adb shell pm clear "$PKG" >/dev/null 2>&1
-launch_menu
-sleep 25
+launch_menu_retry || shot 50-menu-never-started
+sleep 8
 tap_text 'لاحقًا' || true
 sleep 2
 shot 50-home-buttons-default
 adb shell wm size 720x1280
 adb shell wm density 320
 sleep 2
-launch_menu
-sleep 10
+launch_menu_retry || true
+sleep 6
 shot 51-home-buttons-small
 adb shell wm size reset
 adb shell wm density reset
@@ -95,8 +137,8 @@ sleep 2
 echo "=== leg6: update bead single tap -> full APK branch ==="
 adb shell pm clear "$PKG" >/dev/null 2>&1
 adb logcat -c
-launch_menu
-sleep 25
+launch_menu_retry || shot 60-menu-never-started
+sleep 8
 tap_text 'لاحقًا' || true
 sleep 2
 shot 60-home-before-fan
@@ -143,8 +185,8 @@ adb shell mkdir -p /data/data/$PKG/files/content/library 2>/dev/null
 adb push /tmp/override/warraq.html /sdcard/warraq-override.html >/dev/null 2>&1
 adb shell cp /sdcard/warraq-override.html /data/data/$PKG/files/content/library/warraq.html
 adb shell ls -l /data/data/$PKG/files/content/library/ > "$RES/leg7-seed.txt" 2>/dev/null
-adb shell am start -n "$PKG/.LibraryActivity" >/dev/null 2>&1
-sleep 18
+launch_lib_retry || shot 70-library-never-started
+sleep 6
 shot 70-library-override
 adb logcat -d -s AWC:I > "$RES/logcat-leg7-awc.txt" 2>/dev/null
 grep -c 'override' "$RES/logcat-leg7-awc.txt" > "$RES/leg7-awc-count.txt" 2>/dev/null || true
@@ -155,8 +197,8 @@ provider_off
 sleep 2
 adb shell pm clear "$PKG" >/dev/null 2>&1
 adb logcat -c
-adb shell am start -n "$PKG/.LibraryActivity" >/dev/null 2>&1
-sleep 20
+launch_lib_retry || shot 40-library-never-started
+sleep 8
 shot 40-library-shelf
 dump
 cp /tmp/ui.xml "$RES/ui-leg4-shelf.xml"
