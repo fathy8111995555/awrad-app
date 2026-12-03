@@ -12,6 +12,11 @@ mkdir -p "$RES"
 FIXED_APK="${FIXED_APK:-build/fixed.apk}"
 BROKEN_APK="${BROKEN_APK:-/tmp/broken/build/broken.apk}"
 
+# root lets us start non-exported activities and inspect the app cache
+adb root >/dev/null 2>&1 || true
+adb wait-for-device
+sleep 3
+
 shot() {  # shot <name>
   adb exec-out screencap -p > "$RES/$1.png" 2>/dev/null || true
   echo "shot $1 $(stat -c%s "$RES/$1.png" 2>/dev/null)"
@@ -110,6 +115,8 @@ else
   echo "leg1 installer NOT visible"
 fi
 shot 12-fixed-legacy-installer
+adb shell ls -l /data/data/$PKG/cache/ > "$RES/leg1-cache.txt" 2>/dev/null
+adb pull /data/data/$PKG/cache/awrad-update.apk "$RES/leg1-update.apk" >/dev/null 2>&1 && sha256sum "$RES/leg1-update.apk" > "$RES/leg1-sha.txt" || echo "no pulled apk" > "$RES/leg1-sha.txt"
 adb logcat -d -s AwradUpd:I > "$RES/logcat-leg1.txt" 2>/dev/null
 adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1
 
@@ -133,6 +140,7 @@ for i in $(seq 1 60); do
   adb shell ls -l /sdcard/Android/data/$PKG/files/Download/ 2>/dev/null >> "$RES/dm-dir.txt" || true
 done
 shot 22-fixed-dm-installer
+adb pull /data/data/$PKG/cache/awrad-update.apk "$RES/leg2-update.apk" >/dev/null 2>&1 && sha256sum "$RES/leg2-update.apk" > "$RES/leg2-sha.txt" || echo "no pulled apk" > "$RES/leg2-sha.txt"
 adb logcat -d -s AwradUpd:I > "$RES/logcat-leg2.txt" 2>/dev/null
 
 echo "=== leg3: menu attachments entry without DownloadManager ==="
