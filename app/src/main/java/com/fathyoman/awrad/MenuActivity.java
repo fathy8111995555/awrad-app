@@ -403,19 +403,34 @@ public class MenuActivity extends Activity {
         column.addView(photoFrame, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        ImageView bg = new ImageView(this);
+        final ImageView bg = new ImageView(this);
         bg.setScaleType(ImageView.ScaleType.FIT_XY);
-        Bitmap photo = Img.get(this, HOME_BG);
-        if (photo == null) {
-            Data.log("home: " + HOME_BG + " unavailable, falling back to img/ghg.webp");
-            photo = Img.get(this, "img/ghg.webp");
-        }
-        if (photo != null) {
-            bg.setImageBitmap(photo);
-        } else {
-            Data.log("home: no background image decodable, using solid color");
-            bg.setBackgroundColor(Ui.BG_DARK);
-        }
+        bg.setBackgroundColor(Ui.BG_DARK);
+        // خلفية الرئيسية تُفك خارج الـUI thread حتى لا تتأخر الشاشة الأولى
+        final android.os.Handler ui = new android.os.Handler(getMainLooper());
+        Img.getAsync(this, HOME_BG, ui, new Img.Callback() {
+            @Override
+            public void on(Bitmap photo) {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+                if (photo != null) {
+                    bg.setImageBitmap(photo);
+                    return;
+                }
+                Data.log("home: " + HOME_BG + " unavailable, falling back to img/ghg.webp");
+                Img.getAsync(MenuActivity.this, "img/ghg.webp", ui, new Img.Callback() {
+                    @Override
+                    public void on(Bitmap b) {
+                        if (b != null) {
+                            bg.setImageBitmap(b);
+                        } else {
+                            Data.log("home: no background image decodable, using solid color");
+                        }
+                    }
+                });
+            }
+        });
         photoFrame.addView(bg, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
 
@@ -473,15 +488,7 @@ public class MenuActivity extends Activity {
                 getSharedPreferences("awrad", MODE_PRIVATE).edit().putBoolean("launching", false).apply();
             }
         }, 4000);
-        root.postDelayed(new Runnable() {
-            @Override
-            public void run() {
-                if (!isDestroyed() && toolsLayer != null
-                        && !getSharedPreferences("awrad", MODE_PRIVATE).getBoolean("safe", false)) {
-                    ToolsActivity.inlinePrepare(MenuActivity.this, toolsLayer);
-                }
-            }
-        }, 2500);
+        // لا تجهيز مسبق للأدوات هنا: أول فتح للأدوات هو الذي يجهّزها
         Data.log("home ready: " + Data.childrenOf(null).length() + " sections");
         checkForUpdates();
         showChangelogIfNew();

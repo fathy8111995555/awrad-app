@@ -51,6 +51,32 @@ public final class Img {
         }
     }
 
+    /** Decodes on a worker thread and hands the bitmap back on the UI thread. */
+    public static void getAsync(final Context c, final String path, final android.os.Handler ui,
+            final Callback cb) {
+        Bitmap hit = cache().get(path);
+        if (hit != null) {
+            cb.on(hit);
+            return;
+        }
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                final Bitmap b = get(c, path);
+                ui.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        cb.on(b);
+                    }
+                });
+            }
+        }, "img-decode").start();
+    }
+
+    public interface Callback {
+        void on(Bitmap b);
+    }
+
     public static int[] size(Context c, String path) {
         Bitmap b = get(c, path);
         return b == null ? null : new int[]{b.getWidth(), b.getHeight()};

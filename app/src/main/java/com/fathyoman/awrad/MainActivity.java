@@ -25,18 +25,7 @@ public class MainActivity extends Activity {
         try {
             Data.init(this);
             Theme.init(this);
-            final android.content.Context ac = getApplicationContext();
-            new Handler().postDelayed(new Runnable() {
-                @Override
-                public void run() {
-                    try {
-                        if (!ac.getSharedPreferences("awrad", MODE_PRIVATE).getBoolean("safe", false)) {
-                            ToolsActivity.warm(ac);
-                        }
-                    } catch (Throwable ignored) {
-                    }
-                }
-            }, 350);
+            // الأدوات (6MB) لا تُحمّل على الرئيسية: تُجهَّز عند أول فتح لها فقط
         } catch (Throwable e) {
             Data.saveCrash(e);
         }
