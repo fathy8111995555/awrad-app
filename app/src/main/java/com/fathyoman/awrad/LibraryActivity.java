@@ -52,6 +52,7 @@ public class LibraryActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        t0 = System.currentTimeMillis();
         try {
             Data.init(this);
             Extras.init(this);
@@ -66,6 +67,7 @@ public class LibraryActivity extends Activity {
     }
 
     private FrameLayout veil;
+    private long t0;
 
     private void build() {
         FrameLayout root = new FrameLayout(this);
@@ -87,6 +89,7 @@ public class LibraryActivity extends Activity {
             // الرئيسية: صفحة «مكتبة الوراق» داخل WebView. النافذة تُعرض أولاً ثم يُبنى الـ WebView
             // وتُحمّل الصفحة بعد أول إطار، حتى لا يتأخر ظهور الشاشة ببنائه.
             setContentView(root);
+            Data.log("lib t frame=" + (System.currentTimeMillis() - t0));
             // إطار فوري: عنوان ومؤشر تحميل يظهران قبل الرف بدل شاشة بيضاء
             veil = new FrameLayout(this);
             veil.setBackgroundColor(Theme.bgTop());
@@ -108,6 +111,7 @@ public class LibraryActivity extends Activity {
                     if (isFinishing() || isDestroyed()) {
                         return;
                     }
+                    Data.log("lib t webview=" + (System.currentTimeMillis() - t0));
                     WebView w = new WebView(LibraryActivity.this);
                     web = w;
                     android.webkit.WebSettings st = w.getSettings();
@@ -122,6 +126,7 @@ public class LibraryActivity extends Activity {
 
                         @Override
                         public void onPageFinished(WebView view, String url) {
+                            Data.log("lib t page=" + (System.currentTimeMillis() - t0));
                             injectLib();
                             Skin.applyWeb(view);
                         }
@@ -308,14 +313,16 @@ public class LibraryActivity extends Activity {
                     : "file:///android_asset/fonts/" + fn);
             data.put("theme", th);
             web.evaluateJavascript("try{awLibInit(" + data.toString() + ")}catch(e){}", null);
+            Data.log("lib t inject=" + (System.currentTimeMillis() - t0) + " json=" + data.toString().length());
             // طبقة التحميل تُشال بردّ من الصفحة نفسها بعد الرسم، لا بمؤقت
             web.evaluateJavascript("try{requestAnimationFrame(function(){requestAnimationFrame("
                     + "function(){try{AwLib.ready()}catch(e){}})})}catch(e){try{AwLib.ready()}catch(e){}}", null);
             // سرعة: الكروت خارج الشاشة لا تُحسب ولا تُرسم، والصور تُفك عند الحاجة فقط
             web.evaluateJavascript("try{"
                     + "var st=document.createElement('style');"
-                    + "st.textContent='.bk{content-visibility:auto;contain-intrinsic-size:auto 260px}"
-                    + "}img{content-visibility:auto}';"
+                    + "st.textContent='.bk{content-visibility:auto;contain-intrinsic-size:auto 260px;"
+                    + "contain:layout style paint}.srow,.board{contain:layout style paint}"
+                    + "img{content-visibility:auto}';"
                     + "document.head.appendChild(st);"
                     + "for(var i=0;i<document.images.length;i++){var e=document.images[i];"
                     + "e.loading='lazy';e.decoding='async';}"

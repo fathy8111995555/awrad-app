@@ -287,16 +287,24 @@ body.fx .sheen { animation: sheenGo 7s linear infinite; }
     if (window.IntersectionObserver) {
       shelfIO = new IntersectionObserver(function (es) {
         for (var i = 0; i < es.length; i++) {
-          if (es[i].isIntersecting && !step() && shelfIO) {
-            shelfIO.disconnect();
-            shelfIO = null;
+          if (es[i].isIntersecting) {
+            while (step()) { }        /* المستخدم قرب من الآخر: أكمل فورًا */
+            if (shelfIO) { shelfIO.disconnect(); shelfIO = null; }
           }
         }
-      }, { rootMargin: '400px' });
+      }, { rootMargin: '600px' });
       shelfIO.observe(mark);
-    } else {
-      while (step()) { }
     }
+    /* والباقي يُبنى في وقت خامل قبل ما يوصل المستخدم لآخره */
+    var idle = window.requestIdleCallback
+      ? function (f) { requestIdleCallback(f, { timeout: 400 }); }
+      : function (f) { setTimeout(f, 120); };
+    var pump = function () {
+      if (!shelfRest || !shelfRest.length) { return; }
+      step();
+      idle(pump);
+    };
+    idle(pump);
   }
   function renderShelves() {
     var vis = visible();
@@ -321,8 +329,8 @@ body.fx .sheen { animation: sheenGo 7s linear infinite; }
     }
     if (shelfIO) { try { shelfIO.disconnect(); } catch (e) { } shelfIO = null; }
     var head = '<div class="case"><img class="pl" src="img/plantl.webp" alt=""><img class="pr" src="img/plantr.webp" alt="">';
-    $('shelves').innerHTML = any ? head + parts.slice(0, 6).join('') + '<div class="foot"></div></div>' : '';
-    shelfRest = parts.slice(6);
+    $('shelves').innerHTML = any ? head + parts.slice(0, 10).join('') + '<div class="foot"></div></div>' : '';
+    shelfRest = parts.slice(10);
     if (shelfRest.length) growShelf();
     var em = $('empty');
     if (!BOOKS.length && !REMOTE.length) {

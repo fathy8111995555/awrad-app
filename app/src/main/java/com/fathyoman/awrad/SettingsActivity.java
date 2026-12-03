@@ -87,27 +87,60 @@ public class SettingsActivity extends Activity {
         column.addView(saveBar());
 
         hero();
-        // Fathy 42847110: notif section first.
-        notifSection();
-        readingSection();
-        displaySection();
-        lookSection();
-        drawerOrderSection();
-        soundSection();
-        narrSection();
-        prayerAlertSection();
-        // tasbeehSection(); removed (36063552)
-        backupSection();
-        devSection();
-        adminShown = Data.adminSessionActive();
-        if (adminShown) {
-            adminSection();
-        } else {
-            adminLockedSection();
-        }
-        aboutSection();
-        updateSection(); // Fathy 42903891: update block at the end of the page
-        bottomBar();
+        // الأقسام تُبنى على دفعات بعد أول إطار بدل 161 صفًا مرة واحدة،
+        // والترتيب كما هو (Fathy 42847110: الإشعارات أولًا).
+        final Runnable[] steps = new Runnable[]{
+                new Runnable() {
+                    @Override
+                    public void run() {
+                        notifSection();
+                        readingSection();
+                    }
+                },
+                new Runnable() {
+                    @Override
+                    public void run() {
+                        displaySection();
+                        lookSection();
+                    }
+                },
+                new Runnable() {
+                    @Override
+                    public void run() {
+                        drawerOrderSection();
+                        soundSection();
+                    }
+                },
+                new Runnable() {
+                    @Override
+                    public void run() {
+                        narrSection();
+                        prayerAlertSection();
+                    }
+                },
+                new Runnable() {
+                    @Override
+                    public void run() {
+                        backupSection();
+                        devSection();
+                    }
+                },
+                new Runnable() {
+                    @Override
+                    public void run() {
+                        adminShown = Data.adminSessionActive();
+                        if (adminShown) {
+                            adminSection();
+                        } else {
+                            adminLockedSection();
+                        }
+                        aboutSection();
+                        updateSection(); // Fathy 42903891: update block at the end of the page
+                        bottomBar();
+                    }
+                }
+        };
+        buildSections(steps, 0);
 
         FrameLayout frame = new FrameLayout(this);
         frame.addView(root, new FrameLayout.LayoutParams(
@@ -602,6 +635,26 @@ public class SettingsActivity extends Activity {
                 paraDialog();
             }
         });
+    }
+
+    private void buildSections(final Runnable[] steps, final int i) {
+        if (i >= steps.length) {
+            return;
+        }
+        box.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+                try {
+                    steps[i].run();
+                } catch (Throwable e) {
+                    Data.log("settings section " + i + " failed: " + e);
+                }
+                buildSections(steps, i + 1);
+            }
+        }, i == 0 ? 0 : 16);
     }
 
     private void lookSection() {
