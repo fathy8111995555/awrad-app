@@ -217,6 +217,39 @@ else
 fi
 adb logcat -d -s AwradUpd:I > "$RES/logcat-leg4.txt" 2>/dev/null
 
+
+echo "=== leg8: 1.389 fallback — DM provider broken -> internal download delivers the APK ==="
+provider_off
+sleep 2
+adb shell pm clear "$PKG" >/dev/null 2>&1
+adb logcat -c
+launch_menu_retry || shot 80-menu-never-started
+sleep 8
+tap_text 'لاحقًا' || true
+sleep 2
+if tap_text 'Menu'; then
+  sleep 3
+  if tap_text 'تحديث التطبيق'; then
+    sleep 4
+    if tap_text 'تنزيل'; then echo "leg8 data confirm tapped"; fi
+    sleep 20
+    shot 81-legacy-progress
+    for i in $(seq 1 60); do
+      adb logcat -d -s AwradUpd:I > "$RES/logcat-leg8.txt" 2>/dev/null
+      if grep -q 'legacy done' "$RES/logcat-leg8.txt" 2>/dev/null; then echo "leg8 legacy done"; break; fi
+      sleep 5
+    done
+    shot 82-legacy-end
+    adb pull /data/data/$PKG/cache/awrad-update.apk "$RES/leg8-update.apk" >/dev/null 2>&1 && sha256sum "$RES/leg8-update.apk" > "$RES/leg8-sha.txt" || echo "no pulled apk" > "$RES/leg8-sha.txt"
+  else
+    shot 81-bead-missing
+  fi
+else
+  shot 81-star-missing
+fi
+adb logcat -d > "$RES/logcat-leg8-full.txt" 2>/dev/null
+provider_on
+
 provider_on
 echo "=== done ==="
 ls -l "$RES"
