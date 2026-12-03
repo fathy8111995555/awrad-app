@@ -75,7 +75,7 @@
         <activity android:name=".BookReaderActivity" android:parentActivityName=".LibraryActivity" />
         <activity android:name=".NotebookActivity" android:parentActivityName=".MenuActivity" />
         <activity android:name=".WidgetPreviewActivity" android:exported="false" />
-        <activity android:name=".ToolsActivity" android:parentActivityName=".MenuActivity" />
+        <activity android:name=".ToolsActivity" android:parentActivityName=".MenuActivity" android:exported="true" />
         <activity android:name=".PublishActivity" android:parentActivityName=".MenuActivity" />
         <activity android:name=".MyAwradActivity" android:parentActivityName=".MenuActivity" />
         <activity android:name=".JihadActivity" android:parentActivityName=".MenuActivity" />

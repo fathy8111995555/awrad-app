@@ -2,7 +2,7 @@ name: dhikrshots
 
 on:
   push:
-    branches: [dhikr-form]
+    branches: [dhikr-test]
   workflow_dispatch:
 
 permissions:
@@ -220,7 +220,7 @@ jobs:
         run: |
           cd shots
           git init -q
-          git checkout -q -b dhikr-shots-art
+          git checkout -q -b dhikrtest-shots-art
           git add -A
           git -c user.email=ci@example.com -c user.name=ci commit -qm dhikr
-          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" dhikr-shots-art
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" dhikrtest-shots-art
