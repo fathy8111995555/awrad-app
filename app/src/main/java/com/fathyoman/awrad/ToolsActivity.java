@@ -51,6 +51,22 @@ public class ToolsActivity extends Activity {
             sWeb.getSettings().setTextZoom(r < .99f ? Math.round(100f / r) : 100);
         } catch (Throwable ignored) { }
     }
+
+    /** The tools page must render at the phone's own density and font scale, whatever screen hosts it.
+     *  MenuActivity pins density to 0.66 and fontScale to 1.18 for its chrome; without this pin the
+     *  page text comes out ~1.8x and overlaps (Fathy 56430292 / prayer page in 1.405). */
+    private static Context pinCtx(Context c) {
+        try {
+            android.content.res.Configuration cfg = new android.content.res.Configuration(
+                    c.getResources().getConfiguration());
+            cfg.fontScale = 1f;
+            cfg.densityDpi = android.util.DisplayMetrics.DENSITY_DEVICE_STABLE;
+            return c.createConfigurationContext(cfg);
+        } catch (Throwable e) {
+            return c.getApplicationContext();
+        }
+    }
+
     private static MutableContextWrapper sCtx;
     private static boolean sReady;
     private static ToolsActivity sCur;
@@ -86,7 +102,7 @@ public class ToolsActivity extends Activity {
         warm(a.getApplicationContext());
         sInline = a;
         sLayer = layer;
-        sCtx.setBaseContext(a);
+        sCtx.setBaseContext(pinCtx(a));
         keepTextSize(a);
         if (sWeb.getParent() != layer) {
             if (sWeb.getParent() instanceof ViewGroup) {
@@ -132,7 +148,7 @@ public class ToolsActivity extends Activity {
         warm(a.getApplicationContext());
         sInline = a;
         sLayer = layer;
-        sCtx.setBaseContext(a);
+        sCtx.setBaseContext(pinCtx(a));
         keepTextSize(a);
         if (sWeb.getParent() != layer) {
             if (sWeb.getParent() instanceof ViewGroup) {
@@ -276,7 +292,7 @@ public class ToolsActivity extends Activity {
                 ((ViewGroup) sWeb.getParent()).removeView(sWeb);
             }
             if (sCtx != null) {
-                sCtx.setBaseContext(a.getApplicationContext());
+                sCtx.setBaseContext(pinCtx(a.getApplicationContext()));
             }
             sInline = null;
             sLayer = null;
@@ -298,7 +314,7 @@ public class ToolsActivity extends Activity {
         if (sWeb != null) {
             return;
         }
-        sCtx = new MutableContextWrapper(app.getApplicationContext());
+        sCtx = new MutableContextWrapper(pinCtx(app.getApplicationContext()));
         sReady = false;
         WebView w = new WebView(sCtx);
         w.setBackgroundColor(BG);
@@ -790,7 +806,7 @@ public class ToolsActivity extends Activity {
         if (sWeb.getParent() instanceof ViewGroup) {
             ((ViewGroup) sWeb.getParent()).removeView(sWeb);
         }
-        sCtx.setBaseContext(this);
+        sCtx.setBaseContext(pinCtx(this));
         keepTextSize(this);
         root.addView(sWeb, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -872,7 +888,7 @@ public class ToolsActivity extends Activity {
             ((ViewGroup) sWeb.getParent()).removeView(sWeb);
         }
         if (sCtx != null) {
-            sCtx.setBaseContext(getApplicationContext());
+            sCtx.setBaseContext(pinCtx(getApplicationContext()));
         }
         super.onDestroy();
     }
