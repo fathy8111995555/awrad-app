@@ -1,0 +1,7 @@
+Starting: Intent { cmp=com.fathyoman.awrad/.MenuActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.android.settings/.Settings$ManageAppExternalSourcesActivity
+TotalTime: 2669
+WaitTime: 2670
+Complete
