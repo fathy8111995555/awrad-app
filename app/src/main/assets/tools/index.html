@@ -788,7 +788,8 @@ window.__awGo=function(code){
 </style>
     <style id="aw-dhikr-form-css">
     /* مودال إضافة/تعديل الذكر — الشكل المطلوب (كارت غامق، عنوان وردي، حدود خضراء) */
-    #dhikrModal .awdk-card{background:#0f172a;border:1px solid #1e293b;border-radius:18px;padding:22px 18px 18px;position:relative;max-width:28rem;width:100%;max-height:calc(100vh - 24px);overflow-y:auto;-webkit-overflow-scrolling:touch}
+    #dhikrModal .awdk-card{background:#0f172a;border:1px solid #1e293b;border-radius:18px;padding:22px 18px 18px;position:relative;max-width:28rem;width:100%;max-height:calc(100vh - 112px);overflow-y:auto;-webkit-overflow-scrolling:touch}
+    #dhikrModal{padding-bottom:96px}
     .awdk-badge{position:absolute;top:12px;right:12px;width:36px;height:36px;border:1px solid #c9a227;border-radius:11px;display:flex;align-items:center;justify-content:center;color:#d4af37;font-size:14px;background:#0f172a}
     .awdk-title{margin:0;text-align:center;color:#f43f5e;padding:6px 46px 12px;font-size:17px;font-weight:700;line-height:1.5;padding:0 4px 12px}
     .awdk-sep{height:1px;background:#1e293b;margin:0 0 14px}
@@ -830,10 +831,11 @@ window.__awGo=function(code){
     #dhikrRemindTime{text-align:center;letter-spacing:1px}
     .awdk-note{margin-top:6px;font-size:12px;color:#fca5a5;line-height:1.6}
     .awdk-note.ok{color:#86efac}
-    .awdk-actions{display:flex;gap:10px;align-items:stretch;padding-top:4px}
+    .awdk-actions{display:flex;gap:10px;align-items:stretch;padding:8px 0 12px;margin-bottom:-12px;position:sticky;bottom:-12px;background:#0f172a;z-index:3}
+    #dhikrForm > * + *{margin-top:11px}
     .awdk-save{flex:1;background:#e11d48;color:#fff;font-size:15px;font-weight:700;border:none;border-radius:12px;padding:14px;cursor:pointer;font-family:inherit}
     .awdk-cancel{background:#1e293b;color:#cbd5e1;font-size:14px;border:1px solid #334155;border-radius:12px;padding:0 20px;cursor:pointer;font-family:inherit}
-    @media (max-width:340px){.awdk-title{font-size:15px}.awdk-tool{padding:4px 7px;font-size:11px;min-width:28px}.awdk-card{padding:18px 13px 14px}.awdk-cancel{padding:0 14px}}
+    @media (max-width:340px){.awdk-title{font-size:15px;padding:2px 44px 8px}.awdk-tool{padding:4px 7px;font-size:11px;min-width:28px;min-height:27px}.awdk-card{padding:15px 12px 10px}.awdk-cancel{padding:0 13px}.awdk-area{min-height:66px}.awdk-lg{min-height:46px;padding:10px 9px;font-size:17px}.awdk-two-b .awdk-lg{font-size:14px}.awdk-label{margin-bottom:4px}.awdk-teal{padding:10px}.awdk-teal-sm{padding:7px 10px}.awdk-grey{padding:8px}#dhikrForm > * + *{margin-top:8px}.awdk-rem{padding:8px 10px}}
     </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col justify-between">
