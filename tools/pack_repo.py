@@ -11,7 +11,7 @@ Binary files travel as base64.
 """
 import base64
 import json
-import os
+import os, glob
 import sys
 
 BUNDLE = 'src_bundle.json'
@@ -35,6 +35,7 @@ BINARIES = [
     'app/src/main/res/raw/prayer_tone.ogg',
 ]
 BINARIES += ['app/src/main/assets/relics/r%02d.webp' % _i for _i in range(1, 96)]
+BINARIES += ['app/src/main/assets/library/img/%s.webp' % _n for _n in sorted(os.path.basename(_f)[:-5] for _f in glob.glob('app/src/main/assets/library/img/*.webp'))]
 BINARIES += ['app/src/main/res/drawable-nodpi/gem_p%d.jpg' % _i for _i in range(1, 12)]
 BINARIES += [
     'app/src/main/assets/quran/tafsir.txt.gz',
