@@ -150,6 +150,8 @@ jobs:
           adb root
           adb wait-for-device
           sleep 3
+          adb shell svc wifi disable
+          adb shell svc data disable
           adb shell am start -n $P/.MainActivity
           sleep 10
           adb shell am force-stop $P
