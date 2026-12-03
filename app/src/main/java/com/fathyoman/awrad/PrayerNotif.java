@@ -65,7 +65,8 @@ final class PrayerNotif {
         try {
             NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
             AwWidgets.init(c);
-            long now = System.currentTimeMillis();
+            long now = System.currentTimeMillis()
+                    + c.getApplicationContext().getSharedPreferences("pralert", 0).getLong("test_shift_ms", 0L);
             long[] t = AwDial.instants();
             int ni = 0;
             for (int i = 0; i < t.length; i++) {
