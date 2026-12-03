@@ -65,6 +65,8 @@ public class LibraryActivity extends Activity {
         }
     }
 
+    private FrameLayout veil;
+
     private void build() {
         FrameLayout root = new FrameLayout(this);
         Theme.apply(root);
@@ -85,6 +87,19 @@ public class LibraryActivity extends Activity {
             // الرئيسية: صفحة «مكتبة الوراق» داخل WebView. النافذة تُعرض أولاً ثم يُبنى الـ WebView
             // وتُحمّل الصفحة بعد أول إطار، حتى لا يتأخر ظهور الشاشة ببنائه.
             setContentView(root);
+            // إطار فوري: عنوان ومؤشر تحميل يظهران قبل الرف بدل شاشة بيضاء
+            veil = new FrameLayout(this);
+            veil.setBackgroundColor(Theme.bgTop());
+            LinearLayout box = new LinearLayout(this);
+            box.setOrientation(LinearLayout.VERTICAL);
+            box.setGravity(Gravity.CENTER);
+            box.addView(Ui.text(this, "المكتبة", 20f, Theme.GOLD));
+            box.addView(new android.widget.ProgressBar(this));
+            veil.addView(box, new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT,
+                    Gravity.CENTER));
+            root.addView(veil, new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
             StarFab.attach(this, root);
             final LinearLayout colRef = column;
             root.post(new Runnable() {
@@ -293,6 +308,9 @@ public class LibraryActivity extends Activity {
                     : "file:///android_asset/fonts/" + fn);
             data.put("theme", th);
             web.evaluateJavascript("try{awLibInit(" + data.toString() + ")}catch(e){}", null);
+            if (veil != null) {
+                veil.setVisibility(View.GONE);
+            }
             // سرعة: الكروت خارج الشاشة لا تُحسب ولا تُرسم، والصور تُفك عند الحاجة فقط
             web.evaluateJavascript("try{"
                     + "var st=document.createElement('style');"
