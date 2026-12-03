@@ -107,7 +107,9 @@ jobs:
           VERSION_CODE: ${{ github.run_number }}
           VERSION_NAME: "1.${{ github.run_number }}"
         run: |
-          export VERSION_CODE=$(( VERSION_CODE + 1000 ))
+          # local/manual builds reached 1375 (1.375); keep CI ahead of them
+          export VERSION_CODE=$(( VERSION_CODE + 1010 ))
+          export VERSION_NAME="1.$(( VERSION_CODE - 1000 ))"
           export JAVA_HOME="$JAVA_HOME"
           export BT="$ANDROID_HOME/build-tools/33.0.2"
           export PLATFORM="$ANDROID_HOME/platforms/android-33/android.jar"
