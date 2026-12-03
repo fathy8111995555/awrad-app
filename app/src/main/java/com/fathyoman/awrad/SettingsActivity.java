@@ -2119,44 +2119,120 @@ public class SettingsActivity extends Activity {
         });
     }
 
+    private static final int NAME_C = 0xFF8FE3C2;
+
+    /** One about paragraph; the Sheikh's name is coloured and bold, the wording is untouched. */
+    private TextView aboutPara(String text, float sp, int color, boolean center, float spacing) {
+        TextView t = new TextView(this);
+        android.text.SpannableString sp2 = new android.text.SpannableString(text);
+        String[] names = {"شيخنا", "أبو الإخلاص", "الشيخ"};
+        for (int k = 0; k < names.length; k++) {
+            int from = 0;
+            while (true) {
+                int at = text.indexOf(names[k], from);
+                if (at < 0) {
+                    break;
+                }
+                sp2.setSpan(new android.text.style.ForegroundColorSpan(Skin.c(NAME_C)), at, at + names[k].length(),
+                        android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                sp2.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), at, at + names[k].length(),
+                        android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                from = at + names[k].length();
+            }
+        }
+        t.setText(sp2);
+        t.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        t.setTextAlignment(center ? View.TEXT_ALIGNMENT_CENTER : View.TEXT_ALIGNMENT_VIEW_START);
+        t.setLineSpacing(0, spacing);
+        t.setTextColor(Skin.c(color));
+        t.setTextSize(sp);
+        return t;
+    }
+
+    /** Soft rounded panel inside the about card, optional gold bar on the reading-start side. */
+    private LinearLayout aboutPanel(LinearLayout card, int fill, int stroke, int topMarginDp) {
+        LinearLayout pn = new LinearLayout(this);
+        pn.setOrientation(LinearLayout.VERTICAL);
+        pn.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setCornerRadius(Ui.dp(this, 16));
+        bg.setColor(Skin.c(fill));
+        if (stroke != 0) {
+            bg.setStroke(Ui.dp(this, 1), Skin.c(stroke));
+        }
+        pn.setBackground(bg);
+        pn.setPadding(Ui.dp(this, 14), Ui.dp(this, 12), Ui.dp(this, 14), Ui.dp(this, 12));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = Ui.dp(this, topMarginDp);
+        card.addView(pn, lp);
+        return pn;
+    }
+
+    private static boolean isDua(String s) {
+        return s.startsWith("نسأل الله تعالى") || s.startsWith("اللهم ") || s.startsWith("وصلى الله");
+    }
+
+    private void aboutRule(LinearLayout card, int topDp, int botDp) {
+        View ln = new View(this);
+        ln.setBackgroundColor(Skin.c(0x55E0B84A));
+        LinearLayout.LayoutParams ll = new LinearLayout.LayoutParams(Ui.dp(this, 64), Ui.dp(this, 2));
+        ll.gravity = android.view.Gravity.CENTER_HORIZONTAL;
+        ll.topMargin = Ui.dp(this, topDp);
+        ll.bottomMargin = Ui.dp(this, botDp);
+        card.addView(ln, ll);
+    }
+
     private void aboutSection() {
         sech("عن التطبيق");
         LinearLayout card = card();
-        card.setPadding(Ui.dp(this, 18), Ui.dp(this, 18), Ui.dp(this, 18), Ui.dp(this, 18));
+        card.setPadding(Ui.dp(this, 16), Ui.dp(this, 18), Ui.dp(this, 16), Ui.dp(this, 18));
+        final int CREAM = 0xFFF5F0E1;
+        final int GOLD = 0xFFE0B84A;
         String[] ps = AboutText.PARAS;
-        for (int i = 0; i < ps.length; i++) {
-            boolean head = ps[i].startsWith("يا أحباب الطريق");
-            boolean last = i == ps.length - 1;
-            TextView t = new TextView(this);
-            t.setText(ps[i]);
-            t.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-            t.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-            t.setLineSpacing(0, 1.35f);
-            if (head) {
-                t.setTextColor(Skin.c(0xFFE0B84A));
-                t.setTextSize(18);
+        int n = ps.length;
+        for (int i = 0; i < n; i++) {
+            String s = ps[i];
+            boolean head = s.startsWith("يا أحباب الطريق");
+            boolean last = i == n - 1;
+            boolean unity = s.startsWith("وإنما الغاية من هذا العمل");
+            boolean dua = isDua(s);
+            if (i == 0) {
+                // opening paragraph: a touch larger, with a gold bar before it
+                TextView t = aboutPara(s, 16.5f, CREAM, false, 1.5f);
+                card.addView(t, new LinearLayout.LayoutParams(-1, -2));
+                aboutRule(card, 12, 4);
+            } else if (head) {
+                aboutRule(card, 14, 10);
+                TextView t = aboutPara(s, 19, GOLD, true, 1.3f);
                 t.setTypeface(t.getTypeface(), android.graphics.Typeface.BOLD);
+                card.addView(t, new LinearLayout.LayoutParams(-1, -2));
+                View sp = new View(this);
+                card.addView(sp, new LinearLayout.LayoutParams(-1, Ui.dp(this, 8)));
+            } else if (unity) {
+                LinearLayout pn = aboutPanel(card, 0x22E0B84A, 0x55E0B84A, 4);
+                pn.addView(aboutPara(s, 15.5f, CREAM, false, 1.5f), new LinearLayout.LayoutParams(-1, -2));
+            } else if (dua) {
+                // the three closing du'as share one tinted panel
+                LinearLayout pn = aboutPanel(card, 0x1AFFFFFF, 0x22FFFFFF, 10);
+                int j = i;
+                while (j < n - 1 && isDua(ps[j])) {
+                    TextView d = aboutPara(ps[j], 15, CREAM, false, 1.5f);
+                    LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(-1, -2);
+                    dl.bottomMargin = Ui.dp(this, (j + 1 < n - 1 && isDua(ps[j + 1])) ? 10 : 0);
+                    pn.addView(d, dl);
+                    j++;
+                }
+                i = j - 1;
             } else if (last) {
-                t.setTextColor(Skin.c(0xFFE0B84A));
-                t.setTextSize(13);
-                t.setGravity(android.view.Gravity.CENTER);
-                t.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
+                aboutRule(card, 16, 10);
+                TextView t = aboutPara(s, 13.5f, GOLD, true, 1.5f);
+                card.addView(t, new LinearLayout.LayoutParams(-1, -2));
             } else {
-                t.setTextColor(Skin.c(0xFFF5F0E1));
-                t.setTextSize(15);
+                TextView t = aboutPara(s, 15, CREAM, false, 1.5f);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+                lp.topMargin = Ui.dp(this, 10);
+                card.addView(t, lp);
             }
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-            lp.bottomMargin = Ui.dp(this, last ? 0 : 12);
-            if (last) {
-                lp.topMargin = Ui.dp(this, 6);
-                View ln = new View(this);
-                ln.setBackgroundColor(Skin.c(0x66E0B84A));
-                LinearLayout.LayoutParams ll = new LinearLayout.LayoutParams(-1, Ui.dp(this, 1));
-                ll.topMargin = Ui.dp(this, 6);
-                ll.bottomMargin = Ui.dp(this, 8);
-                card.addView(ln, ll);
-            }
-            card.addView(t, lp);
         }
         if (DevMode.on(this) || Data.adminSessionActive()) {
             int vc = 0;
