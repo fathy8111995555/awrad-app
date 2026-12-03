@@ -1103,7 +1103,11 @@ public class MenuActivity extends Activity {
         colored = new LinearLayout(this);
         colored.setOrientation(LinearLayout.VERTICAL);
         colored.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-        colored.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{Skin.c(0xFF0B3A2D), Skin.c(0xFF072A20), Skin.c(0xFF04170F)}));
+        if (ThemeMenu.on()) {
+            colored.setBackground(Skin.bg(this));
+        } else {
+            colored.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{Skin.c(0xFF0B3A2D), Skin.c(0xFF072A20), Skin.c(0xFF04170F)}));
+        }
 
         // ---- header: circle search icon + title/sub on the right, X on the left
         LinearLayout head = new LinearLayout(this);
@@ -1192,9 +1196,13 @@ public class MenuActivity extends Activity {
         rowsList.setDividerHeight(0);
         rowsList.setSelector(new android.graphics.drawable.ColorDrawable(Skin.c(0x00000000)));
         rowsList.setClipToPadding(false);
-        rowsList.setPadding(Ui.dp(this, 14), Ui.dp(this, 0), Ui.dp(this, 14), Ui.dp(this, 4));
+        final int fin = ThemeMenu.on() ? ThemeMenu.frameInset(this) : 0;
+        rowsList.setPadding(Ui.dp(this, 14) + fin, Ui.dp(this, 0), Ui.dp(this, 14) + fin, Ui.dp(this, 4));
         rowsList.setVerticalScrollBarEnabled(false);
         rowsList.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        if (ThemeMenu.on()) {
+            rowsList.addHeaderView(ThemeMenu.header(this), null, false);
+        }
         rowsList.addHeaderView(infoBlock(), null, false);
         rowsList.setAdapter(new android.widget.BaseAdapter() {
             @Override
@@ -1220,6 +1228,7 @@ public class MenuActivity extends Activity {
             public View getView(int p, View convert, ViewGroup parent) {
                 final boolean isNat = p < nat.length;
                 final int p0 = p;
+                rowPos = p0;
                 if (!isNat) {
                     p -= nat.length;
                 }
@@ -1377,7 +1386,23 @@ public class MenuActivity extends Activity {
         LinearLayout.LayoutParams dlLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 58));
         dlLp.setMargins(0, Ui.dp(this, 10), 0, 0);
-        bottom.addView(dlAll, dlLp);
+        if (ThemeMenu.on()) {
+            ThemeMenu.styleBottom(this, personal, nb, srch, st, dlAll, dlIc, dlTx, hair2);
+            bottom.setPadding(Ui.dp(this, 14) + fin, Ui.dp(this, 8), Ui.dp(this, 14) + fin, Ui.dp(this, 14) + fin);
+        }
+        if (Skin.rich() == 3) {
+            LinearLayout hr = new LinearLayout(this);
+            hr.setOrientation(LinearLayout.HORIZONTAL);
+            hr.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+            hr.setGravity(Gravity.CENTER_VERTICAL);
+            hr.addView(dlAll, new LinearLayout.LayoutParams(0, Ui.dp(this, 58), 1f));
+            LinearLayout.LayoutParams slp3 = new LinearLayout.LayoutParams(Ui.dp(this, 52), Ui.dp(this, 52));
+            slp3.setMargins(Ui.dp(this, 8), 0, 0, 0);
+            hr.addView(new ThemeMenu.Seal(this), slp3);
+            bottom.addView(hr, dlLp);
+        } else {
+            bottom.addView(dlAll, dlLp);
+        }
 
         LinearLayout fetch = bigDrawerButton("تحميل الأوراد المطلوبة", R.drawable.ic_scroll_down,
                 Skin.c(0xFFB26A1B), Skin.c(0xFF2A1400));
@@ -1490,6 +1515,8 @@ public class MenuActivity extends Activity {
             R.drawable.ic_dr_gear};
 
     /** One tinted rounded row: label on the right, colored icon at its side. */
+    private int rowPos;
+
     private View drawerRow(final JSONObject item, int index) {
         final int tint = ROW_TINTS[index % ROW_TINTS.length];
         final int accent = ROW_ACCENTS[index % ROW_ACCENTS.length];
@@ -1637,6 +1664,9 @@ public class MenuActivity extends Activity {
         if (cp instanceof View) {
             ((View) cp).setLayoutParams(new android.widget.AbsListView.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, Math.round(76 * rs))));
+        }
+        if (ThemeMenu.on()) {
+            ThemeMenu.styleRow(this, row, rowPos, rs, kind);
         }
     }
 

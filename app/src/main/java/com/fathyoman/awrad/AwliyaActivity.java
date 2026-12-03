@@ -38,7 +38,7 @@ public class AwliyaActivity extends Activity {
 
             @Override
             public void onPageFinished(WebView v, String url) {
-                
+                Skin.applyWeb(v);
             }
 
             @Override

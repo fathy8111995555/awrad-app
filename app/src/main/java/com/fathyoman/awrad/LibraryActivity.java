@@ -98,6 +98,7 @@ public class LibraryActivity extends Activity {
                 @Override
                 public void onPageFinished(WebView view, String url) {
                     injectLib();
+                    Skin.applyWeb(view);
                 }
             });
             w.addJavascriptInterface(new LibBridge(), "AwLib");

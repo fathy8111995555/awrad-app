@@ -45,16 +45,20 @@ public final class Skin {
             INK = "ink", SAHR = "sahr", SEA = "sea", AMETHYST = "amethyst", COPPER = "copper",
             OLIVE = "olive", MASHRABIYA = "mashrabiya", SILVER = "silver",
             AURORA = "aurora", DUSK = "dusk", LAPIS = "lapis", JADE = "jade", RUBY = "ruby",
-            DAWN = "dawn", QAHWA = "qahwa", TURQ = "turq", SAFFRON = "saffron", BERRY = "berry";
-    public static final String[] KEYS = {CLASSIC, EMERALD, NOOR, PARCH, COSMIC, SAND, ROSE, OASIS,
+            DAWN = "dawn", QAHWA = "qahwa", TURQ = "turq", SAFFRON = "saffron", BERRY = "berry",
+            ROYAL = "royal", CNIGHT = "cnight", MANU = "manu", MARBLE = "marble", ZELLIGE = "zellige";
+    public static final String[] KEYS = {CLASSIC, ROYAL, CNIGHT, MANU, MARBLE, ZELLIGE, EMERALD, NOOR, PARCH, COSMIC, SAND, ROSE, OASIS,
             INK, SAHR, SEA, AMETHYST, COPPER, OLIVE, MASHRABIYA, SILVER,
             AURORA, DUSK, LAPIS, JADE, RUBY, DAWN, QAHWA, TURQ, SAFFRON, BERRY};
-    public static final String[] NAMES = {"الحالي", "الزمرد والذهب", "نور منتصف الليل", "مخطوطة على رق", "ذكر كوني",
+    public static final String[] NAMES = {"الحالي", "الزمرد الملكي والذهب", "ليل كوني", "مخطوطة مزخرفة", "رخام أبيض وذهب", "زليج أندلسي", "الزمرد والذهب", "نور منتصف الليل", "مخطوطة على رق", "ذكر كوني",
             "رمال الصحراء", "وردة الشفق", "واحة النخيل", "مداد وورق", "سحر عنابي", "بحر الليل",
             "جمشت الليل", "نحاس وعاج", "ظل الزيتون", "مشربية", "فضة وسحاب",
             "شفق قطبي", "مرجان الغروب", "لازورد وذهب", "يشم الصباح", "ياقوت الليل",
             "سحاب الفجر", "قهوة عربية", "فيروز البحر", "عسل وزعفران", "توت الليل"};
-    public static final String[] NOTES = {"الشكل المعتاد للتطبيق", "زمرد عميق وخطوط ذهبية، هادئ ومهيب",
+    public static final String[] NOTES = {"الشكل المعتاد للتطبيق",
+            "زمرد عميق وذهب ملكي وزخرفة هندسية", "ليل بنفسجي وسحب وهلال ذهبي وزجاج متوهج",
+            "رق قديم وإطار مزخرف وختم شمع", "رخام أبيض وعروق ذهبية وبطاقات ناصعة",
+            "زليج أندلسي وقوس خشب منقوش وفوانيس", "زمرد عميق وخطوط ذهبية، هادئ ومهيب",
             "ليل أزرق وتوهج فضي ذهبي ناعم", "ورق قديم وإطار مخطوطة", "فضاء ونجوم وزجاج متوهج",
             "رمال دافئة وطمأنينة الصباح", "وردي ناعم كأول الشفق", "خضرة الواحة وظلالها",
             "ورق أبيض ومداد صافٍ", "عنابي دافئ كوقت السحر", "أمواج هادئة في ليل البحر",
@@ -139,6 +143,7 @@ public final class Skin {
         int bgTop, bgBottom;
         int bar0, bar1, line;
         int deco; // زخرفة الخلفية المرسومة (42616942)
+        int rich; // 0 = no rich menu; 1..5 = the five designed looks (ThemeMenu)
     }
 
     static final int DECO_NONE = 0, DECO_DUNES = 1, DECO_PETALS = 2, DECO_LATTICE = 3,
@@ -150,7 +155,35 @@ public final class Skin {
         t.dark = true;
         t.radius = 20;
         t.stroke = 1;
-        if (EMERALD.equals(key)) {
+        if (ROYAL.equals(key)) {
+            t.s0 = 0xFF082A21; t.s1 = 0xFF0B3629; t.s2 = 0xFF0F4535;
+            t.text = 0xFFF6EBCB; t.dim = 0xFFC3D3BC; t.accent = 0xFFD9B45A; t.edge = 0xFFD9B45A; t.glow = 0x00000000;
+            t.bar0 = 0xFF0B3629; t.bar1 = 0xFF082A21; t.line = 0xFFD9B45A;
+            t.radius = 18; t.stroke = 2; t.bgTop = 0xFF0C3B2E; t.bgBottom = 0xFF082A21; t.rich = 1;
+        } else if (CNIGHT.equals(key)) {
+            t.s0 = 0xFF0A0B2A; t.s1 = 0xE0191A48; t.s2 = 0xE0282466;
+            t.text = 0xFFFFFFFF; t.dim = 0xFFC9C4EA; t.accent = 0xFFD9B35A; t.edge = 0x73FFDC96; t.glow = 0x336A4BD0;
+            t.bar0 = 0xFF1C1A52; t.bar1 = 0xFF0A0B2A; t.line = 0xFFD9B35A;
+            t.radius = 14; t.stroke = 1; t.bgTop = 0xFF0E0F38; t.bgBottom = 0xFF070820; t.rich = 2;
+        } else if (MANU.equals(key)) {
+            t.dark = false;
+            t.s0 = 0xFFE6D4A8; t.s1 = 0xFFF6EBD0; t.s2 = 0xFFDCC692;
+            t.text = 0xFF2B1B10; t.dim = 0xFF7A6240; t.accent = 0xFF9A7418; t.edge = 0xCCC9A24B; t.glow = 0x00000000;
+            t.bar0 = 0xFF1F6F73; t.bar1 = 0xFF17575B; t.line = 0xFFC9A24B;
+            t.radius = 8; t.stroke = 1; t.bgTop = 0xFFF1E4C4; t.bgBottom = 0xFFE6D3A4; t.rich = 3;
+        } else if (MARBLE.equals(key)) {
+            t.dark = false;
+            t.s0 = 0xFFECE6D8; t.s1 = 0xFFFFFDF8; t.s2 = 0xFFF1EADB;
+            t.text = 0xFF1A1A1A; t.dim = 0xFF6E6558; t.accent = 0xFFB08A38; t.edge = 0xAAC9A456; t.glow = 0x00000000;
+            t.bar0 = 0xFFC9A456; t.bar1 = 0xFFA57D2F; t.line = 0xFFE9D18A;
+            t.radius = 14; t.stroke = 1; t.bgTop = 0xFFF7F3EC; t.bgBottom = 0xFFEAE4D6; t.rich = 4;
+        } else if (ZELLIGE.equals(key)) {
+            t.dark = false;
+            t.s0 = 0xFFE9DAB4; t.s1 = 0xFFF6EBD2; t.s2 = 0xFFE8CBA0;
+            t.text = 0xFF3A2414; t.dim = 0xFF7A5A3A; t.accent = 0xFF9A5A2E; t.edge = 0xCC8A5A35; t.glow = 0x00000000;
+            t.bar0 = 0xFF14707C; t.bar1 = 0xFF0E5560; t.line = 0xFFE8C35E;
+            t.radius = 10; t.stroke = 2; t.bgTop = 0xFFF4E9D0; t.bgBottom = 0xFFEADCB8; t.rich = 5;
+        } else if (EMERALD.equals(key)) {
             t.s0 = 0xFF06382C; t.s1 = 0xFF0C5640; t.s2 = 0xFF147155;
             t.text = 0xFFFBF4DF; t.dim = 0xFFB9D6C4; t.accent = 0xFFEBCB78; t.edge = 0xCCE6C46A; t.glow = 0x00000000;
             t.bar0 = 0xFF0E6B4F; t.bar1 = 0xFF074A37; t.line = 0xFFEBCB78;
@@ -397,6 +430,12 @@ public final class Skin {
         return t == null ? classic : t.edge;
     }
 
+    /** 0 for the older looks; 1..5 for the five designed looks that restyle the side menu (ThemeMenu). */
+    public static int rich() {
+        T t = t();
+        return t == null ? 0 : t.rich;
+    }
+
     public static boolean dark() {
         T t = t();
         return t == null || t.dark;
@@ -586,6 +625,8 @@ public final class Skin {
                     p.setColor(0xFFFFF8E0);
                     cv.drawCircle(cx, cy, dp(1.4f), p);
                 }
+            } else if (t.rich > 0) {
+                ThemeArt.drawBg(cv, p, ctx, key, w, h);
             } else {
                 drawDeco(cv, w, h, r);
             }
