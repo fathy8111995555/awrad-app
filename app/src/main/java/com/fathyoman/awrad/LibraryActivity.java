@@ -308,9 +308,9 @@ public class LibraryActivity extends Activity {
                     : "file:///android_asset/fonts/" + fn);
             data.put("theme", th);
             web.evaluateJavascript("try{awLibInit(" + data.toString() + ")}catch(e){}", null);
-            if (veil != null) {
-                veil.setVisibility(View.GONE);
-            }
+            // طبقة التحميل تُشال بردّ من الصفحة نفسها بعد الرسم، لا بمؤقت
+            web.evaluateJavascript("try{requestAnimationFrame(function(){requestAnimationFrame("
+                    + "function(){try{AwLib.ready()}catch(e){}})})}catch(e){try{AwLib.ready()}catch(e){}}", null);
             // سرعة: الكروت خارج الشاشة لا تُحسب ولا تُرسم، والصور تُفك عند الحاجة فقط
             web.evaluateJavascript("try{"
                     + "var st=document.createElement('style');"
@@ -327,6 +327,19 @@ public class LibraryActivity extends Activity {
 
     /** جسر صفحة الوراق: فتح القارئ، بطاقة بيانات الكتاب (مشرف)، وحفظ قائمة القراءة. */
     private class LibBridge {
+        /** تصل من الصفحة بعد ما الرف يرسم أول إطار فعلي. */
+        @JavascriptInterface
+        public void ready() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    if (veil != null) {
+                        veil.setVisibility(View.GONE);
+                    }
+                }
+            });
+        }
+
         /** edit 5 page actions: back, import, download books (with the download-all confirmation), index, advanced search, new book. */
         @JavascriptInterface
         public void back() {
