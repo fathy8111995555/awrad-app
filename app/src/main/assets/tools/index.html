@@ -21035,7 +21035,7 @@ cat:function(i){showCat(i)},nmi:function(i){var e=$('awpNmM');if(e)e.textContent
 use:function(i,j){var a=CAT[i][2][j];S.c={n:0,t:a[1],r:0,l:a[0]};sv();tab='ctr';render()}};
 var o=window.switchTab;
 window.switchTab=function(t){var v=$('plusView');if(v)v.classList.add('hidden');
- if(t==='plus'){o('plus');if(v)v.classList.remove('hidden');var a=$('appTitle');if(a)a.innerText='مواعيد الصلاة واتجاه القبلة';var h=$('dhikrHeaderActions');if(h)h.classList.add('hidden');render()}else o(t)};
+ try{var hh0=document.querySelector('body>header');if(hh0)hh0.style.display=(t==='plus'?'none':'')}catch(e){}if(t==='plus'){o('plus');if(v)v.classList.remove('hidden');var a=$('appTitle');if(a)a.innerText='مواعيد الصلاة واتجاه القبلة';var h=$('dhikrHeaderActions');if(h)h.classList.add('hidden');render()}else o(t)};
 window.AWPC={S:S,sv:sv,dk:dk,E:E,times:times,LC:LC,nm:nm,f:f,P:P,render:function(){render()}};
 })();
 
