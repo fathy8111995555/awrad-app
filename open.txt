@@ -1,0 +1,21 @@
+Starting: Intent { cmp=com.fathyoman.awrad/.LibraryActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.fathyoman.awrad/.LibraryActivity
+TotalTime: 1245
+WaitTime: 1250
+Complete
+Starting: Intent { cmp=com.fathyoman.awrad/.LibraryActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.fathyoman.awrad/.LibraryActivity
+TotalTime: 1201
+WaitTime: 1202
+Complete
+Starting: Intent { cmp=com.fathyoman.awrad/.LibraryActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.fathyoman.awrad/.LibraryActivity
+TotalTime: 1354
+WaitTime: 1356
+Complete
