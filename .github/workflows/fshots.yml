@@ -1,0 +1,251 @@
+name: fshots
+on:
+  push:
+    branches: [f-after]
+permissions:
+  contents: write
+  actions: read
+env:
+  ASSETS_URL_1: ${{ secrets.ASSETS_URL_1 }}
+  ASSETS_URL_2: ${{ secrets.ASSETS_URL_2 }}
+  ASSETS_URL_3: ${{ secrets.ASSETS_URL_3 }}
+  KEY_ALIAS: awrad
+jobs:
+  apk:
+    name: build apk
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: android sdk
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platforms;android-33" "build-tools;33.0.2" > /dev/null
+          echo "$ANDROID_HOME/build-tools/33.0.2" >> "$GITHUB_PATH"
+
+      - name: assets
+        run: |
+          mkdir -p app/src/main/assets
+          for url in "$ASSETS_URL_1" "$ASSETS_URL_2" "$ASSETS_URL_3"; do
+            curl -sSL --retry 3 "$url" -o /tmp/part.zip
+            python3 -c "import zipfile; z=zipfile.ZipFile('/tmp/part.zip'); z.extractall('app/src/main/assets'); print(len(z.namelist()),'files')"
+          done
+          test -f app/src/main/assets/pages.json
+          test -f app/src/main/assets/manifest.json
+
+      - name: awliya pack (people guide, text and webp photos)
+        run: |
+          cat awliya_zip_1.txt awliya_zip_2.txt | base64 -d > /tmp/awliya.zip
+          mkdir -p app/src/main/assets/awliya
+          python3 -c "import zipfile; z=zipfile.ZipFile('/tmp/awliya.zip'); z.extractall('app/src/main/assets/awliya'); print(len(z.namelist()),'awliya files')"
+          test -f app/src/main/assets/awliya/index.html
+
+      - name: awliya removed-data guard (stops the build if deleted cards or photos came back)
+        run: python3 tools/check_awliya_removed.py app/src/main/assets/awliya
+
+      - name: verify assets are complete
+        run: |
+          python3 - <<'PY'
+          import json, os, hashlib, sys
+          a = 'app/src/main/assets'
+          pages = json.load(open(os.path.join(a, 'pages2.json')))['pages']
+          missing, badhash = [], []
+          for pid, p in pages.items():
+              for t in (p.get('texts') or []):
+                  f = t.get('file', '')
+                  fp = os.path.join(a, f)
+                  if not os.path.exists(fp):
+                      missing.append(f)
+                      continue
+                  want = t.get('sha256')
+                  if want and hashlib.sha256(open(fp, 'rb').read()).hexdigest() != want:
+                      badhash.append(f)
+              for im in (p.get('images') or []):
+                  if not os.path.exists(os.path.join(a, im)):
+                      missing.append(im)
+          ntext = sum(1 for p in pages.values() if p.get('texts'))
+          print('pages', len(pages), 'pages with text', ntext, 'missing', len(missing), 'bad hashes', len(badhash))
+          if missing:
+              print('MISSING', missing[:20])
+              sys.exit('asset bundle is missing page files')
+          if badhash:
+              print('BADHASH', badhash[:20])
+              sys.exit('asset bundle has wrong text hashes')
+          if len(pages) < 250 or ntext < 230:
+              sys.exit('asset bundle looks stale: %d pages, %d with text' % (len(pages), ntext))
+          PY
+
+      - name: unpack source
+        run: |
+          python3 unpack.py
+          test -f app/src/main/AndroidManifest.xml
+          test -d app/src/main/java/com/fathyoman/awrad
+
+      - name: signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/keys"
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/keys/release.jks"
+          echo "KS=$RUNNER_TEMP/keys/release.jks" >> "$GITHUB_ENV"
+          echo "KS_PASS=$KEYSTORE_PASS" >> "$GITHUB_ENV"
+
+      - name: build
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+          VERSION_NAME: "1.${{ github.run_number }}"
+        run: |
+          # local/manual builds reached 1375 (1.375); keep CI ahead of them
+          export VERSION_CODE=$(( VERSION_CODE + 1010 ))
+          export VERSION_NAME="1.$(( VERSION_CODE - 1000 ))"
+          export JAVA_HOME="$JAVA_HOME"
+          export BT="$ANDROID_HOME/build-tools/33.0.2"
+          export PLATFORM="$ANDROID_HOME/platforms/android-33/android.jar"
+          python3 tools/check_manifest.py .
+          bash build.sh
+          python3 tools/verify_apk.py build/awrad.apk
+          sha256sum build/awrad.apk
+          "$ANDROID_HOME/build-tools/33.0.2/aapt2" dump xmltree --file AndroidManifest.xml build/awrad.apk | grep -c 'E: activity'
+
+      - name: upload apk artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Awrad-apk
+          path: build/awrad.apk
+          retention-days: 14
+          if-no-files-found: error
+  shots:
+    name: skin screenshots
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    needs: apk
+    steps:
+      - name: kvm
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: apk
+        uses: actions/download-artifact@v4
+        with:
+          name: Awrad-apk
+          path: apk
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: script
+        run: |
+          mkdir -p shots
+          cat > /tmp/skin.sh <<'EOF'
+          P=com.fathyoman.awrad
+          S=$GITHUB_WORKSPACE/shots
+          shot() { adb exec-out screencap -p > "$S/$1.png"; }
+          adb install -r $GITHUB_WORKSPACE/apk/awrad.apk
+          adb shell pm grant $P android.permission.POST_NOTIFICATIONS
+          adb root
+          adb wait-for-device
+          sleep 3
+          adb shell svc wifi disable
+          adb shell svc data disable
+          adb shell am start -n $P/.MainActivity
+          sleep 10
+          adb shell am force-stop $P
+          U=$(adb shell stat -c %u /data/data/$P | tr -d '\r')
+          setskin() {
+            adb shell am force-stop $P
+            adb shell "printf '<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\" ?>\n<map><string name=\"skin\">$1</string></map>\n' > /data/data/$P/shared_prefs/awrad_theme.xml; chown $U:$U /data/data/$P/shared_prefs/awrad_theme.xml; chmod 660 /data/data/$P/shared_prefs/awrad_theme.xml; restorecon /data/data/$P/shared_prefs/awrad_theme.xml"
+          }
+          python3 - <<'PYEOF'
+          N=300
+          objs=[]
+          kids=" ".join("%d 0 R"%(4+2*i) for i in range(N))
+          objs.append("<< /Type /Catalog /Pages 2 0 R >>")
+          objs.append("<< /Type /Pages /Kids [%s] /Count %d >>"%(kids,N))
+          objs.append("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>")
+          for i in range(N):
+              c="0.2 0.2 0.6 RG 3 w 30 30 535 782 re S BT /F1 60 Tf 200 420 Td (Page %d) Tj ET\n"%(i+1)
+              for k in range(40):
+                  c+="BT /F1 12 Tf 50 %d Td (line %d of page %d  sample text sample text sample text) Tj ET\n"%(790-k*14,k,i+1)
+              objs.append("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents %d 0 R >>"%(5+2*i))
+              objs.append("<< /Length %d >>\nstream\n%sendstream"%(len(c),c))
+          out=b"%PDF-1.4\n";offs=[]
+          for n,o in enumerate(objs):
+              offs.append(len(out));out+=("%d 0 obj\n%s\nendobj\n"%(n+1,o)).encode()
+          x=len(out);out+=("xref\n0 %d\n0000000000 65535 f \n"%(len(objs)+1)).encode()
+          for o in offs: out+=("%010d 00000 n \n"%o).encode()
+          out+=("trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n"%(len(objs)+1,x)).encode()
+          open('/tmp/t.pdf','wb').write(out)
+          import json
+          idx=json.dumps({"t":{"id":"t","title":"Test","file":"t.pdf","type":"pdf","pages":N,"added":1}}).replace('"','&quot;')
+          open('/tmp/lib.xml','w').write('<?xml version="1.0" encoding="utf-8" standalone="yes" ?>\n<map><string name="index">%s</string></map>\n'%idx)
+          PYEOF
+          adb shell am force-stop $P
+          adb shell mkdir -p /data/data/$P/files/library /data/data/$P/shared_prefs
+          adb push /tmp/t.pdf /data/data/$P/files/library/t.pdf
+          adb push /tmp/lib.xml /data/data/$P/shared_prefs/awrad_library.xml
+          adb shell "chown -R $U:$U /data/data/$P/files/library /data/data/$P/shared_prefs/awrad_library.xml; chmod 660 /data/data/$P/shared_prefs/awrad_library.xml; restorecon -R /data/data/$P"
+          adb shell wm size 1092x2400
+          adb shell wm density 420
+          : > $S/open_times.txt
+          for i in 1 2 3 4 5; do
+            adb shell am force-stop $P
+            sleep 2
+            adb shell "am start -W -n $P/.BookReaderActivity --es book t --ei page 0" | grep -E "ThisTime|TotalTime|WaitTime" | tr '\n' ' ' >> $S/open_times.txt
+            echo >> $S/open_times.txt
+            sleep 3
+          done
+          cat $S/open_times.txt
+          adb logcat -c
+          adb shell am force-stop $P
+          adb shell "am start -W -n $P/.BookReaderActivity --es book t --ei page 0"
+          sleep 4
+          for d in 1 2 3; do adb shell input swipe 200 1200 900 1200 120; sleep 2; done
+          for d in 1 2 3; do adb shell input swipe 900 1200 200 1200 120; sleep 2; done
+          adb logcat -d -s PDFPAGE > $S/pdfpage.txt
+          cat $S/pdfpage.txt
+          sleep 1
+          shot f_open
+          adb shell input swipe 200 1200 900 1200 120
+          sleep 1
+          shot f_after_swipe
+          adb shell input tap 540 1200
+          adb shell input tap 540 1200
+          sleep 1
+          shot f_zoom
+          adb shell wm size 840x1700
+          adb shell am force-stop $P
+          adb shell "am start -n $P/.BookReaderActivity --es book t --ei page 0"
+          sleep 5
+          shot f_w320
+          adb logcat -d > $S/logcat.txt
+          EOF
+          echo done
+      - name: run
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: default
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          script: bash /tmp/skin.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: f-shots-f-after
+          path: shots
+      - name: publish shots branch
+        if: always()
+        run: |
+          cd shots
+          git init -q
+          git checkout -q -b f-shots-f-after
+          git add -A
+          git -c user.email=ci@example.com -c user.name=ci commit -qm f-shots-f-after
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" f-shots-f-after
