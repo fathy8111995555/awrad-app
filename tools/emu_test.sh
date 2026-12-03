@@ -252,12 +252,24 @@ provider_on
 
 provider_on
 
-echo "=== leg9: awliya card redesign (batch1 g80) ==="
+echo "=== leg9: awliya card redesign (batch1 g80 + batch2 g81) ==="
+adb shell am force-stop $PKG >/dev/null 2>&1
+adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1
+sleep 1
+adb logcat -c
 adb shell am start -n $PKG/com.fathyoman.awrad.AwliyaActivity --es id nb_q12522672 --es js "document.querySelectorAll(\".dc.cards .f\").length+\" fcards | dh-chips \"+document.querySelectorAll(\".dh .chip\").length+\" | AWL \"+(typeof AWL!==\"undefined\"?\"ok\":\"none\")+\" | AWCJ \"+(typeof AWCJ!==\"undefined\"?Object.keys(AWCJ).length:\"none\")" >/dev/null 2>&1
 sleep 13
 shot 90-awliya-card-needsreview
-adb logcat -d -s AWLDBG:I > "$RES/logcat-leg9.txt" 2>/dev/null
-tail -3 "$RES/logcat-leg9.txt" 2>/dev/null
+adb logcat -d -s AWLDBG:I > "$RES/logcat-leg9a.txt" 2>/dev/null
+tail -3 "$RES/logcat-leg9a.txt" 2>/dev/null
+adb shell am force-stop $PKG >/dev/null 2>&1
+sleep 1
+adb logcat -c
+adb shell am start -n $PKG/com.fathyoman.awrad.AwliyaActivity --es id nb_q1382249 --es js "document.querySelectorAll(\".dc.cards .f\").length+\" fcards | dh-chips \"+document.querySelectorAll(\".dh .chip\").length+\" | AWL \"+(typeof AWL!==\"undefined\"?\"ok\":\"none\")+\" | AWCJ \"+(typeof AWCJ!==\"undefined\"?Object.keys(AWCJ).length:\"none\")" >/dev/null 2>&1
+sleep 13
+shot 91-awliya-card-batch2
+adb logcat -d -s AWLDBG:I > "$RES/logcat-leg9b.txt" 2>/dev/null
+tail -3 "$RES/logcat-leg9b.txt" 2>/dev/null
 
 echo "=== done ==="
 ls -l "$RES"
