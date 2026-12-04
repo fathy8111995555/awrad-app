@@ -9,9 +9,9 @@ permissions:
 
 env:
   UPDATES_REPO: fathyoman/awrad-updates
-  WANT_SHA: aebe2f2151581653e45cb5f9089854980501b404bb2512fc81a571a7e2e96912
-  WANT_VC: "1407"
-  WANT_VN: "1.407-test"
+  WANT_SHA: ef772b09ab330f0e72f2522e7fdb8e56571cdd769dd768ec1f30672e2f191603
+  WANT_VC: "1408"
+  WANT_VN: "1.408-test"
 
 jobs:
   publish:
@@ -23,7 +23,7 @@ jobs:
         run: |
           set -e
           mkdir -p /tmp/new
-          gh release download v1.407-test -R "$GITHUB_REPOSITORY" -p awrad.apk -D /tmp/new --clobber
+          gh release download v1.408-test -R "$GITHUB_REPOSITORY" -p awrad.apk -D /tmp/new --clobber
           sha=$(sha256sum /tmp/new/awrad.apk | cut -d' ' -f1)
           size=$(stat -c %s /tmp/new/awrad.apk)
           echo "downloaded sha=$sha size=$size"
@@ -43,7 +43,7 @@ jobs:
           gh release delete apk-prev -R "$UPDATES_REPO" --cleanup-tag -y 2>/dev/null || true
           gh release create apk-prev -R "$UPDATES_REPO" \
             -t "النسخة السابقة (للرجوع)" \
-            -n "rollback copy of versionCode $prevvc, the build that was live before 1406" \
+            -n "rollback copy of versionCode $prevvc, the build that was live before 1.408" \
             /tmp/prev/awrad.apk /tmp/prev/apk.json
           echo "PREV_VC=$prevvc" >> "$GITHUB_ENV"
 
