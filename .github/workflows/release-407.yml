@@ -21,7 +21,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: c5ec7f56616addba4954d1cca56a59f6266f4b7a
+          ref: ${{ github.sha }}
 
       - uses: actions/setup-java@v4
         with:
@@ -175,14 +175,14 @@ jobs:
           mkdir -p /tmp/rel
           cp build/awrad.apk /tmp/rel/awrad.apk
           python3 - "$SHA" "$SIZE" <<'PY'
-          import json, sys, datetime
+          import json, sys, datetime, os
           sha, size = sys.argv[1], int(sys.argv[2])
           data = {
               "versionName": "1.407-test",
               "versionCode": 1407,
               "sha256": sha,
               "size": size,
-              "commit": "c5ec7f56616addba4954d1cca56a59f6266f4b7a",
+              "commit": os.environ.get("GITHUB_SHA", ""),
               "built": datetime.datetime.utcnow().strftime('%Y-%m-%dT%H:%M:%SZ'),
               "channel": False,
               "note": "test build for the phone; not on the update channel"
@@ -192,7 +192,7 @@ jobs:
           PY
           cd /tmp/rel
           sha256sum awrad.apk apk.json > SHA256SUMS
-          printf 'version=1.407-test\nversionCode=1407\napp_commit=c5ec7f5\nsha256=%s\nbuilt=%s\n' "$SHA" "$(date -u +%F)" > VERSION.txt
+          printf 'version=1.407-test\nversionCode=1407\napp_commit=${GITHUB_SHA:0:7}\nsha256=%s\nbuilt=%s\n' "$SHA" "$(date -u +%F)" > VERSION.txt
           gh release view v1.407-test -R "$REPO" > /dev/null 2>&1 || \
             gh release create v1.407-test -R "$REPO" \
               --target c5ec7f56616addba4954d1cca56a59f6266f4b7a \
