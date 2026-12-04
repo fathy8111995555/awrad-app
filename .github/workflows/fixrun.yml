@@ -1,0 +1,130 @@
+name: fixrun
+on:
+  push:
+    branches: [fix-run]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: apply patch and repack source bundle
+        run: |
+          git fetch -q origin fix-run
+          git show origin/fix-run:2-fixes.patch > /tmp/fixes.patch
+          git apply --index /tmp/fixes.patch
+          python3 tools/pack_repo.py | tail -2
+          git checkout -q -b fixes
+          git add -A
+          git -c user.email=ci@example.com -c user.name=ci commit -qm "Awrad fixes: PIN hardening, update signer check, update dialog timing, empty-state messages, awliya thumbs, backup rules, webview limits"
+          git push -f origin fixes
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: android sdk
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platforms;android-33" "build-tools;33.0.2" > /dev/null
+      - name: build test apk (throwaway key, not a release)
+        env:
+          KS_PASS: testpass123
+        run: |
+          export KS="$RUNNER_TEMP/test.jks"
+          export BT="$ANDROID_HOME/build-tools/33.0.2"
+          export PLATFORM="$ANDROID_HOME/platforms/android-33/android.jar"
+          export VERSION_CODE=1397 VERSION_NAME=1.397-fixtest
+          python3 tools/check_manifest.py .
+          bash build.sh 2>&1 | tee build.log
+          mkdir -p out && cp build/awrad.apk out/awrad-fixtest.apk
+          cp build.log out/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fixtest-apk
+          path: out/
+          retention-days: 3
+  emu:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: |
+            tools/emu_tap.py
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: fixtest-apk
+          path: apk
+      - name: kvm
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: script
+        run: |
+          mkdir -p out
+          cat > /tmp/t.sh <<'SH'
+          set -u
+          P=com.fathyoman.awrad
+          O=out
+          adb install -r -g apk/awrad-fixtest.apk > $O/install.txt 2>&1; cat $O/install.txt
+          adb shell dumpsys package $P | grep -E "versionName|versionCode" > $O/version.txt
+          adb logcat -c
+          shot(){ adb exec-out screencap -p > "$O/$1.png"; }
+          dump(){ adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb exec-out cat /sdcard/u.xml > "$O/$1.xml" 2>/dev/null; }
+          chk(){ n=$(adb logcat -d | grep -cE "FATAL EXCEPTION|ANR in $P"); echo "$1 crashes=$n" >> $O/crashes.txt; adb logcat -c; }
+          adb shell am start -n $P/.MenuActivity; sleep 1; shot 001_launch_1s
+          sleep 1; shot 002_launch_2s
+          sleep 9; shot 003_launch_11s; dump 003_launch_11s; chk launch
+          adb shell am force-stop $P
+          adb shell am start -n $P/.JawahirActivity > $O/jawahir_external_start.txt 2>&1; cat $O/jawahir_external_start.txt
+          adb shell am force-stop $P
+          adb shell am start -n $P/.AudioLibraryActivity >/dev/null 2>&1; sleep 8; shot 010_audio; dump 010_audio; chk audio
+          cp $O/010_audio.xml /tmp/ui.xml
+          xy=$(python3 tools/emu_tap.py "افتح الإعدادات") && { echo "button at $xy" > $O/audio_btn.txt; adb shell input tap $xy; sleep 5; shot 011_audio_to_settings; chk audio_btn; } || echo "button not found" > $O/audio_btn.txt
+          adb shell am force-stop $P
+          adb shell am start -n $P/.CollectionsActivity >/dev/null 2>&1; sleep 8; shot 020_collections; chk collections
+          adb shell am force-stop $P
+          adb shell am start -n $P/.LibraryActivity >/dev/null 2>&1; sleep 10; shot 030_library; chk library
+          adb shell am force-stop $P
+          adb shell am start -n $P/.AwliyaActivity --es id ali >/dev/null 2>&1; sleep 8; shot 040_awliya_card; chk awliya_card
+          adb shell am force-stop $P
+          adb shell am start -n $P/.AwliyaActivity >/dev/null 2>&1; sleep 8; shot 041_awliya_list; chk awliya_list
+          adb shell am force-stop $P
+          adb shell am start -n $P/.AdminActivity >/dev/null 2>&1; sleep 6; shot 050_admin; dump 050_admin; chk admin
+          for A in MenuActivity SettingsActivity TasbeehActivity QuranActivity ToolsActivity SufiGuideActivity IrshadActivity PageActivity BackupActivity CalendarActivity NotebookActivity; do
+            adb shell am force-stop $P
+            adb shell am start -n $P/.$A >/dev/null 2>&1; sleep 8; shot "100_$A"; chk $A
+          done
+          adb logcat -d | grep -E "FATAL EXCEPTION" -A12 | head -200 > $O/fatal.txt
+          adb logcat -d | grep -E "update refused|webview refused" > $O/applog.txt
+          echo TOUR_DONE > $O/done.txt
+          SH
+      - name: emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: default
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          script: bash /tmp/t.sh
+      - name: publish
+        if: always()
+        run: |
+          cd out
+          git init -q
+          git checkout -q -b fixes-results
+          git add -A
+          git -c user.email=ci@example.com -c user.name=ci commit -qm "fix test results [skip ci]" || true
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" fixes-results
