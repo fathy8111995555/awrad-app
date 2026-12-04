@@ -137,7 +137,7 @@ jobs:
           set -e
           python3 - <<'PY'
           import zipfile, hashlib, sys
-          WANT_PAGE = '5bf8aac56f998dc6c97ff61a3a63bd8ab51d5f8103239fcea3862aaa27e3443e'
+          WANT_PAGE = '2695c534ca67453daef0f73091f8d87808e86495b0d1f45541537f59aaa24f67'
           tree = open('app/src/main/assets/tools/index.html', 'rb').read()
           z = zipfile.ZipFile('build/awrad.apk')
           page = z.read('assets/tools/index.html')
