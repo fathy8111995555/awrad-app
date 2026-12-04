@@ -2429,6 +2429,20 @@ public class SettingsActivity extends Activity {
             v.setGravity(android.view.Gravity.CENTER);
             card.addView(v, new LinearLayout.LayoutParams(-1, -2));
         }
+        /* سطر تشخيص صغير بلا أي زر: آخر فحص لقناة المحتوى ونتيجته */
+        try {
+            int vc2 = getPackageManager().getPackageInfo(getPackageName(), 0).versionCode;
+            TextView d = new TextView(this);
+            d.setText("نسخة " + vc2 + " · محتوى " + Data.appliedContentVersion() + "\nآخر فحص للمحتوى: "
+                    + ContentUpdater.lastCheckLabel(this));
+            d.setTextColor(Skin.c(0x66F5F0E1));
+            d.setTextSize(10);
+            d.setGravity(android.view.Gravity.CENTER);
+            LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(-1, -2);
+            dl.topMargin = Ui.dp(this, 12);
+            card.addView(d, dl);
+        } catch (Throwable ignored) {
+        }
     }
 
     // ---------------------------------------------------------------- bottom
