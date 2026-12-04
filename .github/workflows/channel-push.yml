@@ -9,9 +9,9 @@ permissions:
 
 env:
   UPDATES_REPO: fathyoman/awrad-updates
-  WANT_SHA: 7660840417bafa78832746aaebd861bf2c6d76c1d43089d303ff75801c581bbb
-  WANT_VC: "1406"
-  WANT_VN: "1.406-test"
+  WANT_SHA: aebe2f2151581653e45cb5f9089854980501b404bb2512fc81a571a7e2e96912
+  WANT_VC: "1407"
+  WANT_VN: "1.407-test"
 
 jobs:
   publish:
@@ -23,7 +23,7 @@ jobs:
         run: |
           set -e
           mkdir -p /tmp/new
-          gh release download v1.406-test -R "$GITHUB_REPOSITORY" -p awrad.apk -D /tmp/new --clobber
+          gh release download v1.407-test -R "$GITHUB_REPOSITORY" -p awrad.apk -D /tmp/new --clobber
           sha=$(sha256sum /tmp/new/awrad.apk | cut -d' ' -f1)
           size=$(stat -c %s /tmp/new/awrad.apk)
           echo "downloaded sha=$sha size=$size"
@@ -60,6 +60,7 @@ jobs:
               "versionName": os.environ["VN"],
               "sha256": os.environ["SHA"],
               "size": int(os.environ["SIZE"]),
+              "channel": True,
               "ts": int(time.time() * 1000),
           }, open("/tmp/new/apk.json", "w"), indent=2)
           PY
@@ -90,6 +91,11 @@ jobs:
           echo ALL_GOOD
 
       - name: report to branch channel-report
+        if: always()
+        uses: actions/checkout@v4
+        with:
+          ref: channel-push
+      - name: write the report
         if: always()
         env:
           JOB_STATUS: ${{ job.status }}
