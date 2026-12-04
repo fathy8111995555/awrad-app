@@ -1,0 +1,2 @@
+    versionCode=1397 minSdk=21 targetSdk=33
+    versionName=1.397-fixtest
