@@ -22,21 +22,21 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: fetch build and channel
+      - name: fetch build and staged page
         run: |
           mkdir -p apk out
           curl -sSL --retry 3 -o apk/awrad.apk "https://github.com/fathyoman/awrad-app/releases/download/v1.410-test/awrad.apk"
           curl -sSL --retry 3 "https://github.com/fathyoman/awrad-app/releases/download/v1.410-test/apk.json" | tee out/apk_json.txt
-          curl -sSL --retry 3 "https://github.com/fathyoman/awrad-updates/releases/download/content-latest/content.json" | tee out/content_json.txt
-          curl -sSL --retry 3 -o /tmp/tools.zip "https://github.com/fathyoman/awrad-updates/releases/download/content-latest/tools.zip"
-      - name: gate - apk page equals channel page
+          # الحزمة المُعدّة للنشر = صفحة شجرة release-410، وليست content-latest الحيّة
+          curl -sSL --retry 3 -o /tmp/staged_index.html "https://raw.githubusercontent.com/fathyoman/awrad-app/release-410/app/src/main/assets/tools/index.html"
+      - name: gate - apk page equals staged page
         run: |
           set -euo pipefail
           APK_PAGE=$(unzip -p apk/awrad.apk assets/tools/index.html | sha256sum | cut -d' ' -f1)
-          CH_PAGE=$(unzip -p /tmp/tools.zip tools/index.html | sha256sum | cut -d' ' -f1)
-          echo "apk page     $APK_PAGE" | tee out/gate.txt
-          echo "channel page $CH_PAGE" | tee -a out/gate.txt
-          test "$APK_PAGE" = "$CH_PAGE" || { echo "GATE FAIL: page mismatch" | tee -a out/gate.txt; exit 1; }
+          STAGED_PAGE=$(sha256sum /tmp/staged_index.html | cut -d' ' -f1)
+          echo "apk page    $APK_PAGE" | tee out/gate.txt
+          echo "staged page $STAGED_PAGE" | tee -a out/gate.txt
+          test "$APK_PAGE" = "$STAGED_PAGE" || { echo "GATE FAIL: page mismatch" | tee -a out/gate.txt; exit 1; }
           echo "GATE OK" | tee -a out/gate.txt
       - name: script
         run: |
@@ -124,15 +124,17 @@ jobs:
           shot(){ adb shell screencap -p /sdcard/$1.png >/dev/null 2>&1; adb pull /sdcard/$1.png $O/$1.png >/dev/null 2>&1; ls -l $O/$1.png; }
           crash(){ adb logcat -d | grep -E "FATAL EXCEPTION|ANR in $P|Process $P \(pid [0-9]+\) has died" | tail -20 > $O/crash.txt; test ! -s $O/crash.txt; }
           inapp(){ adb shell uiautomator dump /sdcard/uic.xml >/dev/null 2>&1; adb shell cat /sdcard/uic.xml 2>/dev/null | grep -q "package=\"$P\""; }
+          boardopen(){ adb shell uiautomator dump /sdcard/bd.xml >/dev/null 2>&1; adb shell cat /sdcard/bd.xml 2>/dev/null | grep -q 'text="المكتبة"'; }
           openboard(){
-            for ob in 1 2 3; do
-              adb shell uiautomator dump /sdcard/bd.xml >/dev/null 2>&1
-              adb shell cat /sdcard/bd.xml 2>/dev/null | grep -q 'text="المكتبة"' && return 0
-              adb shell input swipe 5 1200 800 1200 300 >/dev/null 2>&1
+            for ob in 1 2; do
+              # اللوحة تُفتح بالسحب من الحافة اليمنى (تعليق الكود في MenuActivity)
+              adb shell input swipe 1075 1000 300 1000 300 >/dev/null 2>&1
               sleep 6
+              boardopen && return 0
+              python3 /tmp/tap.py "القائمة" board >/dev/null 2>&1 && { set -- $(cat /tmp/lasttap.txt); adb shell input tap $1 $2 >/dev/null 2>&1; sleep 6; }
+              boardopen && return 0
             done
-            adb shell uiautomator dump /sdcard/bd.xml >/dev/null 2>&1
-            adb shell cat /sdcard/bd.xml 2>/dev/null | grep -q 'text="المكتبة"'
+            boardopen
           }
           go(){
             NAME=$1; TAG=$2
