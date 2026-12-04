@@ -110,6 +110,25 @@ jobs:
           print(nb)
           PY2
 
+      - name: test hook on 1.404 too (open the inline tools layer from an intent extra)
+        run: |
+          python3 - <<'PY2'
+          p = 'app/src/main/java/com/fathyoman/awrad/MenuActivity.java'
+          s = open(p).read()
+          if 'awJs' in s:
+              print('already patched'); raise SystemExit
+          anchor = '        super.onCreate(state);\n'
+          i = s.index('protected void onCreate(Bundle state)')
+          j = s.index(anchor, i) + len(anchor)
+          hook = (
+              "        final String awJs = getIntent() == null ? null : getIntent().getStringExtra(\"js\");\n"
+              "        if (awJs != null) {\n"
+              "            getWindow().getDecorView().postDelayed(new Runnable() { public void run() { openToolInline(awJs); } }, 4000);\n"
+              "        }\n")
+          open(p, 'w').write(s[:j] + hook + s[j:])
+          print('patched MenuActivity')
+          PY2
+
       - name: signing key
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
