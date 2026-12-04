@@ -3195,6 +3195,13 @@ window.__awGo=function(code){
 /* batch-e1: larger check circle + larger bottom icons, no arrows/complete-btn */
 .card .name{font-size:calc(18px * var(--wird-scale,1));line-height:1.8;padding:8px 4px 4px}
 .card .note-badge.aw-long-text{font-family:'Amiri','Traditional Arabic','Noto Naskh Arabic',serif!important;font-size:calc(21px * var(--wird-scale,1))!important;line-height:2.15!important;max-height:none!important;overflow:visible!important;text-align:center!important;color:var(--text)!important;background:transparent!important;border:none!important;padding:8px 2px!important;margin-top:8px!important;white-space:pre-wrap}
+
+  .card .note-badge.aw-long-text.aw-text-edit{max-height:none;outline:1.5px dashed var(--primary-border);outline-offset:4px;cursor:text;user-select:text;-webkit-user-select:text}
+  .card .note-badge.aw-long-text.aw-text-edit:empty:before{content:attr(data-ph);opacity:.5}
+  .aw-text-edit-bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+  .aw-text-edit-bar .mini-btn{min-height:40px;font-size:14px;padding:0 14px}
+  .aw-text-edit-bar .aw-te-reset{margin-inline-start:auto;border-style:dashed;opacity:.9}
+  body.aw-editing-text #wirdTimerFab{display:none!important}
   .actions{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;padding:10px 12px 14px;border-top:1px solid var(--border);background:transparent}
   [data-theme="dark"] .actions{border-top-color:#0f2a1f}
   .complete-btn{background:linear-gradient(135deg,#0e7490,#155e75);border:1px solid #22d3ee;color:#ecfeff;font-family:inherit;font-size:13px;font-weight:800;padding:10px 16px;border-radius:14px;cursor:pointer;white-space:nowrap;transition:.15s;box-shadow:0 6px 16px rgba(8,145,178,.28)}
@@ -4033,10 +4040,11 @@ function renderToday(opts){
                   ${awMonthChipHtml(item.id, _mpMap)}
                 </div>
                 ${item.note ? `<span class="note-badge">📝 ${escapeHtml(item.note)}</span>` : ''}
-                ${item.text ? `<span class="note-badge aw-long-text" style="white-space:pre-wrap;line-height:1.85;margin-top:8px;border-style:solid;border-color:var(--primary-border);color:var(--text);font-size:calc(13.5px * var(--wird-scale))">${escapeHtml(item.text)}</span>` : ''}
+                ${wirdTextHtml(item)}
               </div>
             </div>
             <div class="actions">
+              <button type="button" class="mini-btn" data-act="edtext" title="تعديل نص الذكر">✎</button>
               <button type="button" class="mini-btn" data-act="note" title="ملاحظة">📝</button>
               <button type="button" class="mini-btn" data-act="skip" title="إخفاء اليوم فقط — يعود غدًا">🙈</button>
               <button type="button" class="mini-btn" data-act="del" title="حذف نهائي">✕</button>
@@ -4055,6 +4063,111 @@ function renderToday(opts){
     try { renderWeek(); } catch(e){}
   }
 }
+/* ── نص الذكر: طبقة تجاوز لكل جهاز ────────────────────────────────────
+   الأصل لا يُمسّ: النص الأصلي يبقى كما هو في state.items[].text (ومنها
+   تُزرع مرة واحدة من ملفات التطبيق). التعديل يُحفظ في مفتاح مستقل،
+   لكل جهاز ولكل وِرد على حدة. رجوع للنص الأصلي = حذف التجاوز.
+   نقطة التبديل الوحيدة للتخزين: الدالتان wirdGetText / wirdSetText. */
+function wirdOverrides(){
+  try { return JSON.parse(localStorage.getItem('wird_text_overrides_v1') || '{}') || {}; }
+  catch(e){ return {}; }
+}
+function wirdOverridesSave(o){
+  try { localStorage.setItem('wird_text_overrides_v1', JSON.stringify(o)); return true; }
+  catch(e){ return false; }
+}
+function wirdHasOverride(id){
+  return Object.prototype.hasOwnProperty.call(wirdOverrides(), id);
+}
+function wirdGetText(id){
+  var o = wirdOverrides();
+  if(Object.prototype.hasOwnProperty.call(o, id)) return String(o[id] || '');
+  var it = (state.items || []).find(function(x){ return x && x.id === id; });
+  return it ? (it.text || '') : '';
+}
+function wirdSetText(id, text){
+  var o = wirdOverrides();
+  var it = (state.items || []).find(function(x){ return x && x.id === id; });
+  var orig = it ? (it.text || '') : '';
+  text = String(text || '');
+  if(text === orig){ delete o[id]; } else { o[id] = text; }
+  return wirdOverridesSave(o);
+}
+function wirdResetText(id){
+  var o = wirdOverrides();
+  if(!Object.prototype.hasOwnProperty.call(o, id)) return false;
+  delete o[id];
+  return wirdOverridesSave(o);
+}
+function wirdTextHtml(item){
+  var t = '';
+  try { t = wirdGetText(item.id); } catch(e){ t = item.text || ''; }
+  if(!t) return '';
+  return `<span class="note-badge aw-long-text" style="white-space:pre-wrap;line-height:1.85;margin-top:8px;border-style:solid;border-color:var(--primary-border);color:var(--text);font-size:calc(13.5px * var(--wird-scale))">${escapeHtml(t)}</span>`;
+}
+function startTextEdit(card, id){
+  if(!card || card.querySelector('.aw-text-edit')) return;
+  const body = card.querySelector('.card-body');
+  if(!body) return;
+  let block = body.querySelector('.aw-long-text');
+  const created = !block;
+  if(created){
+    block = document.createElement('span');
+    block.className = 'note-badge aw-long-text';
+    block.style.cssText = 'white-space:pre-wrap;line-height:1.85;margin-top:8px;border-style:solid;border-color:var(--primary-border);color:var(--text);font-size:calc(13.5px * var(--wird-scale))';
+    body.appendChild(block);
+  }
+  const backup = wirdGetText(id);
+  const hadOverride = wirdHasOverride(id);
+  block.textContent = backup;
+  block.setAttribute('data-ph', 'اكتب نص الذكر…');
+  block.setAttribute('contenteditable', 'true');
+  block.setAttribute('spellcheck', 'false');
+  block.classList.add('aw-text-edit');
+  try { document.body.classList.add('aw-editing-text'); } catch(e){}
+  try { var _fw = parent.document.getElementById('awFabWrap'); if(_fw){ _fw._awPrevDisplay = _fw.style.display; _fw.style.display = 'none'; } } catch(e){}
+  const bar = document.createElement('div');
+  bar.className = 'aw-text-edit-bar';
+  bar.innerHTML = '<button type="button" class="mini-btn aw-te-save">حفظ</button>' +
+                  '<button type="button" class="mini-btn aw-te-cancel">إلغاء</button>' +
+                  (hadOverride ? '<button type="button" class="mini-btn aw-te-reset" title="حذف تعديلك والعودة إلى النص الأصلي">رجوع للنص الأصلي</button>' : '');
+  block.insertAdjacentElement('afterend', bar);
+  const stop = function(ev){ ev.stopPropagation(); };
+  block.addEventListener('click', stop);
+  block.addEventListener('touchstart', stop, {passive:true});
+  block.addEventListener('touchend', stop, {passive:true});
+  bar.addEventListener('click', stop);
+  bar.addEventListener('touchstart', stop, {passive:true});
+  const closeUi = function(){
+    block.removeAttribute('contenteditable');
+    block.removeAttribute('data-ph');
+    block.classList.remove('aw-text-edit');
+    bar.remove();
+    try { document.body.classList.remove('aw-editing-text'); } catch(e){}
+    try { var _fw2 = parent.document.getElementById('awFabWrap'); if(_fw2){ _fw2.style.display = (_fw2._awPrevDisplay || ''); } } catch(e){}
+  };
+  const finish = function(mode){
+    const val = (block.textContent || '').replace(/\u200b/g, '').trim();
+    closeUi();
+    if(mode === 'save'){
+      wirdSetText(id, val);
+      try { showToast(val ? '✅ تم حفظ نص الذكر' : '↩️ رجع النص إلى الأصل'); } catch(e){}
+    } else if(mode === 'reset'){
+      wirdResetText(id);
+      try { showToast('↩️ رجع النص إلى الأصل'); } catch(e){}
+    } else {
+      if(created){ block.remove(); } else { block.textContent = backup; }
+    }
+    try { renderToday({skipEnsure:true, soft:true}); } catch(e){ try{ renderToday(); }catch(e2){} }
+    try { parent.postMessage({type:'wirdStateUpdated'}, '*'); } catch(e){}
+  };
+  bar.querySelector('.aw-te-save').addEventListener('click', function(ev){ ev.stopPropagation(); finish('save'); });
+  bar.querySelector('.aw-te-cancel').addEventListener('click', function(ev){ ev.stopPropagation(); finish('cancel'); });
+  const rb = bar.querySelector('.aw-te-reset');
+  if(rb) rb.addEventListener('click', function(ev){ ev.stopPropagation(); finish('reset'); });
+  try { block.focus(); } catch(e){}
+}
+
 function editGiftText(){
   dlgAsk({
     title: 'تعديل نص الإهداء',
@@ -4239,6 +4352,8 @@ todayList.addEventListener('click', e => {
     return;
   }
   const act = actEl.dataset.act;
+
+  if(act === 'edtext'){ startTextEdit(card, id); return; }
 
   if(act === 'toggle' || act === 'complete'){
     const rec = getRec(id);
@@ -27269,8 +27384,6 @@ window.awImgChoice=function(onChange,onRemove){
 #wjHome .wj-cap .wj-chip{flex:none}
 </style>
 <script src="adhkar_data.js"></script>
-<script src="istikhara_data.js"></script>
-<script src="tahajjud_data.js"></script>
 <script src="spell_page.js"></script>
 <script id="aw-v17-wijdan">
 (function(){
