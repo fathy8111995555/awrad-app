@@ -339,6 +339,17 @@ public class MenuActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        // TEST ONLY (CI screenshots): open the inline tools layer from an intent extra so the
+        // screenshot run exercises the same path a real tap does, not the separate activity.
+        final String awJs = getIntent() == null ? null : getIntent().getStringExtra("js");
+        if (awJs != null) {
+            getWindow().getDecorView().postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    openToolInline(awJs);
+                }
+            }, 4000);
+        }
         DevMode.on(this);
         try {
             build();
