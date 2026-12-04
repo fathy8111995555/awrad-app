@@ -492,26 +492,35 @@ jobs:
         shell: bash {0}
         run: |
           set -x
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
           SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
-          "$SDKMANAGER" "platform-tools" "emulator" "system-images;android-31;default;x86_64" > /tmp/sdk.log 2>&1 || tail -30 /tmp/sdk.log
-          echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd -n t31 -k "system-images;android-31;default;x86_64" -d pixel_6 --force > /tmp/avd.log 2>&1 || tail -20 /tmp/avd.log
-          nohup "$ANDROID_HOME/emulator/emulator" -avd t31 -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 2048 -camera-back none -camera-front none > /tmp/emu.log 2>&1 &
-          sleep 20
+          yes | "$SDKMANAGER" --licenses > /dev/null 2>&1
+          "$SDKMANAGER" "platform-tools" "emulator" "system-images;android-31;default;x86_64"
+          echo "--- sdkmanager done"
+          echo no | avdmanager create avd -n t31 -k "system-images;android-31;default;x86_64" --force
+          echo "--- avd create rc=$?"
+          avdmanager list avd | head -20
+          ls -la "$HOME/.android/avd" || true
+          nohup emulator -avd t31 -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 2048 -camera-back none -camera-front none > /tmp/emu.log 2>&1 &
+          sleep 15
           adb start-server
           for i in $(seq 1 60); do
-            B=$(timeout 10 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
-            echo "wait $i boot=$B"
+            B=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
+            echo "wait $i boot=[$B]"
             if [ "$B" = "1" ]; then break; fi
             sleep 5
           done
-          timeout 20 adb shell settings put global window_animation_scale 0 || true
-          timeout 20 adb shell settings put global transition_animation_scale 0 || true
-          timeout 20 adb shell settings put global animator_duration_scale 0 || true
-          mkdir -p shots && cp /tmp/emu.log shots/emu_boot.log || true
+          adb devices
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          mkdir -p shots
+          cp /tmp/emu.log shots/emu_boot.log || true
       - name: shots
         shell: bash {0}
         run: |
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          adb devices
           mkdir -p shots
           cat > /tmp/r.sh <<'EOF'
           set -x
