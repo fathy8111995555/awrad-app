@@ -1,0 +1,2 @@
+    versionCode=1412 minSdk=21 targetSdk=33
+    versionName=1.412-fixtest
