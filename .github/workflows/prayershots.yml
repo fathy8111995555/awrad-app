@@ -464,10 +464,10 @@ jobs:
           retention-days: 5
 
   emu:
-    name: prayer page 404 vs 405
+    name: prayer page shots (manual emulator)
     runs-on: ubuntu-latest
     needs: [apk404, apk405, apkfix]
-    timeout-minutes: 50
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -487,7 +487,28 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: script
+          ls -l /dev/kvm || true
+      - name: emulator
+        run: |
+          set -x
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+          "$SDKMANAGER" "platform-tools" "emulator" "system-images;android-31;default;x86_64" > /tmp/sdk.log 2>&1 || tail -30 /tmp/sdk.log
+          echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd -n t31 -k "system-images;android-31;default;x86_64" -d pixel_6 --force > /tmp/avd.log 2>&1 || tail -20 /tmp/avd.log
+          nohup "$ANDROID_HOME/emulator/emulator" -avd t31 -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 2048 -camera-back none -camera-front none > /tmp/emu.log 2>&1 &
+          sleep 20
+          adb start-server
+          for i in $(seq 1 60); do
+            B=$(timeout 10 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
+            echo "wait $i boot=$B"
+            [ "$B" = "1" ] && break
+            sleep 5
+          done
+          timeout 20 adb shell settings put global window_animation_scale 0 || true
+          timeout 20 adb shell settings put global transition_animation_scale 0 || true
+          timeout 20 adb shell settings put global animator_duration_scale 0 || true
+          mkdir -p shots && cp /tmp/emu.log shots/emu_boot.log || true
+      - name: shots
         run: |
           mkdir -p shots
           cat > /tmp/r.sh <<'EOF'
@@ -507,16 +528,13 @@ jobs:
             sleep 8
             timeout 40 adb shell am force-stop $P
             sleep 2
-            timeout 60 adb shell 'am start -n com.fathyoman.awrad/.ToolsActivity --es js "awOpenTool(\"awShowPrayerTimes\")"' > "$S/${TAG}_open.txt" 2>&1
+            timeout 60 adb shell "am start -n $P/.ToolsActivity --es js 'awOpenTool(\"awShowPrayerTimes\")'" > "$S/${TAG}_open.txt" 2>&1
             sleep 9
             timeout 20 adb logcat -d -s AWRTOOLS > "$S/${TAG}_metrics.txt" 2>&1
             shot ${TAG}_salat
             timeout 40 adb shell am force-stop $P
             sleep 2
           }
-          timeout 200 adb wait-for-device
-          for i in $(seq 1 60); do B=$(timeout 10 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r'); [ "$B" = "1" ] && break; sleep 5; done
-          echo "boot=$B"
           timeout 20 adb shell wm size 1092x2400; timeout 20 adb shell wm density 420; sleep 3
           run /tmp/apk404/awrad.apk v404_390 1.404
           run /tmp/apk405/awrad.apk v405_390 1.405
@@ -527,17 +545,7 @@ jobs:
           run /tmp/apkfix/awrad.apk vfix_320 1.406
           timeout 20 adb shell wm size reset
           EOF
-      - name: run
-        uses: reactivecircus/android-emulator-runner@v2.30.1
-        with:
-          api-level: 31
-          target: default
-          arch: x86_64
-          profile: pixel_6
-          ram-size: 2048
-          disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-audio -no-boot-anim -camera-back none -camera-front none
-          script: bash /tmp/r.sh
+          bash /tmp/r.sh || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -550,5 +558,5 @@ jobs:
           git init -q
           git checkout -q -b prayershots-art
           git add -A
-          git -c user.email=ci@example.com -c user.name=ci commit -qm prayer
+          git -c user.email=ci@example.com -c user.name=ci commit -qm prayer || true
           git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" prayershots-art
