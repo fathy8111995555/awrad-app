@@ -3196,7 +3196,7 @@ window.__awGo=function(code){
 .card .name{font-size:calc(18px * var(--wird-scale,1));line-height:1.8;padding:8px 4px 4px}
 .card .note-badge.aw-long-text{font-family:'Amiri','Traditional Arabic','Noto Naskh Arabic',serif!important;font-size:calc(21px * var(--wird-scale,1))!important;line-height:2.15!important;max-height:none!important;overflow:visible!important;text-align:center!important;color:var(--text)!important;background:transparent!important;border:none!important;padding:8px 2px!important;margin-top:8px!important;white-space:pre-wrap}
 
-  .card .note-badge.aw-long-text.aw-text-edit{max-height:none;outline:1.5px dashed var(--primary-border);outline-offset:4px;cursor:text;user-select:text;-webkit-user-select:text}
+  .card .note-badge.aw-long-text.aw-text-edit{max-height:none;outline:none;-webkit-tap-highlight-color:transparent;cursor:text;user-select:text;-webkit-user-select:text}
   .card .note-badge.aw-long-text.aw-text-edit:empty:before{content:attr(data-ph);opacity:.5}
   .aw-te-resetline{text-align:center;margin-top:2px}
   .aw-te-resetline button{background:none;border:none;color:var(--text);opacity:.55;font-family:inherit;font-size:12px;padding:6px 10px;min-height:32px;text-decoration:underline;cursor:pointer}
@@ -4113,9 +4113,7 @@ function wirdTextHtml(item){
   var t = '';
   try { t = wirdGetText(item.id); } catch(e){ t = item.text || ''; }
   if(!t) return '';
-  var _rs = '';
-  try { if(wirdHasOverride(item.id)) _rs = `<div class="aw-te-resetline"><button type="button" data-act="edreset">رجوع للنص الأصلي</button></div>`; } catch(e){}
-  return `<span class="note-badge aw-long-text" style="white-space:pre-wrap;line-height:1.85;margin-top:8px;border-style:solid;border-color:var(--primary-border);color:var(--text);font-size:calc(13.5px * var(--wird-scale))">${escapeHtml(t)}</span>` + _rs;
+  return `<span class="note-badge aw-long-text" style="white-space:pre-wrap;line-height:1.85;margin-top:8px;border-style:solid;border-color:var(--primary-border);color:var(--text);font-size:calc(13.5px * var(--wird-scale))">${escapeHtml(t)}</span>`;
 }
 function startTextEdit(card, id){
   if(!card || card.querySelector('.aw-text-edit')) return;
@@ -4146,7 +4144,30 @@ function startTextEdit(card, id){
   let typeT = null;
   const onInput = function(){
     clearTimeout(typeT);
-    typeT = setTimeout(function(){ try { var v = readVal(); if(v) wirdSetText(id, v); } catch(e){} }, 500);
+    typeT = setTimeout(function(){ try { var v = readVal(); if(v){ wirdSetText(id, v); showReset(); } } catch(e){} }, 500);
+  };
+  let forceReset = false;
+  let resetEl = null;
+  const showReset = function(){
+    if(resetEl) return;
+    let mod = false;
+    try { mod = wirdHasOverride(id); } catch(e){}
+    if(!mod) return;
+    resetEl = document.createElement('div');
+    resetEl.className = 'aw-te-resetline';
+    resetEl.innerHTML = '<button type="button" data-act="edreset">رجوع للنص الأصلي</button>';
+    const rb = resetEl.firstChild;
+    /* لا يسحب التركيز من النص، فيعمل الضغط داخل وضع التعديل قبل أي blur */
+    const keep = function(ev){ try { ev.preventDefault(); } catch(e){} };
+    rb.addEventListener('pointerdown', keep);
+    rb.addEventListener('mousedown', keep);
+    rb.addEventListener('touchstart', keep, {passive:false});
+    rb.addEventListener('click', function(ev){
+      try { ev.stopPropagation(); ev.preventDefault(); } catch(e){}
+      forceReset = true;
+      finish();
+    });
+    block.insertAdjacentElement('afterend', resetEl);
   };
   block.addEventListener('input', onInput);
   let closed = false;
@@ -4154,7 +4175,8 @@ function startTextEdit(card, id){
     if(closed) return;
     closed = true;
     clearTimeout(typeT);
-    const val = readVal();
+    const val = forceReset ? '' : readVal();
+    try { if(resetEl && resetEl.parentNode) resetEl.parentNode.removeChild(resetEl); } catch(e){}
     block.removeEventListener('input', onInput);
     block.removeAttribute('contenteditable');
     block.removeAttribute('data-ph');
@@ -4182,6 +4204,7 @@ function startTextEdit(card, id){
   window.addEventListener('resize', onResize);
   document.addEventListener('visibilitychange', onHide);
   try { block.focus(); } catch(e){}
+  showReset();
 }
 
 function editGiftText(){

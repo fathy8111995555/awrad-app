@@ -137,14 +137,14 @@ jobs:
           set -e
           python3 - <<'PY'
           import zipfile, hashlib, sys
-          WANT_PAGE = '0885054b662d2f107445c5ad049b0981681877e28b5f5422c5ffd5870a5cb51d'
+          WANT_PAGE = '5bf8aac56f998dc6c97ff61a3a63bd8ab51d5f8103239fcea3862aaa27e3443e'
           tree = open('app/src/main/assets/tools/index.html', 'rb').read()
           z = zipfile.ZipFile('build/awrad.apk')
           page = z.read('assets/tools/index.html')
           print('tree page', len(tree), hashlib.sha256(tree).hexdigest())
           print('apk  page', len(page), hashlib.sha256(page).hexdigest())
           if hashlib.sha256(page).hexdigest() != WANT_PAGE:
-              sys.exit('apk page differs from the v3 page (0885054b)')
+              sys.exit('apk page differs from the v4 page (5bf8aac5)')
           if page != tree:
               sys.exit('apk page is not the page in the tree (stale tools_html parts)')
           dex = [n for n in z.namelist() if n.endswith('.dex')]
@@ -156,7 +156,7 @@ jobs:
           for m in (b'TestFlag', b'TEST_HOOKS', b'awJs'):
               if m in blob:
                   sys.exit('test hook marker in dex: ' + m.decode())
-          print('guard ok: page 0885054b..., content channel classes present, no test hook')
+          print('guard ok: page 5bf8aac5..., content channel classes present, no test hook')
           PY
 
       - name: no test hook in the apk
@@ -210,6 +210,6 @@ jobs:
             gh release create v1.410-test -R "$REPO" \
               --target "$GITHUB_SHA" \
               --title "1.410-test" --prerelease \
-              --notes "نسخة تجريبية 1.410-test (versionCode 1410): صفحة content v3 داخل الـAPK + السماح بتنزيل حزمة محتوى حتى 5MB على بيانات الموبايل. لا تغيير غيره."
+              --notes "نسخة تجريبية 1.410-test (versionCode 1410): صفحة content v4 (القلم) داخل الـAPK + السماح بتنزيل حزمة محتوى حتى 5MB على بيانات الموبايل. لا تغيير غيره."
           gh release upload v1.410-test -R "$REPO" /tmp/rel/awrad.apk /tmp/rel/apk.json /tmp/rel/SHA256SUMS /tmp/rel/VERSION.txt --clobber
           gh release view v1.410-test -R "$REPO" --json url,assets -q '.url, (.assets[] | .name + " " + (.size|tostring))'
