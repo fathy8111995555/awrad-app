@@ -21,7 +21,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: dea869c3cf26a179d9b8a38ab9541ccc8e7a89ba
+          ref: 1fa67ee5206b81a1a4ea412c7340709c1ea287c4
 
       - uses: actions/setup-java@v4
         with:
@@ -168,7 +168,7 @@ jobs:
               "versionCode": 1406,
               "sha256": sha,
               "size": size,
-              "commit": "dea869c3cf26a179d9b8a38ab9541ccc8e7a89ba",
+              "commit": "1fa67ee5206b81a1a4ea412c7340709c1ea287c4",
               "built": datetime.datetime.utcnow().strftime('%Y-%m-%dT%H:%M:%SZ'),
               "channel": False,
               "note": "test build for the phone; not on the update channel"
@@ -181,7 +181,7 @@ jobs:
           printf 'version=1.406-test\nversionCode=1406\napp_commit=dea869c\nsha256=%s\nbuilt=%s\n' "$SHA" "$(date -u +%F)" > VERSION.txt
           gh release view v1.406-test -R "$REPO" > /dev/null 2>&1 || \
             gh release create v1.406-test -R "$REPO" \
-              --target dea869c3cf26a179d9b8a38ab9541ccc8e7a89ba \
+              --target 1fa67ee5206b81a1a4ea412c7340709c1ea287c4 \
               --title "1.406-test" --prerelease \
               --notes "نسخة تجريبية 1.406-test (versionCode 1406) للتجربة على الجهاز: إصلاح صفحة الصلاة (PinnedCtx) وشرائط الأسماء داخل كارت الورد. ليست على قناة التحديث ولا تحدّث التطبيق تلقائيًا."
           gh release upload v1.406-test -R "$REPO" /tmp/rel/awrad.apk /tmp/rel/apk.json /tmp/rel/SHA256SUMS /tmp/rel/VERSION.txt --clobber
