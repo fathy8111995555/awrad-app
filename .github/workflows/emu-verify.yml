@@ -126,13 +126,11 @@ jobs:
           inapp(){ adb shell uiautomator dump /sdcard/uic.xml >/dev/null 2>&1; adb shell cat /sdcard/uic.xml 2>/dev/null | grep -q "package=\"$P\""; }
           boardopen(){ adb shell uiautomator dump /sdcard/bd.xml >/dev/null 2>&1; adb shell cat /sdcard/bd.xml 2>/dev/null | grep -q 'text="المكتبة"'; }
           openboard(){
-            for ob in 1 2; do
-              # اللوحة تُفتح بالسحب من الحافة اليمنى (تعليق الكود في MenuActivity)
+            # فاتح واحد مثبت: السحب من الحافة اليمنى، بلا ضغطة احتياطية تقلب اللوحة
+            for ob in 1 2 3; do
+              boardopen && return 0
               adb shell input swipe 1075 1000 300 1000 300 >/dev/null 2>&1
               sleep 6
-              boardopen && return 0
-              python3 /tmp/tap.py "القائمة" board >/dev/null 2>&1 && { set -- $(cat /tmp/lasttap.txt); adb shell input tap $1 $2 >/dev/null 2>&1; sleep 6; }
-              boardopen && return 0
             done
             boardopen
           }
