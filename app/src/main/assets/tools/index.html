@@ -3195,6 +3195,13 @@ window.__awGo=function(code){
 /* batch-e1: larger check circle + larger bottom icons, no arrows/complete-btn */
 .card .name{font-size:calc(18px * var(--wird-scale,1));line-height:1.8;padding:8px 4px 4px}
 .card .note-badge.aw-long-text{font-family:'Amiri','Traditional Arabic','Noto Naskh Arabic',serif!important;font-size:calc(21px * var(--wird-scale,1))!important;line-height:2.15!important;max-height:none!important;overflow:visible!important;text-align:center!important;color:var(--text)!important;background:transparent!important;border:none!important;padding:8px 2px!important;margin-top:8px!important;white-space:pre-wrap}
+
+  .card .note-badge.aw-long-text.aw-text-edit{max-height:none;outline:1.5px dashed var(--primary-border);outline-offset:4px;cursor:text;user-select:text;-webkit-user-select:text}
+  .card .note-badge.aw-long-text.aw-text-edit:empty:before{content:attr(data-ph);opacity:.5}
+  .aw-text-edit-bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+  .aw-text-edit-bar .mini-btn{min-height:40px;font-size:14px;padding:0 14px}
+  .aw-text-edit-bar .aw-te-reset{margin-inline-start:auto;border-style:dashed;opacity:.9}
+  body.aw-editing-text #wirdTimerFab{display:none!important}
   .actions{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;padding:10px 12px 14px;border-top:1px solid var(--border);background:transparent}
   [data-theme="dark"] .actions{border-top-color:#0f2a1f}
   .complete-btn{background:linear-gradient(135deg,#0e7490,#155e75);border:1px solid #22d3ee;color:#ecfeff;font-family:inherit;font-size:13px;font-weight:800;padding:10px 16px;border-radius:14px;cursor:pointer;white-space:nowrap;transition:.15s;box-shadow:0 6px 16px rgba(8,145,178,.28)}
@@ -4033,10 +4040,11 @@ function renderToday(opts){
                   ${awMonthChipHtml(item.id, _mpMap)}
                 </div>
                 ${item.note ? `<span class="note-badge">📝 ${escapeHtml(item.note)}</span>` : ''}
-                ${item.text ? `<span class="note-badge aw-long-text" style="white-space:pre-wrap;line-height:1.85;margin-top:8px;border-style:solid;border-color:var(--primary-border);color:var(--text);font-size:calc(13.5px * var(--wird-scale))">${escapeHtml(item.text)}</span>` : ''}
+                ${wirdTextHtml(item)}
               </div>
             </div>
             <div class="actions">
+              <button type="button" class="mini-btn" data-act="edtext" title="تعديل نص الذكر">✎</button>
               <button type="button" class="mini-btn" data-act="note" title="ملاحظة">📝</button>
               <button type="button" class="mini-btn" data-act="skip" title="إخفاء اليوم فقط — يعود غدًا">🙈</button>
               <button type="button" class="mini-btn" data-act="del" title="حذف نهائي">✕</button>
@@ -4055,6 +4063,123 @@ function renderToday(opts){
     try { renderWeek(); } catch(e){}
   }
 }
+/* ── نص الذكر: طبقة تجاوز لكل جهاز ────────────────────────────────────
+   الأصل لا يُمسّ: النص الأصلي يبقى كما هو في state.items[].text (ومنها
+   تُزرع مرة واحدة من ملفات التطبيق). التعديل يُحفظ في مفتاح مستقل،
+   لكل جهاز ولكل وِرد على حدة. رجوع للنص الأصلي = حذف التجاوز.
+   نقطة التبديل الوحيدة للتخزين: الدالتان wirdGetText / wirdSetText. */
+function wirdOverrides(){
+  try { return JSON.parse(localStorage.getItem('wird_text_overrides_v1') || '{}') || {}; }
+  catch(e){ return {}; }
+}
+function wirdOverridesSave(o){
+  try { localStorage.setItem('wird_text_overrides_v1', JSON.stringify(o)); return true; }
+  catch(e){ return false; }
+}
+/* مفتاح التجاوز: id وحده للبطاقات الثابتة، و id@التاريخ للوِرد المتغيّر
+   الذي يستخدم المعرّف نفسه كل يوم (w_day_rotating). بدونه ظهر تعديل اليوم
+   على ذكر يوم آخر — خطأ في نص ديني لا يجوز شحنه.
+   ثابت خلال اليوم الواحد (يعيد التحميل لا يغيّره) ومختلف في اليوم التالي. */
+function wirdTextKey(id){
+  var it = (state.items || []).find(function(x){ return x && x.id === id; });
+  if(!it || !it.rotatingDay) return id;
+  try { return id + '@' + todayKey(); } catch(e){ return id; }
+}
+function wirdHasOverride(id){
+  return Object.prototype.hasOwnProperty.call(wirdOverrides(), wirdTextKey(id));
+}
+function wirdGetText(id){
+  var o = wirdOverrides();
+  var k = wirdTextKey(id);
+  if(Object.prototype.hasOwnProperty.call(o, k)) return String(o[k] || '');
+  var it = (state.items || []).find(function(x){ return x && x.id === id; });
+  return it ? (it.text || '') : '';
+}
+function wirdSetText(id, text){
+  var o = wirdOverrides();
+  var k = wirdTextKey(id);
+  var it = (state.items || []).find(function(x){ return x && x.id === id; });
+  var orig = it ? (it.text || '') : '';
+  text = String(text || '');
+  if(text === orig){ delete o[k]; } else { o[k] = text; }
+  return wirdOverridesSave(o);
+}
+function wirdResetText(id){
+  var o = wirdOverrides();
+  var k = wirdTextKey(id);
+  if(!Object.prototype.hasOwnProperty.call(o, k)) return false;
+  delete o[k];
+  return wirdOverridesSave(o);
+}
+function wirdTextHtml(item){
+  var t = '';
+  try { t = wirdGetText(item.id); } catch(e){ t = item.text || ''; }
+  if(!t) return '';
+  return `<span class="note-badge aw-long-text" style="white-space:pre-wrap;line-height:1.85;margin-top:8px;border-style:solid;border-color:var(--primary-border);color:var(--text);font-size:calc(13.5px * var(--wird-scale))">${escapeHtml(t)}</span>`;
+}
+function startTextEdit(card, id){
+  if(!card || card.querySelector('.aw-text-edit')) return;
+  const body = card.querySelector('.card-body');
+  if(!body) return;
+  let block = body.querySelector('.aw-long-text');
+  const created = !block;
+  if(created){
+    block = document.createElement('span');
+    block.className = 'note-badge aw-long-text';
+    block.style.cssText = 'white-space:pre-wrap;line-height:1.85;margin-top:8px;border-style:solid;border-color:var(--primary-border);color:var(--text);font-size:calc(13.5px * var(--wird-scale))';
+    body.appendChild(block);
+  }
+  const backup = wirdGetText(id);
+  const hadOverride = wirdHasOverride(id);
+  block.textContent = backup;
+  block.setAttribute('data-ph', 'اكتب نص الذكر…');
+  block.setAttribute('contenteditable', 'true');
+  block.setAttribute('spellcheck', 'false');
+  block.classList.add('aw-text-edit');
+  try { document.body.classList.add('aw-editing-text'); } catch(e){}
+  try { var _fw = parent.document.getElementById('awFabWrap'); if(_fw){ _fw._awPrevDisplay = _fw.style.display; _fw.style.display = 'none'; } } catch(e){}
+  const bar = document.createElement('div');
+  bar.className = 'aw-text-edit-bar';
+  bar.innerHTML = '<button type="button" class="mini-btn aw-te-save">حفظ</button>' +
+                  '<button type="button" class="mini-btn aw-te-cancel">إلغاء</button>' +
+                  (hadOverride ? '<button type="button" class="mini-btn aw-te-reset" title="حذف تعديلك والعودة إلى النص الأصلي">رجوع للنص الأصلي</button>' : '');
+  block.insertAdjacentElement('afterend', bar);
+  const stop = function(ev){ ev.stopPropagation(); };
+  block.addEventListener('click', stop);
+  block.addEventListener('touchstart', stop, {passive:true});
+  block.addEventListener('touchend', stop, {passive:true});
+  bar.addEventListener('click', stop);
+  bar.addEventListener('touchstart', stop, {passive:true});
+  const closeUi = function(){
+    block.removeAttribute('contenteditable');
+    block.removeAttribute('data-ph');
+    block.classList.remove('aw-text-edit');
+    bar.remove();
+    try { document.body.classList.remove('aw-editing-text'); } catch(e){}
+    try { var _fw2 = parent.document.getElementById('awFabWrap'); if(_fw2){ _fw2.style.display = (_fw2._awPrevDisplay || ''); } } catch(e){}
+  };
+  const finish = function(mode){
+    const val = (block.textContent || '').replace(/\u200b/g, '').trim();
+    closeUi();
+    if(mode === 'save'){
+      wirdSetText(id, val);
+      try { showToast(val ? '✅ تم حفظ نص الذكر' : '↩️ رجع النص إلى الأصل'); } catch(e){}
+    } else if(mode === 'reset'){
+      wirdResetText(id);
+      try { showToast('↩️ رجع النص إلى الأصل'); } catch(e){}
+    } else {
+      if(created){ block.remove(); } else { block.textContent = backup; }
+    }
+    try { renderToday({skipEnsure:true, soft:true}); } catch(e){ try{ renderToday(); }catch(e2){} }
+    try { parent.postMessage({type:'wirdStateUpdated'}, '*'); } catch(e){}
+  };
+  bar.querySelector('.aw-te-save').addEventListener('click', function(ev){ ev.stopPropagation(); finish('save'); });
+  bar.querySelector('.aw-te-cancel').addEventListener('click', function(ev){ ev.stopPropagation(); finish('cancel'); });
+  const rb = bar.querySelector('.aw-te-reset');
+  if(rb) rb.addEventListener('click', function(ev){ ev.stopPropagation(); finish('reset'); });
+  try { block.focus(); } catch(e){}
+}
+
 function editGiftText(){
   dlgAsk({
     title: 'تعديل نص الإهداء',
@@ -4239,6 +4364,8 @@ todayList.addEventListener('click', e => {
     return;
   }
   const act = actEl.dataset.act;
+
+  if(act === 'edtext'){ startTextEdit(card, id); return; }
 
   if(act === 'toggle' || act === 'complete'){
     const rec = getRec(id);
@@ -16822,6 +16949,7 @@ __PLANETARY_END__
                 _awWirdUiTimer = setTimeout(function(){
                     try { renderDailyWirds(); } catch(err){}
                     try { renderSidebarWirds(); } catch(err){}
+                    try { if(typeof awAutoBackup==='function') awAutoBackup(); } catch(err){}
                 }, 800);
             }
         });
@@ -18838,11 +18966,11 @@ function awExportText(){const all=awAllCards();const text=all.map((x,i)=>`${i+1}
 window.awExportText=awExportText;
 window.awExportPDF=function(){const all=awAllCards();const w=window.open('','_blank');if(!w){alert('اسمح بفتح نافذة الطباعة ثم حاول مرة أخرى.');return}w.document.write('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>أورادي</title><style>body{font-family:serif;padding:24px;line-height:1.9}h1{text-align:center}.item{border-bottom:1px solid #ddd;padding:10px 0;break-inside:avoid}.meta{color:#555;font-size:12px}</style><h1>أذكاري وأورادي</h1>'+all.map(x=>`<div class="item"><div>${awEsc(x.card.text)}</div><div class="meta">${awEsc(x.sectionName)} — ${x.card.count||0}/${x.card.target||0}</div></div>`).join('')+'<script>window.onload=()=>setTimeout(()=>window.print(),250)<\/script></html>');w.document.close()};
 function awDownloadBlob(content,name,type){const b=new Blob([content],{type}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1500)}
-window.awDownloadBackup=function(){let data={format:'awrad-daily-backup-v1',createdAt:new Date().toISOString(),appData:awSafeRead('app_dhikrs_data_v3',null),oldData:awSafeRead('app_dhikrs_list',null),wirdData:awSafeRead('wird_tracker_v2',null),favorites:awSafeRead(AW_FAV_KEY,[]),history:awSafeRead(AW_HISTORY_KEY,[]),theme:awSafeRead(AW_THEME_KEY,'dark'),reminders:awSafeRead(AW_REMIND_KEY,{}),journal:awSafeRead(AW_JOURNAL_KEY,[]),planner:awSafeRead(AW_PLANNER_KEY,[])};awDownloadBlob(JSON.stringify(data,null,2),'awrad-backup-'+new Date().toISOString().slice(0,10)+'.json','application/json');if(typeof showToast==='function')showToast('تم إنشاء ملف النسخة الاحتياطية')};
+window.awDownloadBackup=function(){let data={format:'awrad-daily-backup-v1',createdAt:new Date().toISOString(),appData:awSafeRead('app_dhikrs_data_v3',null),oldData:awSafeRead('app_dhikrs_list',null),wirdData:awSafeRead('wird_tracker_v2',null),wirdTextOverrides:awSafeRead('wird_text_overrides_v1',null),favorites:awSafeRead(AW_FAV_KEY,[]),history:awSafeRead(AW_HISTORY_KEY,[]),theme:awSafeRead(AW_THEME_KEY,'dark'),reminders:awSafeRead(AW_REMIND_KEY,{}),journal:awSafeRead(AW_JOURNAL_KEY,[]),planner:awSafeRead(AW_PLANNER_KEY,[])};awDownloadBlob(JSON.stringify(data,null,2),'awrad-backup-'+new Date().toISOString().slice(0,10)+'.json','application/json');if(typeof showToast==='function')showToast('تم إنشاء ملف النسخة الاحتياطية')};
 window.awImportBackupPicker=function(){$('awBackupFile').click()};
-window.awImportBackup=function(file){if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const d=JSON.parse(reader.result);if(!d||d.format!=='awrad-daily-backup-v1')throw Error('format');if(!confirm('سيتم استعادة بيانات الأذكار والورد من الملف. يُفضّل تنزيل نسخة من بياناتك الحالية أولًا. هل تريد المتابعة؟'))return;if(d.appData)localStorage.setItem('app_dhikrs_data_v3',JSON.stringify(d.appData));if(d.wirdData)localStorage.setItem('wird_tracker_v2',JSON.stringify(d.wirdData));if(d.favorites)awSafeWrite(AW_FAV_KEY,d.favorites);if(d.history)awSafeWrite(AW_HISTORY_KEY,d.history);if(d.theme)awSafeWrite(AW_THEME_KEY,d.theme);if(d.reminders)awSafeWrite(AW_REMIND_KEY,d.reminders);if(d.journal)awSafeWrite(AW_JOURNAL_KEY,d.journal);if(d.planner)awSafeWrite(AW_PLANNER_KEY,d.planner);alert('تم الاستيراد. سيتم إعادة تحميل التطبيق.');location.reload()}catch(e){alert('تعذر استيراد الملف؛ تأكد أنه نسخة احتياطية صادرة من التطبيق.')}};reader.readAsText(file)};
+window.awImportBackup=function(file){if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const d=JSON.parse(reader.result);if(!d||d.format!=='awrad-daily-backup-v1')throw Error('format');if(!confirm('سيتم استعادة بيانات الأذكار والورد من الملف. يُفضّل تنزيل نسخة من بياناتك الحالية أولًا. هل تريد المتابعة؟'))return;if(d.appData)localStorage.setItem('app_dhikrs_data_v3',JSON.stringify(d.appData));if(d.wirdData)localStorage.setItem('wird_tracker_v2',JSON.stringify(d.wirdData));if(d.wirdTextOverrides)localStorage.setItem('wird_text_overrides_v1',JSON.stringify(d.wirdTextOverrides));if(d.favorites)awSafeWrite(AW_FAV_KEY,d.favorites);if(d.history)awSafeWrite(AW_HISTORY_KEY,d.history);if(d.theme)awSafeWrite(AW_THEME_KEY,d.theme);if(d.reminders)awSafeWrite(AW_REMIND_KEY,d.reminders);if(d.journal)awSafeWrite(AW_JOURNAL_KEY,d.journal);if(d.planner)awSafeWrite(AW_PLANNER_KEY,d.planner);alert('تم الاستيراد. سيتم إعادة تحميل التطبيق.');location.reload()}catch(e){alert('تعذر استيراد الملف؛ تأكد أنه نسخة احتياطية صادرة من التطبيق.')}};reader.readAsText(file)};
 function awEsc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function awAutoBackup(){try{const data={at:Date.now(),appData:localStorage.getItem('app_dhikrs_data_v3'),wirdData:localStorage.getItem('wird_tracker_v2'),favorites:localStorage.getItem(AW_FAV_KEY),history:localStorage.getItem(AW_HISTORY_KEY),theme:localStorage.getItem(AW_THEME_KEY),reminders:localStorage.getItem(AW_REMIND_KEY),journal:localStorage.getItem(AW_JOURNAL_KEY),planner:localStorage.getItem(AW_PLANNER_KEY)};localStorage.setItem(AW_BACKUP_KEY,JSON.stringify(data))}catch(e){/* لا نمسح البيانات الأصلية إذا امتلأ التخزين */}}
+function awAutoBackup(){try{const data={at:Date.now(),appData:localStorage.getItem('app_dhikrs_data_v3'),wirdData:localStorage.getItem('wird_tracker_v2'),wirdTextOverrides:localStorage.getItem('wird_text_overrides_v1'),favorites:localStorage.getItem(AW_FAV_KEY),history:localStorage.getItem(AW_HISTORY_KEY),theme:localStorage.getItem(AW_THEME_KEY),reminders:localStorage.getItem(AW_REMIND_KEY),journal:localStorage.getItem(AW_JOURNAL_KEY),planner:localStorage.getItem(AW_PLANNER_KEY)};localStorage.setItem(AW_BACKUP_KEY,JSON.stringify(data))}catch(e){/* لا نمسح البيانات الأصلية إذا امتلأ التخزين */}}
 // Hook saveData while preserving the original implementation and keys.
 function awWrapSave(){if(typeof window.saveData==='function'&&!window.saveData.__awWrapped){const original=window.saveData;const wrapped=function(){const r=original.apply(this,arguments);awAutoBackup();return r};wrapped.__awWrapped=true;window.saveData=wrapped}}
 function awCheckReminders(){const cfg=awSafeRead(AW_REMIND_KEY,{enabled:false,times:[],last:{}});if(!cfg.enabled)return;const now=new Date(),hh=String(now.getHours()).padStart(2,'0'),mm=String(now.getMinutes()).padStart(2,'0'),stamp=hh+':'+mm,day=now.getFullYear()+'-'+(now.getMonth()+1)+'-'+now.getDate();if(!(cfg.times||[]).includes(stamp)||cfg.last?.[stamp]===day)return;cfg.last=cfg.last||{};cfg.last[stamp]=day;awSafeWrite(AW_REMIND_KEY,cfg);if('Notification'in window&&Notification.permission==='granted'){try{(typeof awNotify==='function'?awNotify('حان وقت وردك 🌿','افتح وردي اليومي وأكمل أذكارك.'):new Notification('حان وقت وردك 🌿',{body:'افتح وردي اليومي وأكمل أذكارك.'}));}catch(e){}}else if(typeof showToast==='function')showToast('🔔 حان وقت وردك اليومي')}
@@ -20359,7 +20487,7 @@ window.awCalendarPick=function(date){const root=$('awCalendarSelected');if(!root
 function awInit(){awEnsureUI();const theme=awSafeRead(AW_THEME_KEY,'dark');window.awApplyTheme(theme);awAutoBackup();awWrapSave();setInterval(()=>{awWrapSave();awCheckReminders()},15000);}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',awInit);else awInit();
 // Ensure automatic backup also follows changes made after this script initializes.
-const oldSetItem=Storage.prototype.setItem; if(!Storage.prototype.__awBackupWrapped){var __awBkT=null;Storage.prototype.setItem=function(k,v){oldSetItem.call(this,k,v);if(k==='app_dhikrs_data_v3'||k==='wird_tracker_v2'){try{clearTimeout(__awBkT);__awBkT=setTimeout(function(){try{const snap={at:Date.now(),appData:localStorage.getItem('app_dhikrs_data_v3'),wirdData:localStorage.getItem('wird_tracker_v2'),favorites:localStorage.getItem(AW_FAV_KEY),history:localStorage.getItem(AW_HISTORY_KEY),theme:localStorage.getItem(AW_THEME_KEY),reminders:localStorage.getItem(AW_REMIND_KEY),journal:localStorage.getItem(AW_JOURNAL_KEY),planner:localStorage.getItem(AW_PLANNER_KEY)};oldSetItem.call(localStorage,AW_BACKUP_KEY,JSON.stringify(snap))}catch(e){}},2500);}catch(e){}}};Storage.prototype.__awBackupWrapped=true;}
+const oldSetItem=Storage.prototype.setItem; if(!Storage.prototype.__awBackupWrapped){var __awBkT=null;Storage.prototype.setItem=function(k,v){oldSetItem.call(this,k,v);if(k==='app_dhikrs_data_v3'||k==='wird_tracker_v2'||k==='wird_text_overrides_v1'){try{clearTimeout(__awBkT);__awBkT=setTimeout(function(){try{const snap={at:Date.now(),appData:localStorage.getItem('app_dhikrs_data_v3'),wirdData:localStorage.getItem('wird_tracker_v2'),wirdTextOverrides:localStorage.getItem('wird_text_overrides_v1'),favorites:localStorage.getItem(AW_FAV_KEY),history:localStorage.getItem(AW_HISTORY_KEY),theme:localStorage.getItem(AW_THEME_KEY),reminders:localStorage.getItem(AW_REMIND_KEY),journal:localStorage.getItem(AW_JOURNAL_KEY),planner:localStorage.getItem(AW_PLANNER_KEY)};oldSetItem.call(localStorage,AW_BACKUP_KEY,JSON.stringify(snap))}catch(e){}},2500);}catch(e){}}};Storage.prototype.__awBackupWrapped=true;}
 /* ===== v4.7 ===== */
 (function(){
 'use strict';
@@ -27269,8 +27397,6 @@ window.awImgChoice=function(onChange,onRemove){
 #wjHome .wj-cap .wj-chip{flex:none}
 </style>
 <script src="adhkar_data.js"></script>
-<script src="istikhara_data.js"></script>
-<script src="tahajjud_data.js"></script>
 <script src="spell_page.js"></script>
 <script id="aw-v17-wijdan">
 (function(){

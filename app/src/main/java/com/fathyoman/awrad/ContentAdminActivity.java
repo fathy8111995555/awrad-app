@@ -57,7 +57,7 @@ public class ContentAdminActivity extends Activity {
                     @Override
                     public void run() {
                         try {
-                            ContentUpdater.check(ContentAdminActivity.this);
+                            ContentUpdater.check(ContentAdminActivity.this, true);
                         } catch (Throwable ignored) {
                         }
                         new Handler(Looper.getMainLooper()).post(new Runnable() {
@@ -106,6 +106,7 @@ public class ContentAdminActivity extends Activity {
                 .append('\n');
         s.append("مجلد المحتوى: ").append(base.isDirectory() ? base.getAbsolutePath() : "غير موجود").append('\n');
         s.append("صالح للاستخدام: ").append(ContentChannel.usable(base) ? "نعم" : "لا (أصول)").append('\n');
+        s.append("آخر فحص للقناة: ").append(ContentUpdater.lastCheckLabel(ContentAdminActivity.this)).append('\n');
         body.setText(s.toString());
     }
 

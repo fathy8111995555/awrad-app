@@ -569,7 +569,44 @@ public class ToolsActivity extends Activity {
             }
         });
         sWeb = w;
-        w.loadUrl("file:///android_asset/tools/index.html");
+        loadWhenReady(w);
+    }
+
+    /** يحمّل الصفحة بعد انتهاء فحص المحتوى الجاري (بحد أقصى 8 ثوانٍ)، فتُفتح دائمًا
+     *  بالحزمة المثبّتة بدل حزمة قديمة تحتاج إعادة تشغيل العملية. */
+    private static void loadWhenReady(final WebView w) {
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                ContentUpdater.waitForCheck(8000);
+                w.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        try {
+                            w.loadUrl("file:///android_asset/tools/index.html");
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                });
+            }
+        }, "aw-page-load").start();
+    }
+
+    /** بعد تثبيت حزمة محتوى جديدة: الصفحة المحمّلة تُحدَّث في مكانها. */
+    static void contentInstalled() {
+        final WebView w = sWeb;
+        if (w == null) {
+            return;
+        }
+        w.post(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    w.reload();
+                } catch (Throwable ignored) {
+                }
+            }
+        });
     }
 
     private static boolean sPre;

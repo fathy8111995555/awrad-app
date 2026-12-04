@@ -1890,6 +1890,96 @@ public final class Data {
         }
     }
 
+    // ------------------------------------------- وصف الشبكة (VPN فوق Wi-Fi ليس "مفيش Wi-Fi")
+
+    /** نوع الشبكة الفعّالة: wifi/cell/eth/vpn/other/none، و"-metered" لو مقنطرة. */
+    public static String networkLabel(android.content.Context c) {
+        try {
+            android.net.ConnectivityManager cm = (android.net.ConnectivityManager)
+                    c.getSystemService(android.content.Context.CONNECTIVITY_SERVICE);
+            if (cm == null) {
+                return "none";
+            }
+            if (android.os.Build.VERSION.SDK_INT >= 23) {
+                android.net.Network n = cm.getActiveNetwork();
+                android.net.NetworkCapabilities caps = n == null ? null : cm.getNetworkCapabilities(n);
+                if (caps == null || !caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)) {
+                    return "none";
+                }
+                StringBuilder t = new StringBuilder();
+                transport(t, caps, android.net.NetworkCapabilities.TRANSPORT_WIFI, "wifi");
+                transport(t, caps, android.net.NetworkCapabilities.TRANSPORT_CELLULAR, "cell");
+                transport(t, caps, android.net.NetworkCapabilities.TRANSPORT_ETHERNET, "eth");
+                transport(t, caps, android.net.NetworkCapabilities.TRANSPORT_VPN, "vpn");
+                String s = t.length() == 0 ? "other" : t.toString();
+                return caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
+                        ? s : s + "-metered";
+            }
+            android.net.NetworkInfo ni = cm.getActiveNetworkInfo();
+            if (ni == null || !ni.isConnected()) {
+                return "none";
+            }
+            return ni.getType() == android.net.ConnectivityManager.TYPE_WIFI ? "wifi" : "cell";
+        } catch (Throwable t) {
+            return "none";
+        }
+    }
+
+    private static void transport(StringBuilder b, android.net.NetworkCapabilities caps, int tr, String name) {
+        if (caps.hasTransport(tr)) {
+            if (b.length() > 0) {
+                b.append('+');
+            }
+            b.append(name);
+        }
+    }
+
+    /** فيه اتصال بالإنترنت الآن؟ VPN فوق Wi-Fi يُحسب اتصالًا. */
+    public static boolean connected(android.content.Context c) {
+        return !"none".equals(networkLabel(c));
+    }
+
+    /**
+     * الشبكة غير مقنطرة: Wi-Fi متصل وصالح، حتى لو VPN فوقه.
+     * الـVPN بيخفي نوع الشبكة الفعّالة، فنسأل عن أي شبكة Wi-Fi صالحة بدل نوع الشبكة الفعّالة.
+     */
+    public static boolean unmeteredNow(android.content.Context c) {
+        try {
+            android.net.ConnectivityManager cm = (android.net.ConnectivityManager)
+                    c.getSystemService(android.content.Context.CONNECTIVITY_SERVICE);
+            if (cm == null) {
+                return false;
+            }
+            if (android.os.Build.VERSION.SDK_INT >= 23) {
+                android.net.Network n = cm.getActiveNetwork();
+                android.net.NetworkCapabilities caps = n == null ? null : cm.getNetworkCapabilities(n);
+                if (caps != null
+                        && caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
+                        && caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)) {
+                    return true;
+                }
+                android.net.Network[] all = cm.getAllNetworks();
+                if (all != null) {
+                    for (android.net.Network x : all) {
+                        android.net.NetworkCapabilities cx = cm.getNetworkCapabilities(x);
+                        if (cx != null
+                                && cx.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI)
+                                && cx.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                                && cx.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED)) {
+                            return true;
+                        }
+                    }
+                }
+                return false;
+            }
+            android.net.NetworkInfo ni = cm.getActiveNetworkInfo();
+            return ni != null && ni.isConnected()
+                    && ni.getType() == android.net.ConnectivityManager.TYPE_WIFI;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     public static String repeatName() {
         String[] n = {"إيقاف", "تكرار الصفحة", "تكرار المقطع"};
         return n[Math.max(0, Math.min(2, audioRepeat()))];
