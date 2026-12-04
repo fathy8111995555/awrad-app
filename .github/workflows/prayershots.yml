@@ -499,42 +499,38 @@ jobs:
           S=$GITHUB_WORKSPACE/shots
           shot(){ adb exec-out screencap -p > "$S/$1.png" || echo "shot fail $1"; }
           run(){
-            APK=$1; TAG=$2; WANT=$3
+            APK=$1; TAG=$2
             adb uninstall $P > /dev/null 2>&1
             adb install -r "$APK" > "$S/${TAG}_install.txt" 2>&1 || echo "install failed $TAG"
             adb shell pm grant $P android.permission.POST_NOTIFICATIONS > /dev/null 2>&1
-            GOT=$(adb shell dumpsys package $P | grep -m1 versionName | tr -d '\r')
-            echo "$TAG installed: $GOT (want $WANT)" >> "$S/${TAG}_install.txt"
-            adb logcat -c > /dev/null 2>&1
+            echo "$TAG installed: $(adb shell dumpsys package $P | grep -m1 versionName | tr -d '\r')" >> "$S/${TAG}_install.txt"
             adb shell am start -n $P/.MainActivity > /dev/null 2>&1
-            sleep 8
+            sleep 14
             adb shell am force-stop $P
             sleep 2
-            adb shell "am start -n $P/.ToolsActivity --es js 'awOpenTool(\"awShowPrayerTimes\")'" > "$S/${TAG}_open.txt" 2>&1
-            sleep 15
-            shot ${TAG}_salat15
-            adb shell "am start -n $P/.ToolsActivity --es js 'awShowPrayerTimes()'" >> "$S/${TAG}_open.txt" 2>&1
-            sleep 15
+            adb logcat -c > /dev/null 2>&1
+            adb shell "am start -n $P/.MainActivity --es js \"awOpenTool('awShowPrayerTimes')\"" > "$S/${TAG}_inline_open.txt" 2>&1
+            sleep 18
             adb logcat -d -s AWRTOOLS > "$S/${TAG}_metrics.txt" 2>&1
-            adb logcat -d | grep -i "awtools" >> "$S/${TAG}_metrics.txt" 2>&1
-            shot ${TAG}_salat
+            shot ${TAG}_inline_salat
             adb shell am force-stop $P
             sleep 2
-            adb shell am start -n $P/.ToolsActivity > "$S/${TAG}_wird_open.txt" 2>&1
-            sleep 20
-            shot ${TAG}_wird
+            adb logcat -c > /dev/null 2>&1
+            adb shell "am start -n $P/.MainActivity --es js \"switchTab('wird')\"" > "$S/${TAG}_wird_open.txt" 2>&1
+            sleep 18
             adb logcat -d -s AWRTOOLS >> "$S/${TAG}_metrics.txt" 2>&1
+            shot ${TAG}_wird
             adb shell am force-stop $P
             sleep 2
           }
           adb shell wm size 1092x2400; adb shell wm density 420; sleep 3
-          run /tmp/apk404/awrad.apk v404_390 1.404
-          run /tmp/apk405/awrad.apk v405_390 1.405
-          run /tmp/apkfix/awrad.apk vfix_390 1.406
+          run /tmp/apk404/awrad.apk v404
+          run /tmp/apk405/awrad.apk v405
+          run /tmp/apkfix/awrad.apk vfix
           adb shell wm size 840x1700; sleep 3
-          run /tmp/apk404/awrad.apk v404_320 1.404
-          run /tmp/apk405/awrad.apk v405_320 1.405
-          run /tmp/apkfix/awrad.apk vfix_320 1.406
+          run /tmp/apk404/awrad.apk v404_320
+          run /tmp/apk405/awrad.apk v405_320
+          run /tmp/apkfix/awrad.apk vfix_320
           adb shell wm size reset
           EOF
       - name: run
