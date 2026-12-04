@@ -156,7 +156,7 @@ public class PageActivity extends Activity {
         File overBg = Data.overlayFile(bg);
         Bitmap bgBitmap = null;
         if (overBg != null) {
-            bgBitmap = BitmapFactory.decodeFile(overBg.getAbsolutePath());
+            bgBitmap = loadSampledFile(overBg, getResources().getDisplayMetrics().widthPixels);
         } else if (bg.length() > 0) {
             bgBitmap = decodeAsset(bg);
         }
@@ -1390,7 +1390,7 @@ public class PageActivity extends Activity {
                 File f = repl.length() > 0 ? Data.overlayFile(repl) : Data.overlayFile(path);
                 Bitmap b = null;
                 try {
-                    b = f != null ? BitmapFactory.decodeFile(f.getAbsolutePath())
+                    b = f != null ? loadSampledFile(f, 900)
                             : loadSampled(path, 900);
                 } catch (Throwable ignored) {
                 }
@@ -2069,7 +2069,7 @@ public class PageActivity extends Activity {
             File f = Data.overlayFile(path);
             Bitmap b = null;
             try {
-                b = f != null ? BitmapFactory.decodeFile(f.getAbsolutePath()) : null;
+                b = f != null ? loadSampledFile(f, 900) : null;
             } catch (Throwable ignored) {
             }
             if (b == null) {
@@ -2958,6 +2958,24 @@ public class PageActivity extends Activity {
             }
         });
         return row;
+    }
+
+    /** Same idea as loadSampled, for overlay files: decode at a sample size instead of full size. */
+    private Bitmap loadSampledFile(java.io.File f, int reqW) {
+        try {
+            BitmapFactory.Options probe = new BitmapFactory.Options();
+            probe.inJustDecodeBounds = true;
+            BitmapFactory.decodeFile(f.getAbsolutePath(), probe);
+            int sample = 1;
+            while (reqW > 0 && probe.outWidth / sample > reqW * 2) {
+                sample *= 2;
+            }
+            BitmapFactory.Options o = new BitmapFactory.Options();
+            o.inSampleSize = sample;
+            return BitmapFactory.decodeFile(f.getAbsolutePath(), o);
+        } catch (Throwable e) {
+            return null;
+        }
     }
 
     private Bitmap loadSampled(String path, int reqW) {
