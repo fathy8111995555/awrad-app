@@ -488,6 +488,45 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
           ls -l /dev/kvm || true
+      - name: script
+        run: |
+          mkdir -p shots
+          cat > /tmp/r.sh <<'EOF'
+          set -x
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          adb devices
+          P=com.fathyoman.awrad
+          S=$GITHUB_WORKSPACE/shots
+          shot(){ adb exec-out screencap -p > "$S/$1.png" || echo "shot fail $1"; }
+          run(){
+            APK=$1; TAG=$2; WANT=$3
+            adb uninstall $P > /dev/null 2>&1
+            adb install -r "$APK" > "$S/${TAG}_install.txt" 2>&1 || echo "install failed $TAG"
+            adb shell pm grant $P android.permission.POST_NOTIFICATIONS > /dev/null 2>&1
+            GOT=$(adb shell dumpsys package $P | grep -m1 versionName | tr -d '\r')
+            echo "$TAG installed: $GOT (want $WANT)" >> "$S/${TAG}_install.txt"
+            adb logcat -c > /dev/null 2>&1
+            adb shell am start -n $P/.MainActivity > /dev/null 2>&1
+            sleep 8
+            adb shell am force-stop $P
+            sleep 2
+            adb shell "am start -n $P/.ToolsActivity --es js 'awOpenTool(\"awShowPrayerTimes\")'" > "$S/${TAG}_open.txt" 2>&1
+            sleep 9
+            adb logcat -d -s AWRTOOLS > "$S/${TAG}_metrics.txt" 2>&1
+            shot ${TAG}_salat
+            adb shell am force-stop $P
+            sleep 2
+          }
+          adb shell wm size 1092x2400; adb shell wm density 420; sleep 3
+          run /tmp/apk404/awrad.apk v404_390 1.404
+          run /tmp/apk405/awrad.apk v405_390 1.405
+          run /tmp/apkfix/awrad.apk vfix_390 1.406
+          adb shell wm size 840x1700; sleep 3
+          run /tmp/apk404/awrad.apk v404_320 1.404
+          run /tmp/apk405/awrad.apk v405_320 1.405
+          run /tmp/apkfix/awrad.apk vfix_320 1.406
+          adb shell wm size reset
+          EOF
       - name: run
         uses: reactivecircus/android-emulator-runner@v2
         with:
