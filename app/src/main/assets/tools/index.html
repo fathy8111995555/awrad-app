@@ -3077,6 +3077,9 @@ window.__awGo=function(code){
   .streak{background:linear-gradient(135deg,#fef3c7,#fde68a);color:#92400e;padding:7px 14px;border-radius:20px;font-weight:700;white-space:nowrap}
   [data-theme="dark"] .streak{background:linear-gradient(135deg,#78350f,#92400e);color:#fde68a}
   .quote{color:var(--text-muted);font-size:12.5px;line-height:1.5;font-style:italic;text-align:left;flex:1}
+  /* v5: الشريط العلوي والبحث محذوفان بطلبه */
+  .title-row{display:none!important}
+  .search-bar{display:none!important}
   .week-view{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:14px}
   .day-dot{background:var(--card);border-radius:10px;padding:7px 2px;text-align:center;font-size:10.5px;color:var(--text-faint);border:1.5px solid var(--border);transition:.2s;min-width:0;overflow:hidden}
   .day-dot.active{background:var(--primary-soft);border-color:var(--primary-border);color:var(--primary);font-weight:700}
@@ -16485,6 +16488,7 @@ __PLANETARY_END__
                 try { if (typeof awResetDhikrCountsIfNewDay === 'function') awResetDhikrCountsIfNewDay(); } catch (e) {}
                 document.getElementById('wirdView').classList.remove('hidden');
                 ensureWirdFrame();
+                try{var _wf=document.getElementById('wirdFrame');if(_wf&&_wf.contentWindow)_wf.contentWindow.scrollTo(0,0);}catch(e){}
             } else if (tab === 'planetary') {
                 document.getElementById('appTitle').innerText = 'حكم يومية';
                 document.getElementById('dhikrHeaderActions').classList.add('hidden');
@@ -16983,7 +16987,7 @@ __PLANETARY_END__
                 _awWirdUiTimer = setTimeout(function(){
                     try { renderDailyWirds(); } catch(err){}
                     try { renderSidebarWirds(); } catch(err){}
-                    try { if(typeof awAutoBackup==='function') awAutoBackup(); } catch(err){}
+                    
                 }, 800);
             }
         });
@@ -19006,7 +19010,7 @@ window.awImportBackup=function(file){if(!file)return;const reader=new FileReader
 function awEsc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function awAutoBackup(){try{const data={at:Date.now(),appData:localStorage.getItem('app_dhikrs_data_v3'),wirdData:localStorage.getItem('wird_tracker_v2'),wirdTextOverrides:localStorage.getItem('wird_text_overrides_v1'),favorites:localStorage.getItem(AW_FAV_KEY),history:localStorage.getItem(AW_HISTORY_KEY),theme:localStorage.getItem(AW_THEME_KEY),reminders:localStorage.getItem(AW_REMIND_KEY),journal:localStorage.getItem(AW_JOURNAL_KEY),planner:localStorage.getItem(AW_PLANNER_KEY)};localStorage.setItem(AW_BACKUP_KEY,JSON.stringify(data))}catch(e){/* لا نمسح البيانات الأصلية إذا امتلأ التخزين */}}
 // Hook saveData while preserving the original implementation and keys.
-function awWrapSave(){if(typeof window.saveData==='function'&&!window.saveData.__awWrapped){const original=window.saveData;const wrapped=function(){const r=original.apply(this,arguments);awAutoBackup();return r};wrapped.__awWrapped=true;window.saveData=wrapped}}
+function awWrapSave(){/* v5: النسخ التلقائي محذوف بطلبه */}
 function awCheckReminders(){const cfg=awSafeRead(AW_REMIND_KEY,{enabled:false,times:[],last:{}});if(!cfg.enabled)return;const now=new Date(),hh=String(now.getHours()).padStart(2,'0'),mm=String(now.getMinutes()).padStart(2,'0'),stamp=hh+':'+mm,day=now.getFullYear()+'-'+(now.getMonth()+1)+'-'+now.getDate();if(!(cfg.times||[]).includes(stamp)||cfg.last?.[stamp]===day)return;cfg.last=cfg.last||{};cfg.last[stamp]=day;awSafeWrite(AW_REMIND_KEY,cfg);if('Notification'in window&&Notification.permission==='granted'){try{(typeof awNotify==='function'?awNotify('حان وقت وردك 🌿','افتح وردي اليومي وأكمل أذكارك.'):new Notification('حان وقت وردك 🌿',{body:'افتح وردي اليومي وأكمل أذكارك.'}));}catch(e){}}else if(typeof showToast==='function')showToast('🔔 حان وقت وردك اليومي')}
 
 const AW_JOURNAL_KEY='aw_spiritual_journal_v1', AW_PLANNER_KEY='aw_wird_planner_v1';
@@ -20518,10 +20522,9 @@ window.awExportPlan=function(){const plan=awSafeRead(AW_PLANNER_KEY,[]);awDownlo
 window.awShowCalendar=function(){const hist=awSafeRead(AW_HISTORY_KEY,[]),today=new Date(),ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');const date=ymd(today);const daily={};hist.forEach(x=>{const d=ymd(new Date(x.t));daily[d]=(daily[d]||0)+1});const entries=Object.keys(daily).sort().reverse().slice(0,31);awSetContent(`<h3 class="font-bold text-emerald-300">🗓️ سجل الإنجاز</h3><p class="text-sm mt-1">اليوم: <b>${daily[date]||0}</b> حركة عدّ مسجلة.</p><label class="block text-sm mt-3 mb-1">عرض يوم محدد</label><input id="awCalendarDate" type="date" value="${date}" class="w-full rounded-xl border border-slate-700 bg-slate-950 p-3" onchange="awCalendarPick(this.value)"/><div id="awCalendarSelected" class="rounded-xl bg-slate-800 p-3 mt-2">اختر تاريخًا لعرض النشاط المسجل.</div><h4 class="font-bold mt-4 mb-2">أحدث الأيام المسجلة</h4><div class="space-y-2">${entries.map(d=>`<div class="rounded-xl border border-slate-700 p-3 flex justify-between"><span>${d}</span><b>${daily[d]} حركة</b></div>`).join('')||'<p class="text-sm text-slate-400">سيظهر النشاط هنا من الآن فصاعدًا بعد العدّ داخل التطبيق.</p>'}</div><p class="text-xs text-slate-500 mt-3">السجل يبدأ من وقت تفعيل الميزة، لذلك الأيام السابقة قد لا تظهر إذا لم تكن مسجلة.</p>`);window.awCalendarPick(date)};
 window.awCalendarPick=function(date){const root=$('awCalendarSelected');if(!root)return;const hist=awSafeRead(AW_HISTORY_KEY,[]).filter(x=>{const d=new Date(x.t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')===date});root.innerHTML=`<div class="font-bold">${awEsc(date||'')}</div><div class="text-sm mt-1">عدد الحركات المسجلة: <b>${hist.length}</b></div>`+(hist.length?'<div class="mt-2 space-y-2">'+hist.slice(-30).reverse().map(x=>`<div class="border-t border-slate-700 pt-2 text-sm"><div>${awEsc(x.text)}</div><div class="text-xs text-slate-400">${awEsc(new Date(x.t).toLocaleTimeString('ar-EG'))} · العدد بعد الحركة ${Number(x.count)||0}</div></div>`).join('')+'</div>':'<div class="text-xs text-slate-400 mt-1">لا توجد حركات مسجلة في هذا التاريخ.</div>')};
 
-function awInit(){awEnsureUI();const theme=awSafeRead(AW_THEME_KEY,'dark');window.awApplyTheme(theme);awAutoBackup();awWrapSave();setInterval(()=>{awWrapSave();awCheckReminders()},15000);}
+function awInit(){awEnsureUI();const theme=awSafeRead(AW_THEME_KEY,'dark');window.awApplyTheme(theme);setInterval(()=>{awCheckReminders()},15000);}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',awInit);else awInit();
-// Ensure automatic backup also follows changes made after this script initializes.
-const oldSetItem=Storage.prototype.setItem; if(!Storage.prototype.__awBackupWrapped){var __awBkT=null;Storage.prototype.setItem=function(k,v){oldSetItem.call(this,k,v);if(k==='app_dhikrs_data_v3'||k==='wird_tracker_v2'||k==='wird_text_overrides_v1'){try{clearTimeout(__awBkT);__awBkT=setTimeout(function(){try{const snap={at:Date.now(),appData:localStorage.getItem('app_dhikrs_data_v3'),wirdData:localStorage.getItem('wird_tracker_v2'),wirdTextOverrides:localStorage.getItem('wird_text_overrides_v1'),favorites:localStorage.getItem(AW_FAV_KEY),history:localStorage.getItem(AW_HISTORY_KEY),theme:localStorage.getItem(AW_THEME_KEY),reminders:localStorage.getItem(AW_REMIND_KEY),journal:localStorage.getItem(AW_JOURNAL_KEY),planner:localStorage.getItem(AW_PLANNER_KEY)};oldSetItem.call(localStorage,AW_BACKUP_KEY,JSON.stringify(snap))}catch(e){}},2500);}catch(e){}}};Storage.prototype.__awBackupWrapped=true;}
+
 /* ===== v4.7 ===== */
 (function(){
 'use strict';
