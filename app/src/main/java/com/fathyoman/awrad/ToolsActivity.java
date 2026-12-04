@@ -97,7 +97,12 @@ public class ToolsActivity extends Activity {
     /** The home screen runs at a smaller density; tools text must keep its size, so zoom the text back up. */
     private static void keepTextSize(android.app.Activity a) {
         try {
-            float r = a.getResources().getDisplayMetrics().densityDpi
+            // Read the ratio from the WebView's own pinned context, not the host Activity.
+            // The host screen runs at 0.66 density, and reading it set textZoom 152 on the
+            // inline path, which is not the 1.404 state (measured: dpi 420, fontScale 1.0,
+            // textZoom 100). The pinned context reports the device density, so r = 1 -> 100.
+            android.content.Context c = sWeb != null ? sWeb.getContext() : a;
+            float r = c.getResources().getDisplayMetrics().densityDpi
                     / (float) android.util.DisplayMetrics.DENSITY_DEVICE_STABLE;
             sWeb.getSettings().setTextZoom(r < .99f ? Math.round(100f / r) : 100);
         } catch (Throwable ignored) { }
@@ -442,6 +447,10 @@ public class ToolsActivity extends Activity {
 
             @Override
             public void onPageFinished(WebView v, String url) {
+                android.util.Log.i("AWRTOOLS", "AWRTOOLS page=" + url + " title=" + v.getTitle()
+                        + " dpi=" + v.getResources().getDisplayMetrics().densityDpi
+                        + " fontScale=" + v.getResources().getConfiguration().fontScale
+                        + " textZoom=" + v.getSettings().getTextZoom() + " scrollY=" + v.getScrollY());
                 logMetrics("finished", v);
                 Skin.applyWeb(v);
                 v.evaluateJavascript(TIP_FIX, null);
