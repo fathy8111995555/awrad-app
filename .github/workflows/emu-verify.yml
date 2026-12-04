@@ -1,0 +1,111 @@
+name: emu-verify
+
+# يثبّت 1.410-test على محاكٍ، يفتح الشاشات بالترتيب ويلتقطها، ويفشل عند كراش
+# أو شاشة لا ترسم أو صفحة الـAPK لا تطابق صفحة القناة. لا ينشر شيئاً.
+
+on:
+  push:
+    branches: [emu-verify]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: kvm
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: fetch build and channel
+        run: |
+          mkdir -p apk out
+          curl -sSL --retry 3 -o apk/awrad.apk "https://github.com/fathyoman/awrad-app/releases/download/v1.410-test/awrad.apk"
+          curl -sSL --retry 3 "https://github.com/fathyoman/awrad-app/releases/download/v1.410-test/apk.json" | tee out/apk_json.txt
+          curl -sSL --retry 3 "https://github.com/fathyoman/awrad-updates/releases/download/content-latest/content.json" | tee out/content_json.txt
+          curl -sSL --retry 3 -o /tmp/tools.zip "https://github.com/fathyoman/awrad-updates/releases/download/content-latest/tools.zip"
+      - name: gate - apk page equals channel page
+        run: |
+          set -euo pipefail
+          APK_PAGE=$(unzip -p apk/awrad.apk assets/tools/index.html | sha256sum | cut -d' ' -f1)
+          CH_PAGE=$(unzip -p /tmp/tools.zip tools/index.html | sha256sum | cut -d' ' -f1)
+          echo "apk page     $APK_PAGE" | tee out/gate.txt
+          echo "channel page $CH_PAGE" | tee -a out/gate.txt
+          test "$APK_PAGE" = "$CH_PAGE" || { echo "GATE FAIL: page mismatch" | tee -a out/gate.txt; exit 1; }
+          echo "GATE OK" | tee -a out/gate.txt
+      - name: script
+        run: |
+          cat > /tmp/tap.py <<'PY'
+          import subprocess, re, sys
+          text, tag = sys.argv[1], sys.argv[2]
+          subprocess.run(['adb','shell','uiautomator','dump','/sdcard/ui.xml'],capture_output=True)
+          xml = subprocess.run(['adb','shell','cat','/sdcard/ui.xml'],capture_output=True,text=True).stdout
+          open('/tmp/ui_'+tag+'.xml','w').write(xml)
+          m = None
+          for node in re.findall(r'<node[^>]*/?>', xml):
+              if text in node and 'bounds=' in node:
+                  m = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node)
+                  if m: break
+          if not m:
+              print('TAP MISS', text); sys.exit(2)
+          x=(int(m.group(1))+int(m.group(3)))//2; y=(int(m.group(2))+int(m.group(4)))//2
+          print('TAP', text, x, y)
+          subprocess.run(['adb','shell','input','tap',str(x),str(y)],capture_output=True)
+          PY
+          cat > /tmp/v.sh <<'SH'
+          set -u
+          P=com.fathyoman.awrad
+          O=out
+          mkdir -p $O
+          adb install -r -g apk/awrad.apk | tee $O/install.txt
+          adb logcat -c
+          shot(){ adb shell screencap -p /sdcard/$1.png >/dev/null 2>&1; adb pull /sdcard/$1.png $O/$1.png >/dev/null 2>&1; ls -l $O/$1.png; }
+          crash(){ adb logcat -d | grep -iE "FATAL EXCEPTION|ANR in $P|AndroidRuntime" | tail -20 > $O/crash.txt; test ! -s $O/crash.txt; }
+          adb shell am start -n $P/.MenuActivity >/dev/null 2>&1
+          sleep 22
+          shot 1_home || true
+          adb shell input swipe 5 1200 800 1200 300 >/dev/null 2>&1
+          sleep 3
+          go(){ python3 /tmp/tap.py "$1" "$2" || echo "NAV MISS $1" >> $O/fail.txt; sleep 9; shot "$2" || true; crash || echo "CRASH at $2" >> $O/fail.txt; adb shell input keyevent 4 >/dev/null 2>&1; sleep 3; }
+          go "وردي اليومي" 2_wird
+          adb shell input swipe 5 1200 800 1200 300 >/dev/null 2>&1; sleep 3
+          go "المكتبة" 3_library
+          adb shell input swipe 5 1200 800 1200 300 >/dev/null 2>&1; sleep 3
+          go "مواعيد الصلاة" 4_prayer
+          adb shell input swipe 5 1200 800 1200 300 >/dev/null 2>&1; sleep 3
+          go "الإعدادات" 5_settings
+          adb logcat -d | tail -60 > $O/logcat_tail.txt
+          for f in 1_home 2_wird 3_library 4_prayer 5_settings; do
+            test -s $O/$f.png || echo "MISSING SHOT $f" >> $O/fail.txt
+            SZ=$(stat -c%s $O/$f.png 2>/dev/null || echo 0)
+            [ "$SZ" -lt 20000 ] && echo "BLANK SHOT $f ($SZ)" >> $O/fail.txt
+          done
+          test -f $O/fail.txt && { echo FAILED; cat $O/fail.txt; exit 1; }
+          echo ALL_SCREENS_OK | tee $O/screens.txt
+          SH
+          echo ready
+      - name: run emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: default
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          script: bash /tmp/v.sh
+      - name: publish results
+        if: always()
+        run: |
+          cp /tmp/ui_*.xml out/ 2>/dev/null || true
+          cd out
+          git init -q
+          git checkout -q -b emu-verify-results
+          git add -A
+          git -c user.email=ci@example.com -c user.name=ci commit -qm "emu verify results [skip ci]" || true
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" emu-verify-results
