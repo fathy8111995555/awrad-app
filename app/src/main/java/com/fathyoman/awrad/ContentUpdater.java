@@ -25,6 +25,8 @@ final class ContentUpdater {
     private static final String MANIFEST =
             "https://github.com/fathyoman/awrad-updates/releases/download/content-latest/content.json";
     private static final long MAX_ZIP = 40L * 1024 * 1024;
+    /** حزمة بهذا الحجم أو أصغر تنزل حتى على بيانات الموبايل؛ الأكبر تستنى Wi-Fi أو زر المشرف. */
+    private static final long MAX_METERED = 5L * 1024 * 1024;
     private static final long MAX_MANIFEST = 64L * 1024;
 
     private ContentUpdater() {
@@ -192,7 +194,7 @@ final class ContentUpdater {
                 mark(c, "too-big");
                 return;
             }
-            if (!manual && !Data.unmeteredNow(c)) {
+            if (!manual && size > MAX_METERED && !Data.unmeteredNow(c)) {
                 // المانيفست نزل (بايتات)، والحزمة بتستنى شبكة غير مقنطرة أو ضغطة المشرف
                 mark(c, "metered:" + net);
                 return;
