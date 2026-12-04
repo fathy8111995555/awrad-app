@@ -1,0 +1,104 @@
+name: emu-tour
+on:
+  push:
+    branches: [emu-tour]
+permissions:
+  contents: write
+jobs:
+  tour:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            build/awrad.apk
+            app/src/main/AndroidManifest.xml
+          sparse-checkout-cone-mode: false
+      - name: kvm
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: script
+        run: |
+          mkdir -p out
+          sha256sum build/awrad.apk | tee out/apk_sha.txt
+          cat > /tmp/t.sh <<'SH'
+          set -u
+          P=com.fathyoman.awrad
+          O=out
+          adb install -r -g build/awrad.apk > $O/install.txt 2>&1; cat $O/install.txt
+          adb shell dumpsys package $P | grep -E "versionName|versionCode|targetSdk" > $O/version.txt
+          adb shell pm grant $P android.permission.ACCESS_FINE_LOCATION
+          adb shell pm grant $P android.permission.POST_NOTIFICATIONS
+          adb shell wm size > $O/wm.txt
+          adb root >/dev/null 2>&1; sleep 3
+          adb logcat -c
+          shot(){ adb exec-out screencap -p > "$O/$1.png"; }
+          dump(){ adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb exec-out cat /sdcard/u.xml > "$O/$1.xml" 2>/dev/null; }
+          chk(){ n=$(adb logcat -d | grep -cE "FATAL EXCEPTION|ANR in $P"); echo "$1 crashes=$n" >> $O/crashes.txt; adb logcat -c; }
+          adb shell am start -n $P/.MainActivity; sleep 25
+          shot 000_launch; dump 000_launch; chk launch
+          adb shell dumpsys activity activities | grep -iE "topResumedActivity" > $O/top.txt
+          adb shell input tap 540 1200; sleep 3; shot 001_after_tap; chk tap
+          i=1
+          for A in MenuActivity BoardActivity SectionActivity LogActivity CrashActivity PageActivity SettingsActivity AdminHubActivity FeedbackActivity AdminActivity CenterActivity NotificationActivity PageAdminActivity MenuAdminActivity PostPrayerActivity TasbeehActivity AudioLibraryActivity CollectionsActivity QuranActivity QuranClassicActivity CalendarActivity LibraryActivity BookReaderActivity NotebookActivity WidgetPreviewActivity ToolsActivity PublishActivity MyAwradActivity JihadActivity BackupActivity SufiGuideActivity AwliyaActivity IrshadActivity JawahirActivity; do
+            i=$((i+1)); n=$(printf '%03d' $i)
+            adb shell am force-stop $P
+            adb shell am start -n $P/.$A > $O/start_$A.txt 2>&1
+            sleep 9
+            shot "${n}_$A"; dump "${n}_$A"; chk $A
+            adb shell dumpsys activity activities | grep -iE "topResumedActivity" | head -1 >> $O/top.txt
+          done
+          for J in "awOpenTool('awShowPlanner')" "awOpenTool('awShowGoals')" "awOpenTool('awShowHijriCal')" "awOpenTool('awShowFavorites')" "awOpenTool('awShowJournal')" "sidebarGo('wird')" "awOpenTool('awShowSituations')" "AwBridge.openSurah(67)"; do
+            i=$((i+1)); n=$(printf '%03d' $i); t=$(echo "$J" | tr -cd 'A-Za-z0-9')
+            adb shell am force-stop $P
+            adb shell "am start -n $P/.ToolsActivity --es js \"$J\"" >/dev/null 2>&1
+            sleep 14
+            shot "${n}_tools_$t"; chk "tools_$t"
+          done
+          adb shell am force-stop $P
+          adb shell "am start -n $P/.ToolsActivity --es js \"sidebarGo('plus');AWP.go('pray')\"" >/dev/null 2>&1
+          sleep 20; shot 200_prayer_top; adb shell input swipe 540 1700 540 700 400; sleep 2; shot 201_prayer_mid
+          adb shell am force-stop $P
+          adb shell am start -n $P/.PageActivity -e page a444 >/dev/null 2>&1; sleep 8; shot 210_page_a444
+          adb shell input swipe 540 1700 540 700 400; sleep 2; shot 211_page_a444_scroll; chk page_a444
+          adb shell am force-stop $P
+          adb shell am start -n $P/.AwliyaActivity --es id ali >/dev/null 2>&1; sleep 8; shot 220_awliya_card; chk awliya_card
+          adb shell am force-stop $P
+          adb shell am start -n $P/.MenuActivity >/dev/null 2>&1; sleep 8
+          adb shell input tap 84 198; sleep 3; shot 230_drawer_left; adb shell input keyevent 4; sleep 1
+          adb shell input tap 500 198; sleep 3; shot 231_drawer_right; adb shell input keyevent 4; sleep 1
+          for CFG in "2.0 0"; do set -- $CFG; adb shell settings put system font_scale $1
+            for A in MenuActivity SettingsActivity TasbeehActivity; do adb shell am force-stop $P; adb shell am start -n $P/.$A >/dev/null 2>&1; sleep 7; shot "240_font2_$A"; done
+          done
+          adb shell settings put system font_scale 1.0
+          adb shell am force-stop $P
+          adb shell am start -n $P/.MenuActivity >/dev/null 2>&1; sleep 6
+          adb shell input keyevent 3; sleep 2; shot 250_home_press
+          adb shell am start -n $P/.MainActivity >/dev/null 2>&1; sleep 8; adb shell input keyevent 4; sleep 2; shot 251_back_from_menu
+          adb logcat -d > $O/logcat_tail.txt
+          adb logcat -d | grep -E "FATAL EXCEPTION" -A12 | head -200 > $O/fatal.txt
+          echo TOUR_DONE > $O/done.txt
+          SH
+          echo ok
+      - name: emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: default
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          script: bash /tmp/t.sh
+      - name: publish
+        if: always()
+        run: |
+          cd out
+          git init -q
+          git checkout -q -b emu-tour-results
+          git add -A
+          git -c user.email=ci@example.com -c user.name=ci commit -qm "tour results [skip ci]" || true
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" emu-tour-results
