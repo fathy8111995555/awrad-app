@@ -1964,8 +1964,8 @@ public final class Data {
                         android.net.NetworkCapabilities cx = cm.getNetworkCapabilities(x);
                         if (cx != null
                                 && cx.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI)
-                                && cx.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)
-                                && cx.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED)) {
+                                && cx.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)) {
+                            // بدون شرط VALIDATED: خلف VPN كثيرًا ما يفشل فحص الاتصال للـWi-Fi نفسه فلا يُعلَّم صالحًا
                             return true;
                         }
                     }
