@@ -1,0 +1,32 @@
+name: recover-shots
+
+on:
+  push:
+    branches: [recover-shots]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  recover:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: prayershots
+          path: shots
+          run-id: 47273697598
+          repository: ${{ github.repository }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: publish
+        run: |
+          cd shots
+          ls -la | head -40
+          git init -q
+          git checkout -q -b prayershots-394
+          git add -A
+          git -c user.email=ci@example.com -c user.name=ci commit -qm "shots from run 47273697598"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" prayershots-394
