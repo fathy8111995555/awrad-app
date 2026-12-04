@@ -166,10 +166,12 @@ jobs:
           retention-days: 5
 
   apk405:
-    name: build 1.405
+    name: build 1.405+diag
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: prayer-log405
 
       - uses: actions/setup-java@v4
         with:
@@ -313,7 +315,7 @@ jobs:
           retention-days: 5
 
   apkfix:
-    name: build prayer-fix
+    name: build prayer-fix+diag
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -489,41 +491,36 @@ jobs:
         run: |
           mkdir -p shots
           cat > /tmp/r.sh <<'EOF'
+          set -x
           P=com.fathyoman.awrad
           S=$GITHUB_WORKSPACE/shots
-          shot(){ adb exec-out screencap -p > "$S/$1.png"; }
+          shot(){ timeout 30 adb exec-out screencap -p > "$S/$1.png" || echo "shot fail $1"; }
           run(){
-            adb install -r -d "$1" > /dev/null 2>&1
-            adb shell pm grant $P android.permission.POST_NOTIFICATIONS 2>/dev/null
-            adb shell am start -n $P/.MainActivity; sleep 10; adb shell am force-stop $P; sleep 2
-            adb shell am start -W -n $P/.ToolsActivity --es js "awOpenTool('awShowPrayerTimes')" > "$S/$2_open.txt" 2>&1
-            sleep 10; shot ${2}_salat
-            adb shell input swipe 540 1700 540 1000 200; sleep 1; shot ${2}_salat_scroll
-            adb shell uiautomator dump /sdcard/d.xml > /dev/null 2>&1; adb shell cat /sdcard/d.xml > "$S/$2_dump.xml" 2>&1
-            adb shell dumpsys package $P | grep -m1 versionName > "$S/$2_version.txt" 2>&1
-            adb shell am force-stop $P; sleep 2
+            timeout 90 adb install -r -d "$1" > /dev/null 2>&1 || echo "install fail $2"
+            timeout 20 adb shell pm grant $P android.permission.POST_NOTIFICATIONS 2>/dev/null
+            timeout 30 adb logcat -c 2>/dev/null
+            timeout 40 adb shell am start -n $P/.MainActivity > /dev/null 2>&1; sleep 8
+            timeout 40 adb shell am force-stop $P; sleep 2
+            timeout 60 adb shell am start -n $P/.ToolsActivity --es js "awOpenTool('awShowPrayerTimes')" > "$S/$2_open.txt" 2>&1
+            sleep 9
+            timeout 20 adb logcat -d -s AWRTOOLS > "$S/$2_metrics.txt" 2>&1
+            shot ${2}_salat
+            timeout 30 adb shell dumpsys package $P | grep -m1 versionName > "$S/$2_version.txt" 2>&1
+            timeout 40 adb shell am force-stop $P; sleep 2
           }
-          adb root; adb wait-for-device; sleep 3
-          adb shell wm size 1092x2400; adb shell wm density 420; sleep 3
+          timeout 200 adb wait-for-device
+          for i in $(seq 1 60); do B=$(timeout 10 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r'); [ "$B" = "1" ] && break; sleep 5; done
+          echo "boot=$B"
+          timeout 20 adb shell wm size 1092x2400; timeout 20 adb shell wm density 420; sleep 3
           run /tmp/apk404/awrad.apk v404_390
           run /tmp/apk405/awrad.apk v405_390
           run /tmp/apkfix/awrad.apk vfix_390
-          adb shell wm size 840x1700; adb shell wm density 420; sleep 3
+          timeout 20 adb shell wm size 840x1700; sleep 3
           run /tmp/apk404/awrad.apk v404_320
           run /tmp/apk405/awrad.apk v405_320
           run /tmp/apkfix/awrad.apk vfix_320
-          adb shell wm size reset; adb shell wm density reset
+          timeout 20 adb shell wm size reset
           EOF
-      - name: run
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 33
-          target: default
-          arch: x86_64
-          profile: pixel_6
-          disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-boot-anim -camera-back none -camera-front none
-          script: bash /tmp/r.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
