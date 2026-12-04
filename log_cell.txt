@@ -1,0 +1,40 @@
+12-04 07:45:45.304   555   582 D AppWidgetServiceImpl: Provider info from ComponentInfo{com.fathyoman.awrad/com.fathyoman.awrad.AwNext} won't be persisted.
+12-04 07:45:45.393   555   854 I ActivityManager: Force stopping com.fathyoman.awrad appid=10126 user=0: from pid 2277
+12-04 07:45:45.399   986   986 D CarrierSvcBindHelper: onHandleForceStop: [com.fathyoman.awrad]
+12-04 07:45:45.452   555   854 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.fathyoman.awrad/.MenuActivity} from uid 0
+12-04 07:45:45.455   555   854 V SplashScreenExceptionList: SplashScreen checking exception for package com.fathyoman.awrad (target sdk:33) -> false
+12-04 07:45:45.487   555   584 I ActivityManager: Start proc 2290:com.fathyoman.awrad/u0a126 for next-top-activity {com.fathyoman.awrad/com.fathyoman.awrad.MenuActivity}
+12-04 07:45:45.496  2290  2290 W fathyoman.awrad: Unexpected CPU variant for x86: x86_64.
+12-04 07:45:45.496  2290  2290 W fathyoman.awrad: Known variants: atom, sandybridge, silvermont, kabylake, default
+12-04 07:45:45.509   555  1040 D CoreBackPreview: Window{9745cac u0 Splash Screen com.fathyoman.awrad}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@a53fd7b, mPriority=0}
+12-04 07:45:45.580  2290  2290 V GraphicsEnvironment: ANGLE Developer option for 'com.fathyoman.awrad' set to: 'default'
+12-04 07:45:45.580  2290  2290 V GraphicsEnvironment: ANGLE GameManagerService for com.fathyoman.awrad: false
+12-04 07:45:45.828   555  2235 D CoreBackPreview: Window{ba50f09 u0 com.fathyoman.awrad/com.fathyoman.awrad.MenuActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@b4cab2f, mPriority=0}
+12-04 07:45:46.941   794   901 V ActivityThread: getPackageInfo() caused update to cached ApplicationInfo for package com.fathyoman.awrad
+12-04 07:45:47.864   555   569 D CoreBackPreview: Window{ba50f09 u0 com.fathyoman.awrad/com.fathyoman.awrad.MenuActivity}: Setting back callback null
+12-04 07:45:47.865   555   569 W InputManager-JNI: Input channel object 'ba50f09 com.fathyoman.awrad/com.fathyoman.awrad.MenuActivity (client)' was disposed without first being removed with the input manager!
+12-04 07:45:47.900   555   570 D CoreBackPreview: Window{469a456 u0 com.fathyoman.awrad/com.fathyoman.awrad.MenuActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@a7839c4, mPriority=0}
+12-04 07:45:48.077  1335  1556 V ActivityThread: getPackageInfo() caused update to cached ApplicationInfo for package com.fathyoman.awrad
+12-04 07:45:48.128   555   572 I ActivityTaskManager: Displayed com.fathyoman.awrad/.MenuActivity: +2s675ms
+12-04 07:45:48.221   555  2235 I WindowManager: finishDrawing of relaunch: Window{9745cac u0 Splash Screen com.fathyoman.awrad} 1614ms
+12-04 07:45:48.299   555   576 I WindowManager: Screen frozen for +2s114ms due to Window{9745cac u0 Splash Screen com.fathyoman.awrad}
+12-04 07:45:48.582   555  2360 W InputManager-JNI: Input channel object '9745cac Splash Screen com.fathyoman.awrad (client)' was disposed without first being removed with the input manager!
+12-04 07:45:51.748   555  2360 W NotificationService: Toast already killed. pkg=com.fathyoman.awrad token=android.os.BinderProxy@6069716
+12-04 07:46:22.712   555   843 I ActivityManager: Force stopping com.fathyoman.awrad appid=10126 user=0: from pid 2517
+12-04 07:46:22.712   555   843 I ActivityManager: Killing 2290:com.fathyoman.awrad/u0a126 (adj 0): stop com.fathyoman.awrad due to from pid 2517
+12-04 07:46:22.713   555   843 W ActivityTaskManager: Force removing ActivityRecord{3e5b526 u0 com.fathyoman.awrad/.MenuActivity} t9 f}}: app died, no saved state
+12-04 07:46:22.721   555   843 W InputManager-JNI: Input channel object '469a456 com.fathyoman.awrad/com.fathyoman.awrad.MenuActivity (client)' was disposed without first being removed with the input manager!
+12-04 07:46:22.737   986   986 D CarrierSvcBindHelper: onHandleForceStop: [com.fathyoman.awrad]
+12-04 07:46:22.740   555  2493 V ActivityManager: Got obituary of 2290:com.fathyoman.awrad
+12-04 07:46:22.885   555  2521 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.fathyoman.awrad/.MenuActivity} from uid 0
+12-04 07:46:22.910   555  2521 V SplashScreenExceptionList: SplashScreen checking exception for package com.fathyoman.awrad (target sdk:33) -> false
+12-04 07:46:22.931   555  1504 D CoreBackPreview: Window{a05b2a3 u0 Splash Screen com.fathyoman.awrad}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@ece6959, mPriority=0}
+12-04 07:46:22.952   555   584 I ActivityManager: Start proc 2536:com.fathyoman.awrad/u0a126 for next-top-activity {com.fathyoman.awrad/com.fathyoman.awrad.MenuActivity}
+12-04 07:46:22.965  2536  2536 W fathyoman.awrad: Unexpected CPU variant for x86: x86_64.
+12-04 07:46:22.965  2536  2536 W fathyoman.awrad: Known variants: atom, sandybridge, silvermont, kabylake, default
+12-04 07:46:22.983  2536  2536 V GraphicsEnvironment: ANGLE Developer option for 'com.fathyoman.awrad' set to: 'default'
+12-04 07:46:22.983  2536  2536 V GraphicsEnvironment: ANGLE GameManagerService for com.fathyoman.awrad: false
+12-04 07:46:23.168   555  2521 D CoreBackPreview: Window{bac8e7e u0 com.fathyoman.awrad/com.fathyoman.awrad.MenuActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@316542c, mPriority=0}
+12-04 07:46:24.149   555   572 I ActivityTaskManager: Displayed com.fathyoman.awrad/.MenuActivity: +1s251ms
+12-04 07:46:24.152   555   843 W InputManager-JNI: Input channel object 'a05b2a3 Splash Screen com.fathyoman.awrad (client)' was disposed without first being removed with the input manager!
+12-04 07:46:24.152   555  2521 D CoreBackPreview: Window{a05b2a3 u0 Splash Screen com.fathyoman.awrad EXITING}: Setting back callback null

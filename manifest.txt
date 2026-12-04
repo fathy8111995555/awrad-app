@@ -1,0 +1,1 @@
+{"version":3,"url":"https://github.com/fathyoman/awrad-updates/releases/download/content-latest/tools.zip","sha256":"9e843b488609b775a5a16188f8d3a2932c7e9880f62fbe5130f4b6ca7e69a4dd","size":3143020,"minVersionCode":1409}

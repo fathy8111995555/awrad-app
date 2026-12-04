@@ -1,0 +1,57 @@
+/data/data/com.fathyoman.awrad/files:
+total 64
+drwxrwx--x 6 u0_a126 u0_a126 4096 2026-12-04 07:45 .
+drwx------ 6 u0_a126 u0_a126 4096 2026-12-04 07:45 ..
+-rw------- 1 u0_a126 u0_a126   70 2026-12-04 07:45 app-log.txt
+-rw------- 1 u0_a126 u0_a126   48 2026-12-04 07:45 audit.log
+drwx------ 2 u0_a126 u0_a126 4096 2026-12-04 07:45 backups
+drwx------ 3 u0_a126 u0_a126 4096 2026-12-04 07:45 content
+drwx------ 2 u0_a126 u0_a126 4096 2026-12-04 07:45 narration
+drwx------ 3 u0_a126 u0_a126 4096 2026-12-04 07:45 overlay
+
+/data/data/com.fathyoman.awrad/files/backups:
+total 16
+drwx------ 2 u0_a126 u0_a126 4096 2026-12-04 07:45 .
+drwxrwx--x 6 u0_a126 u0_a126 4096 2026-12-04 07:45 ..
+
+/data/data/com.fathyoman.awrad/files/content:
+total 40
+drwx------ 3 u0_a126 u0_a126 4096 2026-12-04 07:45 .
+drwxrwx--x 6 u0_a126 u0_a126 4096 2026-12-04 07:45 ..
+-rw------- 1 u0_a126 u0_a126   65 2026-12-04 07:45 ok
+drwx------ 2 u0_a126 u0_a126 4096 2026-12-04 07:45 tools
+-rw------- 1 u0_a126 u0_a126    2 2026-12-04 07:45 version
+
+/data/data/com.fathyoman.awrad/files/content/tools:
+total 8580
+drwx------ 2 u0_a126 u0_a126    4096 2026-12-04 07:45 .
+drwx------ 3 u0_a126 u0_a126    4096 2026-12-04 07:45 ..
+-rw------- 1 u0_a126 u0_a126   75084 2026-12-04 07:45 adhkar_data.js
+-rw------- 1 u0_a126 u0_a126 6352698 2026-12-04 07:45 index.html
+-rw------- 1 u0_a126 u0_a126   46038 2026-12-04 07:45 jawahir.html
+-rw------- 1 u0_a126 u0_a126  557953 2026-12-04 07:45 mufakkira.html
+-rw------- 1 u0_a126 u0_a126  960656 2026-12-04 07:45 spell_corpus_a.js
+-rw------- 1 u0_a126 u0_a126  632646 2026-12-04 07:45 spell_corpus_b.js
+-rw------- 1 u0_a126 u0_a126   67307 2026-12-04 07:45 spell_corpus_c.js
+-rw------- 1 u0_a126 u0_a126   26251 2026-12-04 07:45 spell_page.js
+
+/data/data/com.fathyoman.awrad/files/narration:
+total 44
+drwx------ 2 u0_a126 u0_a126  4096 2026-12-04 07:45 .
+drwxrwx--x 6 u0_a126 u0_a126  4096 2026-12-04 07:45 ..
+-rw------- 1 u0_a126 u0_a126 20548 2026-12-04 07:45 index.json
+
+/data/data/com.fathyoman.awrad/files/overlay:
+total 52
+drwx------ 3 u0_a126 u0_a126  4096 2026-12-04 07:45 .
+drwxrwx--x 6 u0_a126 u0_a126  4096 2026-12-04 07:45 ..
+drwx------ 2 u0_a126 u0_a126  4096 2026-12-04 07:45 images
+-rw------- 1 u0_a126 u0_a126 21117 2026-12-04 07:45 overlay.json
+
+/data/data/com.fathyoman.awrad/files/overlay/images:
+total 720
+drwx------ 2 u0_a126 u0_a126   4096 2026-12-04 07:45 .
+drwx------ 3 u0_a126 u0_a126   4096 2026-12-04 07:45 ..
+-rw------- 1 u0_a126 u0_a126 345317 2026-12-04 07:45 a2222_1795853418857.jpg
+-rw------- 1 u0_a126 u0_a126 185174 2026-12-04 07:45 a2222_1795853446274.jpg
+-rw------- 1 u0_a126 u0_a126 170772 2026-12-04 07:45 a2222_r0_1795870769490.jpg
