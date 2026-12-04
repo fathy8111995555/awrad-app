@@ -1,0 +1,83 @@
+name: content-push-v1
+
+# ينشر حزمة المحتوى الأولى (content v1) إلى قناة المحتوى: tools.zip + content.json
+# في إصدار content-latest من مستودع القناة. لا يبني APK ولا يمسّ app-latest أو apk-prev.
+# يُشغَّل بالدفع إلى الفرع content-push-v1 أو يدويًا.
+
+on:
+  push:
+    branches: [content-push-v1]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  content:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.UPDATES_TOKEN }}
+      REPO: fathyoman/awrad-updates
+      VERSION: "1"
+      MIN_VC: "1408"
+      WANT_PAGE: "5beb89c422c99a49bb2e7d74a4aa7449a554fb5d4cddd31db3147b934ede20ef"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: guard the page
+        run: |
+          set -euo pipefail
+          P=app/src/main/assets/tools/index.html
+          test -s "$P"
+          GOT=$(sha256sum "$P" | cut -d' ' -f1)
+          echo "page sha $GOT"
+          test "$GOT" = "$WANT_PAGE" || { echo "page is not content v1"; exit 1; }
+          grep -q 'wird_text_overrides_v1' "$P" || { echo "override layer missing"; exit 1; }
+          grep -q 'data-act="edtext"' "$P" || { echo "pencil button missing"; exit 1; }
+          if grep -q 'istikhara_data.js\|tahajjud_data.js' "$P"; then echo "dead tags still present"; exit 1; fi
+
+      - name: pack tools
+        run: |
+          set -euo pipefail
+          cd app/src/main/assets
+          rm -f /tmp/tools.zip
+          zip -9 -r -q /tmp/tools.zip tools
+          ls -l /tmp/tools.zip
+          unzip -l /tmp/tools.zip | grep -q 'tools/index.html'
+          # الصفحة داخل الـzip يجب أن تكون هي الصفحة في الشجرة، وإلا لا ننشر
+          unzip -p /tmp/tools.zip tools/index.html | sha256sum
+          sha256sum tools/index.html
+
+      - name: write content.json
+        run: |
+          set -euo pipefail
+          SHA=$(sha256sum /tmp/tools.zip | cut -d' ' -f1)
+          SIZE=$(stat -c%s /tmp/tools.zip)
+          URL="https://github.com/$REPO/releases/download/content-latest/tools.zip"
+          printf '{"version":%s,"url":"%s","sha256":"%s","size":%s,"minVersionCode":%s}\n' \
+            "$VERSION" "$URL" "$SHA" "$SIZE" "${MIN_VC:-0}" > /tmp/content.json
+          cat /tmp/content.json
+
+      - name: upload to the channel
+        run: |
+          set -euo pipefail
+          gh release view content-latest -R "$REPO" >/dev/null 2>&1 || \
+            gh release create content-latest -R "$REPO" --title "content-latest" --notes "content channel"
+          gh release upload content-latest /tmp/tools.zip -R "$REPO" --clobber
+          gh release upload content-latest /tmp/content.json -R "$REPO" --clobber
+
+      - name: verify by downloading back with no auth
+        run: |
+          set -euo pipefail
+          sleep 3
+          curl -sSL -o /tmp/got.json "https://github.com/$REPO/releases/download/content-latest/content.json"
+          cat /tmp/got.json
+          curl -sSL -o /tmp/got.zip "https://github.com/$REPO/releases/download/content-latest/tools.zip"
+          WANT=$(python3 -c "import json;print(json.load(open('/tmp/got.json'))['sha256'])")
+          GOT=$(sha256sum /tmp/got.zip | cut -d' ' -f1)
+          echo "want $WANT"
+          echo "got  $GOT"
+          test "$WANT" = "$GOT"
+          unzip -p /tmp/got.zip tools/index.html | sha256sum
