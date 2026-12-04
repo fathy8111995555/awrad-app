@@ -21010,9 +21010,12 @@ function vCal(){var d=new Date(),h=hj(d),wd=d.getDay(),o='<div class="awp-card">
  o+='<div class="awp-card"><div class="awp-row" style="border:0"><span class="awp-muted">معلومة تراثية: يُنسب يوم '+WD[wd]+' إلى كوكب '+PL[wd]+'</span><button class="awp-btn" onclick="switchTab(\'planetary\')">حكم يومية</button></div></div>';
  o+='<div class="awp-card"><details><summary class="awp-btn">أسماء الله الحسنى ('+NM.length+')</summary><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">'+NM.map(function(x,i){return'<span class="awp-btn" onclick="AWP.nmi('+i+')">'+x+'</span>'}).join('')+'</div><div id="awpNmM" class="awp-muted" style="margin-top:8px"></div></details></div>';return o}
 function tick(){var e=$('awpNext');if(!e)return;var nm=$('awpNm'),tm=$('awpTm');var n=nxt();if(!n){e.textContent='--';return}var s=Math.max(0,Math.floor((n.t-Date.now())/1000));if(nm)nm.textContent=n.n;if(tm){var D=new Date(n.t),H=D.getHours()%12||12;tm.textContent=H+':'+('0'+D.getMinutes()).slice(-2)}e.textContent='+'+('0'+Math.floor(s/3600)).slice(-2)+':'+('0'+Math.floor(s%3600/60)).slice(-2)+':'+('0'+s%60).slice(-2)}
+var AW_PRAY_SCALE=0.92; /* <- مقياس صفحة الصلاة: غيّر هذا الرقم فقط */
 function render(){var b=$('plusBody');if(!b)return;try{var at=$('appTitle');if(at&&at.closest&&!at.closest('.hidden'))at.innerText=(tab=='pray'?'مواعيد الصلاة واتجاه القبلة':'الرفيق الروحاني')}catch(e){}var T=[['pray','🕌 الصلاة'],['ad','🌅 الأذكار'],['ctr','📿 العدّاد'],['ast','🤲 المساعد'],['cal','📅 التقويم']].concat(window.AWPX?window.AWPX.tabs:[]);
  $('plusTabs').innerHTML=T.map(function(t){return'<button class="awp-tab'+(t[0]==tab?' on':'')+'" onclick="AWP.go(\''+t[0]+'\')">'+t[1]+'</button>'}).join('');
- var fn=({pray:vPray,ad:vAd,ctr:vCtr,ast:vAst,cal:vCal})[tab]||(window.AWPX&&window.AWPX.v[tab])||vPray;b.innerHTML=fn();tick()}
+ var fn=({pray:vPray,ad:vAd,ctr:vCtr,ast:vAst,cal:vCal})[tab]||(window.AWPX&&window.AWPX.v[tab])||vPray;b.innerHTML=fn();
+ try{if(tab==='pray'){var z=b.firstElementChild;if(z){z.style.width='100%';z.style.right='auto'} b.style.transformOrigin='top right';b.style.width=(100/AW_PRAY_SCALE)+'%';b.style.transform='translateX(-10px) scale('+AW_PRAY_SCALE+')';b.style.background='linear-gradient(#0a3a2c,#06271e 60%,#041a14)'}else{b.style.transform='';b.style.width='';b.style.background=''}}catch(eS){}
+ tick()}
 setInterval(tick,1000);
 window.AWP={
 go:function(t){tab=t;render()},gear:function(){try{window.wirdPost?wirdPost({type:'wird:openSettings'}):0}catch(e){}},back:function(){try{if(window.AwBridge&&AwBridge.close){AwBridge.close();return}}catch(e){}try{goHome()}catch(e){history.back()}},
