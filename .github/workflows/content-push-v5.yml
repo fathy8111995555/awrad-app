@@ -1,0 +1,101 @@
+name: content-push-v5
+
+# ينشر حزمة المحتوى (content v5) إلى قناة المحتوى: tools.zip + content.json
+# في إصدار content-latest من مستودع القناة، ويحفظ النسخة السابقة في إصدار content-v3.
+# لا يبني APK ولا يمسّ app-latest أو apk-prev.
+
+on:
+  push:
+    branches: [content-push-v5]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  content:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.UPDATES_TOKEN }}
+      REPO: fathyoman/awrad-updates
+      VERSION: "5"
+      MIN_VC: "1410"
+      WANT_PAGE: "2695c534ca67453daef0f73091f8d87808e86495b0d1f45541537f59aaa24f67"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: guard the page
+        run: |
+          set -euo pipefail
+          P=app/src/main/assets/tools/index.html
+          test -s "$P"
+          GOT=$(sha256sum "$P" | cut -d' ' -f1)
+          echo "page sha $GOT"
+          test "$GOT" = "$WANT_PAGE" || { echo "page is not content v5"; exit 1; }
+          grep -q 'wird_text_overrides_v1' "$P" || { echo "override layer missing"; exit 1; }
+          grep -q 'data-act="edtext"' "$P" || { echo "pencil button missing"; exit 1; }
+          if grep -q 'data-act="note"\|aw-text-edit-bar' "$P"; then echo "old note button or bar present"; exit 1; fi
+          grep -q 'data-act="edreset"' "$P" || { echo "reset line missing"; exit 1; }
+          grep -q 'function wirdTextKey' "$P" || { echo "day key missing"; exit 1; }
+          grep -q 'wirdTextOverrides' "$P" || { echo "backup field missing"; exit 1; }
+          if grep -q 'istikhara_data.js\|tahajjud_data.js' "$P"; then echo "dead tags still present"; exit 1; fi
+
+      - name: pack tools
+        run: |
+          set -euo pipefail
+          cd app/src/main/assets
+          rm -f /tmp/tools.zip
+          zip -9 -r -q /tmp/tools.zip tools
+          ls -l /tmp/tools.zip
+          unzip -l /tmp/tools.zip | grep -q 'tools/index.html'
+          unzip -p /tmp/tools.zip tools/index.html | sha256sum
+          sha256sum tools/index.html
+
+      - name: write content.json
+        run: |
+          set -euo pipefail
+          SHA=$(sha256sum /tmp/tools.zip | cut -d' ' -f1)
+          SIZE=$(stat -c%s /tmp/tools.zip)
+          URL="https://github.com/$REPO/releases/download/content-latest/tools.zip"
+          printf '{"version":%s,"url":"%s","sha256":"%s","size":%s,"minVersionCode":%s}\n' \
+            "$VERSION" "$URL" "$SHA" "$SIZE" "${MIN_VC:-0}" > /tmp/content.json
+          cat /tmp/content.json
+
+      - name: keep version 2 as its own release before replacing it
+        run: |
+          set -euo pipefail
+          if gh release view content-v3 -R "$REPO" >/dev/null 2>&1; then
+            echo "content-v3 already archived"
+            exit 0
+          fi
+          curl -sSL -o /tmp/v3.zip  "https://github.com/$REPO/releases/download/content-latest/tools.zip"
+          curl -sSL -o /tmp/v3.json "https://github.com/$REPO/releases/download/content-latest/content.json"
+          sha256sum /tmp/v3.zip
+          cat /tmp/v3.json
+          gh release create content-v3 -R "$REPO" --title "content-v3" --notes "حزمة المحتوى نسخة 3 (قبل نسخة 5)."
+          gh release upload content-v2 /tmp/v3.zip /tmp/v3.json -R "$REPO"
+
+      - name: upload to the channel
+        run: |
+          set -euo pipefail
+          gh release view content-latest -R "$REPO" >/dev/null 2>&1 || \
+            gh release create content-latest -R "$REPO" --title "content-latest" --notes "content channel"
+          gh release upload content-latest /tmp/tools.zip -R "$REPO" --clobber
+          gh release upload content-latest /tmp/content.json -R "$REPO" --clobber
+          gh release edit content-latest -R "$REPO" --title "content-latest" --notes "content v3: تعديل نص الذكر مباشرة في مكانه (قلم واحد، حفظ عند الخروج، سطر رجوع للأصل)، وإزالة زر الملاحظة من البطاقة. النسخة 2 محفوظة في إصدار content-v2."
+
+      - name: verify by downloading back with no auth
+        run: |
+          set -euo pipefail
+          sleep 3
+          curl -sSL -o /tmp/got.json "https://github.com/$REPO/releases/download/content-latest/content.json"
+          cat /tmp/got.json
+          curl -sSL -o /tmp/got.zip "https://github.com/$REPO/releases/download/content-latest/tools.zip"
+          WANT=$(python3 -c "import json;print(json.load(open('/tmp/got.json'))['sha256'])")
+          GOT=$(sha256sum /tmp/got.zip | cut -d' ' -f1)
+          echo "want $WANT"
+          echo "got  $GOT"
+          test "$WANT" = "$GOT"
+          unzip -p /tmp/got.zip tools/index.html | sha256sum
