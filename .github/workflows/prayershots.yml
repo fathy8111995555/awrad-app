@@ -488,76 +488,17 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
           ls -l /dev/kvm || true
-      - name: emulator
-        shell: bash {0}
-        run: |
-          set -x
-          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
-          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          yes | "$SDKMANAGER" --licenses > /dev/null 2>&1
-          "$SDKMANAGER" "platform-tools" "emulator" "system-images;android-31;default;x86_64"
-          echo "--- sdkmanager done"
-          echo no | avdmanager create avd -n t31 -k "system-images;android-31;default;x86_64" --force
-          echo "--- avd create rc=$?"
-          avdmanager list avd | head -20
-          ls -la "$HOME/.android/avd" || true
-          nohup emulator -avd t31 -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 2048 -camera-back none -camera-front none > /tmp/emu.log 2>&1 &
-          sleep 15
-          adb start-server
-          for i in $(seq 1 60); do
-            B=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
-            echo "wait $i boot=[$B]"
-            if [ "$B" = "1" ]; then break; fi
-            sleep 5
-          done
-          adb devices
-          adb shell settings put global window_animation_scale 0
-          adb shell settings put global transition_animation_scale 0
-          adb shell settings put global animator_duration_scale 0
-          mkdir -p shots
-          cp /tmp/emu.log shots/emu_boot.log || true
-      - name: shots
-        shell: bash {0}
-        run: |
-          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
-          adb devices
-          mkdir -p shots
-          cat > /tmp/r.sh <<'EOF'
-          set -x
-          P=com.fathyoman.awrad
-          S=$GITHUB_WORKSPACE/shots
-          shot(){ timeout 30 adb exec-out screencap -p > "$S/$1.png" || echo "shot fail $1"; }
-          run(){
-            APK=$1; TAG=$2; WANT=$3
-            timeout 30 adb uninstall $P > /dev/null 2>&1
-            timeout 120 adb install -r "$APK" > "$S/${TAG}_install.txt" 2>&1 || echo "install failed $TAG"
-            timeout 20 adb shell pm grant $P android.permission.POST_NOTIFICATIONS > /dev/null 2>&1
-            GOT=$(timeout 30 adb shell dumpsys package $P | grep -m1 versionName | tr -d '\r')
-            echo "$TAG installed: $GOT (want $WANT)" >> "$S/${TAG}_install.txt"
-            timeout 30 adb logcat -c > /dev/null 2>&1
-            timeout 40 adb shell am start -n $P/.MainActivity > /dev/null 2>&1
-            sleep 8
-            timeout 40 adb shell am force-stop $P
-            sleep 2
-            timeout 60 adb shell "am start -n $P/.ToolsActivity --es js 'awOpenTool(\"awShowPrayerTimes\")'" > "$S/${TAG}_open.txt" 2>&1
-            sleep 9
-            timeout 20 adb logcat -d -s AWRTOOLS > "$S/${TAG}_metrics.txt" 2>&1
-            shot ${TAG}_salat
-            timeout 40 adb shell am force-stop $P
-            sleep 2
-          }
-          timeout 20 adb shell wm size 1092x2400; timeout 20 adb shell wm density 420; sleep 3
-          run /tmp/apk404/awrad.apk v404_390 1.404
-          run /tmp/apk405/awrad.apk v405_390 1.405
-          run /tmp/apkfix/awrad.apk vfix_390 1.406
-          timeout 20 adb shell wm size 840x1700; sleep 3
-          run /tmp/apk404/awrad.apk v404_320 1.404
-          run /tmp/apk405/awrad.apk v405_320 1.405
-          run /tmp/apkfix/awrad.apk vfix_320 1.406
-          timeout 20 adb shell wm size reset
-          EOF
-          bash /tmp/r.sh || true
-          ls -la "$GITHUB_WORKSPACE/shots" | head -20
+      - name: run
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 31
+          target: default
+          arch: x86_64
+          profile: pixel_6
+          ram-size: 2048
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-audio -no-boot-anim -camera-back none -camera-front none
+          script: bash /tmp/r.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
