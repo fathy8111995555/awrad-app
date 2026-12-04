@@ -64,22 +64,54 @@ jobs:
           mkdir -p $O
           adb install -r -g apk/awrad.apk | tee $O/install.txt
           adb logcat -c
+          T0=$(date +%s%3N)
+          adb shell am start -n $P/.MainActivity > $O/start.txt 2>&1 || { echo "AM START FAILED" >> $O/fail.txt; }
+          # wait until the app is foreground (max 90s)
+          FG=0
+          for i in $(seq 1 30); do
+            adb shell dumpsys window windows 2>/dev/null | grep -E 'mCurrentFocus|mFocusedApp' | grep -q "$P" && { FG=1; break; }
+            sleep 3
+          done
+          T1=$(date +%s%3N)
+          echo "cold_start_ms=$((T1-T0)) foreground=$FG" | tee $O/timing.txt
+          [ "$FG" = 1 ] || echo "APP NOT FOREGROUND" >> $O/fail.txt
+          sleep 12
           shot(){ adb shell screencap -p /sdcard/$1.png >/dev/null 2>&1; adb pull /sdcard/$1.png $O/$1.png >/dev/null 2>&1; ls -l $O/$1.png; }
-          crash(){ adb logcat -d | grep -iE "FATAL EXCEPTION|ANR in $P|AndroidRuntime" | tail -20 > $O/crash.txt; test ! -s $O/crash.txt; }
-          adb shell am start -n $P/.MenuActivity >/dev/null 2>&1
-          sleep 22
+          crash(){ adb logcat -d | grep -E "FATAL EXCEPTION|ANR in $P|Process $P \(pid [0-9]+\) has died" | tail -20 > $O/crash.txt; test ! -s $O/crash.txt; }
+          inapp(){ adb shell uiautomator dump /sdcard/uic.xml >/dev/null 2>&1; adb shell cat /sdcard/uic.xml 2>/dev/null | grep -q "package=\"$P\""; }
+          openboard(){ adb shell input swipe 1072 1200 320 1200 280 >/dev/null 2>&1; sleep 4; }
+          go(){
+            NAME=$1; TAG=$2
+            A0=$(date +%s%3N)
+            python3 /tmp/tap.py "$NAME" "$TAG" 2>/dev/null || {
+              # not on screen: open the board, scroll and retry (max 4 scrolls)
+              openboard
+              FOUND=0
+              for i in 1 2 3 4; do
+                if python3 /tmp/tap.py "$NAME" "$TAG" 2>/dev/null; then FOUND=1; break; fi
+                adb shell input swipe 700 1600 700 700 300 >/dev/null 2>&1; sleep 2
+              done
+              [ "$FOUND" = 1 ] || { echo "NAV MISS $NAME" >> $O/fail.txt; return; }
+            }
+            # wait until the target screen text is gone from being a row to being a page: poll for change
+            sleep 10
+            A1=$(date +%s%3N)
+            echo "tap_${TAG}_ms=$((A1-A0))" | tee -a $O/timing.txt
+            shot "$TAG" || true
+            inapp || echo "WRONG APP at $TAG" >> $O/fail.txt
+            crash || echo "CRASH at $TAG" >> $O/fail.txt
+            adb shell input keyevent 4 >/dev/null 2>&1; sleep 3
+            openboard
+          }
           shot 1_home || true
-          adb shell input swipe 5 1200 800 1200 300 >/dev/null 2>&1
-          sleep 3
-          go(){ python3 /tmp/tap.py "$1" "$2" || echo "NAV MISS $1" >> $O/fail.txt; sleep 9; shot "$2" || true; crash || echo "CRASH at $2" >> $O/fail.txt; adb shell input keyevent 4 >/dev/null 2>&1; sleep 3; }
+          inapp || echo "WRONG APP at home" >> $O/fail.txt
+          crash || echo "CRASH at home" >> $O/fail.txt
+          openboard
           go "وردي اليومي" 2_wird
-          adb shell input swipe 5 1200 800 1200 300 >/dev/null 2>&1; sleep 3
-          go "المكتبة" 3_library
-          adb shell input swipe 5 1200 800 1200 300 >/dev/null 2>&1; sleep 3
+          go "مكتبة الأوراد" 3_library
           go "مواعيد الصلاة" 4_prayer
-          adb shell input swipe 5 1200 800 1200 300 >/dev/null 2>&1; sleep 3
           go "الإعدادات" 5_settings
-          adb logcat -d | tail -60 > $O/logcat_tail.txt
+          adb logcat -d | tail -120 > $O/logcat_tail.txt
           for f in 1_home 2_wird 3_library 4_prayer 5_settings; do
             test -s $O/$f.png || echo "MISSING SHOT $f" >> $O/fail.txt
             SZ=$(stat -c%s $O/$f.png 2>/dev/null || echo 0)
