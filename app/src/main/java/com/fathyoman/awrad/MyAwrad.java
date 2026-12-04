@@ -26,17 +26,79 @@ public final class MyAwrad {
 
     public static List<JSONObject> all() {
         List<JSONObject> out = new ArrayList<JSONObject>();
+        boolean rolled = false;
         try {
+            String today = new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
+                    .format(new java.util.Date());
             JSONArray a = new JSONArray(prefs().getString("items", "[]"));
             for (int i = 0; i < a.length(); i++) {
                 JSONObject o = a.optJSONObject(i);
                 if (o != null) {
+                    /* ورد «كل يوم»: العدّاد يبدأ من صفر مع كل يوم جديد */
+                    if (o.optBoolean("daily", false) && !today.equals(o.optString("day", ""))) {
+                        o.put("day", today);
+                        o.put("count", 0);
+                        rolled = true;
+                    }
                     out.add(o);
                 }
             }
         } catch (Exception ignored) {
         }
+        if (rolled) {
+            put(out);
+        }
         return out;
+    }
+
+    /** مرة واحدة أم كل يوم، وتذكير اختياري بوقت. remindH < 0 = بدون تذكير. */
+    public static void setSchedule(String id, boolean daily, int remindH, int remindM) {
+        if (id == null) {
+            return;
+        }
+        List<JSONObject> list = all();
+        try {
+            for (JSONObject o : list) {
+                if (id.equals(o.optString("id"))) {
+                    o.put("daily", daily);
+                    o.put("day", new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
+                            .format(new java.util.Date()));
+                    o.put("remindH", remindH);
+                    o.put("remindM", remindM);
+                    put(list);
+                    syncReminder(o);
+                    return;
+                }
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    /** التذكير يستخدم نظام التنبيهات الموجود (Extras.putNotif)، مفتاحه myawrad:id. */
+    private static void syncReminder(JSONObject o) {
+        try {
+            String nid = "myawrad:" + o.optString("id");
+            int h = o.optInt("remindH", -1);
+            if (h < 0) {
+                if (Extras.notif(nid) != null) {
+                    Extras.removeNotif(nid);
+                }
+                return;
+            }
+            String title = o.optString("title", "").trim();
+            if (title.length() == 0) {
+                title = "وردي";
+            }
+            String text = o.optString("body", "").trim();
+            if (text.length() > 120) {
+                text = text.substring(0, 120);
+            }
+            if (text.length() == 0) {
+                text = "حان وقت وردك";
+            }
+            Extras.putNotif(Extras.makeNotif(nid, title, text, "clock", 0, h, o.optInt("remindM", 0), ""));
+        } catch (Exception ignored) {
+        }
     }
 
     private static void put(List<JSONObject> list) {
@@ -111,6 +173,12 @@ public final class MyAwrad {
     }
 
     public static void delete(String id) {
+        try {
+            if (Extras.notif("myawrad:" + id) != null) {
+                Extras.removeNotif("myawrad:" + id);
+            }
+        } catch (Exception ignored) {
+        }
         List<JSONObject> list = all();
         for (int i = 0; i < list.size(); i++) {
             if (id.equals(list.get(i).optString("id"))) {
