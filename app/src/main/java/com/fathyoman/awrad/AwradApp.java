@@ -42,6 +42,9 @@ public class AwradApp extends Application {
         Skin.init(this);
         Publish.track(this);
         try { PrayerAlerts.schedule(this); } catch (Throwable ignored) { }
+        // قناة المحتوى: مسح نسخة تالفة قبل أن تُخدَم، ثم فحص القناة في الخلفية (صامت تمامًا)
+        try { ContentChannel.sanitize(getFilesDir(), Update.currentVersionCode(this), Data.contentBase()); } catch (Throwable ignored) { }
+        try { ContentUpdater.checkAsync(this); } catch (Throwable ignored) { }
         registerActivityLifecycleCallbacks(new android.app.Application.ActivityLifecycleCallbacks() {
             // Fathy 42870090: the app ignores the system font scale and display
             // size; in-app font settings stay the only sizing control.

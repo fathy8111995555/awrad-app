@@ -54,6 +54,7 @@
         <activity android:name=".BoardActivity" android:parentActivityName=".MenuActivity" />
         <activity android:name=".SectionActivity" android:parentActivityName=".MenuActivity" />
         <activity android:name=".LogActivity" android:parentActivityName=".MainActivity" />
+        <activity android:name=".ContentAdminActivity" android:parentActivityName=".AdminHubActivity" />
         <activity android:name=".CrashActivity" android:parentActivityName=".MainActivity" />
         <activity android:name=".PageActivity" android:parentActivityName=".MainActivity" />
         <activity android:name=".SettingsActivity" android:parentActivityName=".MainActivity" />
