@@ -113,7 +113,7 @@ jobs:
           FG=0
           for i in $(seq 1 120); do
             adb shell uiautomator dump /sdcard/ready.xml >/dev/null 2>&1
-            if adb shell cat /sdcard/ready.xml 2>/dev/null | grep -q 'text="المكتبة"'; then FG=1; break; fi
+            if adb shell cat /sdcard/ready.xml 2>/dev/null | grep -q 'text="القائمة"'; then FG=1; break; fi
             sleep 5
           done
           T1=$(date +%s%3N)
@@ -124,20 +124,26 @@ jobs:
           shot(){ adb shell screencap -p /sdcard/$1.png >/dev/null 2>&1; adb pull /sdcard/$1.png $O/$1.png >/dev/null 2>&1; ls -l $O/$1.png; }
           crash(){ adb logcat -d | grep -E "FATAL EXCEPTION|ANR in $P|Process $P \(pid [0-9]+\) has died" | tail -20 > $O/crash.txt; test ! -s $O/crash.txt; }
           inapp(){ adb shell uiautomator dump /sdcard/uic.xml >/dev/null 2>&1; adb shell cat /sdcard/uic.xml 2>/dev/null | grep -q "package=\"$P\""; }
-          openboard(){ python3 /tmp/tap.py "القائمة" board >/dev/null 2>&1 && { set -- $(cat /tmp/lasttap.txt); adb shell input tap $1 $2 >/dev/null 2>&1; }; sleep 5; }
+          openboard(){
+            for ob in 1 2 3; do
+              adb shell uiautomator dump /sdcard/bd.xml >/dev/null 2>&1
+              adb shell cat /sdcard/bd.xml 2>/dev/null | grep -q 'text="المكتبة"' && return 0
+              adb shell input swipe 5 1200 800 1200 300 >/dev/null 2>&1
+              sleep 6
+            done
+            adb shell uiautomator dump /sdcard/bd.xml >/dev/null 2>&1
+            adb shell cat /sdcard/bd.xml 2>/dev/null | grep -q 'text="المكتبة"'
+          }
           go(){
             NAME=$1; TAG=$2
             A0=$(date +%s%3N)
-            python3 /tmp/tap.py "$NAME" "$TAG" 2>/dev/null || {
-              # not on screen: open the board, scroll and retry (max 4 scrolls)
-              openboard
-              FOUND=0
-              for i in 1 2 3 4; do
-                if python3 /tmp/tap.py "$NAME" "$TAG" 2>/dev/null; then FOUND=1; break; fi
-                adb shell input swipe 700 1600 700 700 300 >/dev/null 2>&1; sleep 2
-              done
-              [ "$FOUND" = 1 ] || { echo "NAV MISS $NAME" >> $O/fail.txt; return; }
-            }
+            openboard || echo "BOARD DID NOT OPEN for $NAME" >> $O/fail.txt
+            FOUND=0
+            for i in 1 2 3 4 5 6; do
+              if python3 /tmp/tap.py "$NAME" "$TAG" 2>/dev/null; then FOUND=1; break; fi
+              adb shell input swipe 700 1700 700 700 400 >/dev/null 2>&1; sleep 3
+            done
+            [ "$FOUND" = 1 ] || { echo "NAV MISS $NAME" >> $O/fail.txt; return; }
             sleep 1
             A1=$(date +%s%3N)
             LAST_TAP=$(tail -1 /tmp/lasttap.txt 2>/dev/null || echo "")
@@ -164,15 +170,13 @@ jobs:
             ls -l $O/$TAG.png 2>/dev/null
             inapp || echo "WRONG APP at $TAG" >> $O/fail.txt
             crash || echo "CRASH at $TAG" >> $O/fail.txt
-            adb shell input keyevent 4 >/dev/null 2>&1; sleep 3
-            openboard
+            adb shell input keyevent 4 >/dev/null 2>&1; sleep 4
           }
           shot 1_home || true
           inapp || echo "WRONG APP at home" >> $O/fail.txt
           crash || echo "CRASH at home" >> $O/fail.txt
-          openboard
           go "وردي اليومي" 2_wird
-          go "مكتبة الأوراد" 3_library
+          go "المكتبة" 3_library
           go "مواعيد الصلاة" 4_prayer
           go "الإعدادات" 5_settings
           adb logcat -d | tail -120 > $O/logcat_tail.txt
