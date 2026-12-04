@@ -40,6 +40,45 @@ jobs:
           echo "GATE OK" | tee -a out/gate.txt
       - name: script
         run: |
+          cat > /tmp/taptime.py <<'PYT'
+          import subprocess, sys, os
+          mp4, tx, ty, dw, dh = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4]), int(sys.argv[5])
+          W, H = 108, 240
+          raw = subprocess.run(['ffmpeg','-y','-loglevel','error','-i',mp4,'-vf',f'scale={W}:{H}','-pix_fmt','gray','-f','rawvideo','-'],capture_output=True, check=True).stdout
+          n = len(raw)//(W*H)
+          fr = [raw[i*W*H:(i+1)*W*H] for i in range(n)]
+          sx, sy = tx*W/dw, ty*H/dh
+          def region(f, cx, cy, r):
+              tot=0;cnt=0
+              for yy in range(max(0,int(cy-r)), min(H,int(cy+r))):
+                  for xx in range(max(0,int(cx-r)), min(W,int(cx+r))):
+                      tot+=f[yy*W+xx]; cnt+=1
+              return tot/max(cnt,1)
+          b0 = region(fr[0], sx, sy, 6)
+          tap_i = None
+          for i in range(1, n):
+              if region(fr[i], sx, sy, 6) - b0 > 45:
+                  tap_i = i; break
+          change_i = None
+          if tap_i is not None:
+              anchor = fr[tap_i-1]
+              for i in range(tap_i, n):
+                  d=0; f=fr[i]
+                  for yy in range(H):
+                      for xx in range(W):
+                          if abs(xx-sx)<9 and abs(yy-sy)<9: continue
+                          if abs(f[yy*W+xx]-anchor[yy*W+xx])>28: d+=1
+                  if d > W*H*0.04:
+                      change_i=i; break
+          probe = subprocess.run(['ffprobe','-v','error','-select_streams','v:0','-show_entries','stream=avg_frame_rate','-of','csv=p=0',mp4],capture_output=True,text=True).stdout.strip()
+          try:
+              num,den = probe.split('/'); fps=float(num)/float(den)
+          except Exception:
+              fps=30.0
+          if tap_i is None: print('TAP_NOT_FOUND'); sys.exit(3)
+          if change_i is None: print('NO_CHANGE'); sys.exit(4)
+          print(round((change_i-tap_i)*1000.0/fps))
+          PYT
           cat > /tmp/tap.py <<'PY'
           import subprocess, re, sys
           text, tag = sys.argv[1], sys.argv[2]
@@ -55,7 +94,7 @@ jobs:
               print('TAP MISS', text); sys.exit(2)
           x=(int(m.group(1))+int(m.group(3)))//2; y=(int(m.group(2))+int(m.group(4)))//2
           print('TAP', text, x, y)
-          subprocess.run(['adb','shell','input','tap',str(x),str(y)],capture_output=True)
+          open('/tmp/lasttap.txt','w').write(str(x)+' '+str(y))
           PY
           cat > /tmp/v.sh <<'SH'
           set -u
@@ -64,22 +103,26 @@ jobs:
           mkdir -p $O
           adb install -r -g apk/awrad.apk | tee $O/install.txt
           adb logcat -c
+          adb shell settings put system show_touches 1 >/dev/null 2>&1
+          DIM=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | head -1)
+          DW=${DIM%x*}; DH=${DIM#*x}
+          echo "display $DW x $DH" | tee $O/display.txt
           T0=$(date +%s%3N)
           adb shell am start -n $P/.MainActivity > $O/start.txt 2>&1 || { echo "AM START FAILED" >> $O/fail.txt; }
           # wait until the app is foreground (max 90s)
           FG=0
-          for i in $(seq 1 30); do
+          for i in $(seq 1 100); do
             adb shell dumpsys window windows 2>/dev/null | grep -E 'mCurrentFocus|mFocusedApp' | grep -q "$P" && { FG=1; break; }
             sleep 3
           done
           T1=$(date +%s%3N)
           echo "cold_start_ms=$((T1-T0)) foreground=$FG" | tee $O/timing.txt
           [ "$FG" = 1 ] || echo "APP NOT FOREGROUND" >> $O/fail.txt
-          sleep 12
+          sleep 15
           shot(){ adb shell screencap -p /sdcard/$1.png >/dev/null 2>&1; adb pull /sdcard/$1.png $O/$1.png >/dev/null 2>&1; ls -l $O/$1.png; }
           crash(){ adb logcat -d | grep -E "FATAL EXCEPTION|ANR in $P|Process $P \(pid [0-9]+\) has died" | tail -20 > $O/crash.txt; test ! -s $O/crash.txt; }
           inapp(){ adb shell uiautomator dump /sdcard/uic.xml >/dev/null 2>&1; adb shell cat /sdcard/uic.xml 2>/dev/null | grep -q "package=\"$P\""; }
-          openboard(){ adb shell input swipe 1072 1200 320 1200 280 >/dev/null 2>&1; sleep 4; }
+          openboard(){ python3 /tmp/tap.py "القائمة" board >/dev/null 2>&1 && { set -- $(cat /tmp/lasttap.txt); adb shell input tap $1 $2 >/dev/null 2>&1; }; sleep 5; }
           go(){
             NAME=$1; TAG=$2
             A0=$(date +%s%3N)
@@ -93,10 +136,24 @@ jobs:
               done
               [ "$FOUND" = 1 ] || { echo "NAV MISS $NAME" >> $O/fail.txt; return; }
             }
-            # wait until the target screen text is gone from being a row to being a page: poll for change
-            sleep 10
+            sleep 1
             A1=$(date +%s%3N)
-            echo "tap_${TAG}_ms=$((A1-A0))" | tee -a $O/timing.txt
+            LAST_TAP=$(tail -1 /tmp/lasttap.txt 2>/dev/null || echo "")
+            if [ -n "$LAST_TAP" ]; then
+              set -- $LAST_TAP
+              adb shell screenrecord --time-limit 20 /sdcard/rec_$TAG.mp4 >/dev/null 2>&1 &
+              RECPID=$!
+              sleep 2
+              adb shell input tap $1 $2 >/dev/null 2>&1
+              sleep 8
+              adb shell "kill -INT $(pidof screenrecord)" >/dev/null 2>&1
+              wait $RECPID 2>/dev/null
+              adb pull /sdcard/rec_$TAG.mp4 $O/rec_$TAG.mp4 >/dev/null 2>&1
+              MS=$(python3 /tmp/taptime.py $O/rec_$TAG.mp4 $1 $2 $DW $DH 2>>$O/taptime.err || echo UNMEASURED)
+              echo "tap_${TAG}_ms=$MS" | tee -a $O/timing.txt
+            else
+              echo "tap_${TAG}_ms=UNMEASURED" | tee -a $O/timing.txt
+            fi
             shot "$TAG" || true
             inapp || echo "WRONG APP at $TAG" >> $O/fail.txt
             crash || echo "CRASH at $TAG" >> $O/fail.txt
