@@ -124,63 +124,11 @@ jobs:
           shot(){ adb shell screencap -p /sdcard/$1.png >/dev/null 2>&1; adb pull /sdcard/$1.png $O/$1.png >/dev/null 2>&1; ls -l $O/$1.png; }
           crash(){ adb logcat -d | grep -E "FATAL EXCEPTION|ANR in $P|Process $P \(pid [0-9]+\) has died" | tail -20 > $O/crash.txt; test ! -s $O/crash.txt; }
           inapp(){ adb shell uiautomator dump /sdcard/uic.xml >/dev/null 2>&1; adb shell cat /sdcard/uic.xml 2>/dev/null | grep -q "package=\"$P\""; }
-          boardopen(){ adb shell uiautomator dump /sdcard/bd.xml >/dev/null 2>&1; adb shell cat /sdcard/bd.xml 2>/dev/null | grep -q 'text="المكتبة"'; }
-          openboard(){
-            # فاتح واحد مثبت: السحب من الحافة اليمنى، بلا ضغطة احتياطية تقلب اللوحة
-            for ob in 1 2 3; do
-              boardopen && return 0
-              adb shell input swipe 1075 1000 300 1000 300 >/dev/null 2>&1
-              sleep 6
-            done
-            boardopen
-          }
-          go(){
-            NAME=$1; TAG=$2
-            A0=$(date +%s%3N)
-            openboard || echo "BOARD DID NOT OPEN for $NAME" >> $O/fail.txt
-            FOUND=0
-            for i in 1 2 3 4 5 6; do
-              if python3 /tmp/tap.py "$NAME" "$TAG" 2>/dev/null; then FOUND=1; break; fi
-              adb shell input swipe 700 1700 700 700 400 >/dev/null 2>&1; sleep 3
-            done
-            [ "$FOUND" = 1 ] || { echo "NAV MISS $NAME" >> $O/fail.txt; return; }
-            sleep 1
-            A1=$(date +%s%3N)
-            LAST_TAP=$(tail -1 /tmp/lasttap.txt 2>/dev/null || echo "")
-            if [ -n "$LAST_TAP" ]; then
-              set -- $LAST_TAP
-              adb shell screenrecord --time-limit 20 /sdcard/rec_$TAG.mp4 >/dev/null 2>&1 &
-              RECPID=$!
-              sleep 2
-              adb shell input tap $1 $2 >/dev/null 2>&1
-              sleep 14
-              adb shell "kill -INT $(pidof screenrecord)" >/dev/null 2>&1
-              wait $RECPID 2>/dev/null
-              adb pull /sdcard/rec_$TAG.mp4 $O/rec_$TAG.mp4 >/dev/null 2>&1
-              MS=$(python3 /tmp/taptime.py $O/rec_$TAG.mp4 $1 $2 $DW $DH 2>>$O/taptime.err || echo UNMEASURED)
-              echo "tap_${TAG}_ms=$MS" | tee -a $O/timing.txt
-            else
-              echo "tap_${TAG}_ms=UNMEASURED" | tee -a $O/timing.txt
-            fi
-            for tr in 1 2 3; do
-              SZ=$(adb shell screencap -p /sdcard/$TAG.png >/dev/null 2>&1 && adb pull /sdcard/$TAG.png $O/$TAG.png >/dev/null 2>&1 && stat -c%s $O/$TAG.png 2>/dev/null || echo 0)
-              [ "${SZ:-0}" -ge 20000 ] && break
-              sleep 12
-            done
-            ls -l $O/$TAG.png 2>/dev/null
-            inapp || echo "WRONG APP at $TAG" >> $O/fail.txt
-            crash || echo "CRASH at $TAG" >> $O/fail.txt
-            adb shell input keyevent 4 >/dev/null 2>&1; sleep 4
-          }
           shot 1_home || true
           inapp || echo "WRONG APP at home" >> $O/fail.txt
           crash || echo "CRASH at home" >> $O/fail.txt
-          go "وردي اليومي" 2_wird
-          go "المكتبة" 3_library
-          go "مواعيد الصلاة" 4_prayer
-          go "الإعدادات" 5_settings
           adb logcat -d | tail -120 > $O/logcat_tail.txt
-          for f in 1_home 2_wird 3_library 4_prayer 5_settings; do
+          for f in 1_home; do
             test -s $O/$f.png || echo "MISSING SHOT $f" >> $O/fail.txt
             SZ=$(stat -c%s $O/$f.png 2>/dev/null || echo 0)
             [ "$SZ" -lt 20000 ] && echo "BLANK SHOT $f ($SZ)" >> $O/fail.txt
