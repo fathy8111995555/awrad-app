@@ -13,7 +13,7 @@ public class BoardActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        try { Backup.autoIfDue(); } catch (Throwable ignored) { }
+        /* النسخ الاحتياطي التلقائي (كل 24 ساعة) أُوقف بطلب المستخدم؛ النسخ اليدوي فقط */
         try {
             board = new BoardView(this);
             setContentView(board);
