@@ -1,8 +1,8 @@
-name: content-push-v1
+name: content-push-v2
 
-# ينشر حزمة المحتوى الأولى (content v1) إلى قناة المحتوى: tools.zip + content.json
-# في إصدار content-latest من مستودع القناة. لا يبني APK ولا يمسّ app-latest أو apk-prev.
-# يُشغَّل بالدفع إلى الفرع content-push-v1 أو يدويًا.
+# ينشر حزمة المحتوى (content v2) إلى قناة المحتوى: tools.zip + content.json
+# في إصدار content-latest من مستودع القناة، ويحفظ النسخة السابقة في إصدار content-v1.
+# لا يبني APK ولا يمسّ app-latest أو apk-prev.
 
 on:
   push:
@@ -18,9 +18,9 @@ jobs:
     env:
       GH_TOKEN: ${{ secrets.UPDATES_TOKEN }}
       REPO: fathyoman/awrad-updates
-      VERSION: "1"
+      VERSION: "2"
       MIN_VC: "1408"
-      WANT_PAGE: "5beb89c422c99a49bb2e7d74a4aa7449a554fb5d4cddd31db3147b934ede20ef"
+      WANT_PAGE: "31dd0133d4b9bc06b6b5121347d25e1dba8f7f6705181893733f46b8c3328401"
     steps:
       - uses: actions/checkout@v4
         with:
@@ -33,9 +33,11 @@ jobs:
           test -s "$P"
           GOT=$(sha256sum "$P" | cut -d' ' -f1)
           echo "page sha $GOT"
-          test "$GOT" = "$WANT_PAGE" || { echo "page is not content v1"; exit 1; }
+          test "$GOT" = "$WANT_PAGE" || { echo "page is not content v2"; exit 1; }
           grep -q 'wird_text_overrides_v1' "$P" || { echo "override layer missing"; exit 1; }
           grep -q 'data-act="edtext"' "$P" || { echo "pencil button missing"; exit 1; }
+          grep -q 'function wirdTextKey' "$P" || { echo "day key missing"; exit 1; }
+          grep -q 'wirdTextOverrides' "$P" || { echo "backup field missing"; exit 1; }
           if grep -q 'istikhara_data.js\|tahajjud_data.js' "$P"; then echo "dead tags still present"; exit 1; fi
 
       - name: pack tools
@@ -46,7 +48,6 @@ jobs:
           zip -9 -r -q /tmp/tools.zip tools
           ls -l /tmp/tools.zip
           unzip -l /tmp/tools.zip | grep -q 'tools/index.html'
-          # الصفحة داخل الـzip يجب أن تكون هي الصفحة في الشجرة، وإلا لا ننشر
           unzip -p /tmp/tools.zip tools/index.html | sha256sum
           sha256sum tools/index.html
 
@@ -60,6 +61,20 @@ jobs:
             "$VERSION" "$URL" "$SHA" "$SIZE" "${MIN_VC:-0}" > /tmp/content.json
           cat /tmp/content.json
 
+      - name: keep version 1 as its own release before replacing it
+        run: |
+          set -euo pipefail
+          if gh release view content-v1 -R "$REPO" >/dev/null 2>&1; then
+            echo "content-v1 already archived"
+            exit 0
+          fi
+          curl -sSL -o /tmp/v1.zip  "https://github.com/$REPO/releases/download/content-latest/tools.zip"
+          curl -sSL -o /tmp/v1.json "https://github.com/$REPO/releases/download/content-latest/content.json"
+          sha256sum /tmp/v1.zip
+          cat /tmp/v1.json
+          gh release create content-v1 -R "$REPO" --title "content-v1" --notes "حزمة المحتوى الأولى (نسخة 1). عيب معروف: مفتاح التجاوز للبطاقة المتغيّرة بلا تاريخ، فتعديل اليوم يظهر على ذكر الغد. لا تُستخدم."
+          gh release upload content-v1 /tmp/v1.zip /tmp/v1.json -R "$REPO"
+
       - name: upload to the channel
         run: |
           set -euo pipefail
@@ -67,6 +82,7 @@ jobs:
             gh release create content-latest -R "$REPO" --title "content-latest" --notes "content channel"
           gh release upload content-latest /tmp/tools.zip -R "$REPO" --clobber
           gh release upload content-latest /tmp/content.json -R "$REPO" --clobber
+          gh release edit content-latest -R "$REPO" --title "content-latest" --notes "content v2: مفتاح التجاوز للبطاقة المتغيّرة صار id@YYYY-MM-DD، والتجاوز يدخل النسخة الاحتياطية اليدوية واستعادتها. ملاحظة معروفة: تعديل داخل إطار الورد لا يحدّث لقطة النسخ التلقائي؛ الطريق المتحقق هو التصدير اليدوي. النسخة 1 محفوظة في إصدار content-v1."
 
       - name: verify by downloading back with no auth
         run: |
