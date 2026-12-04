@@ -521,6 +521,17 @@ jobs:
           run /tmp/apkfix/awrad.apk vfix_320
           timeout 20 adb shell wm size reset
           EOF
+      - name: run
+        uses: reactivecircus/android-emulator-runner@v2.30.1
+        with:
+          api-level: 31
+          target: default
+          arch: x86_64
+          profile: pixel_6
+          ram-size: 2048
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-audio -no-boot-anim -camera-back none -camera-front none
+          script: bash /tmp/r.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
