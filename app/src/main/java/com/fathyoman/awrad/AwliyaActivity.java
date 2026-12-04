@@ -27,7 +27,7 @@ public class AwliyaActivity extends Activity {
         WebSettings s = w.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
-        s.setAllowFileAccess(true);
+        s.setAllowFileAccess(false); // assets under file:///android_asset still load
         s.setTextZoom(100);
         // fast first paint: text first, images right after the page is ready
         s.setLoadsImagesAutomatically(true);

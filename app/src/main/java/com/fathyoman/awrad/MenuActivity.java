@@ -490,7 +490,15 @@ public class MenuActivity extends Activity {
         }, 4000);
         // لا تجهيز مسبق للأدوات هنا: أول فتح للأدوات هو الذي يجهّزها
         Data.log("home ready: " + Data.childrenOf(null).length() + " sections");
-        checkForUpdates();
+        // the update dialog used to pop up over the black pre-paint screen; wait until home is drawn
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (!isFinishing()) {
+                    checkForUpdates();
+                }
+            }
+        }, 2500);
         showChangelogIfNew();
         {
             final android.content.Context ac = getApplicationContext();

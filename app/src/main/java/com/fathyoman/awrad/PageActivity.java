@@ -129,7 +129,13 @@ public class PageActivity extends Activity {
         Data.log("page open: " + pageId + (page == null ? " (missing)" : ""));
         if (page != null && page.optBoolean("webview", false)) {
             String url = page.optString("url", "");
+            if (url.length() > 0 && !url.startsWith("https://") && !url.startsWith("file:///android_asset/")) {
+                Data.log("page webview refused url scheme: " + pageId);
+                url = "";
+            }
             android.webkit.WebView wv = new android.webkit.WebView(this);
+            wv.getSettings().setAllowFileAccess(false);
+            wv.getSettings().setAllowContentAccess(false);
             wv.getSettings().setJavaScriptEnabled(true);
             wv.getSettings().setDomStorageEnabled(true);
             wv.getSettings().setTextZoom(100);

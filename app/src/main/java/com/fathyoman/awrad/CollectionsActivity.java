@@ -153,11 +153,13 @@ public class CollectionsActivity extends Activity {
         lead.setGravity(Gravity.RIGHT);
         box.addView(lead);
 
+        int shown = 0;
         for (final String[] theme : THEMES) {
             final List<String> pages = match(theme);
             if (pages.isEmpty()) {
                 continue;
             }
+            shown++;
             box.addView(collectionCard(theme[0], pages.size() + " صفحة",
                     new View.OnClickListener() {
                         @Override
@@ -165,6 +167,13 @@ public class CollectionsActivity extends Activity {
                             showPages(theme[0], pages);
                         }
                     }));
+        }
+
+        if (shown == 0) {
+            TextView none = Ui.text(this, "لسه مفيش مجموعات جاهزة. المحتوى لسه بيتحمّل أو لم يتنزّل بعد، جرّب بعد التحديث.",
+                    14f, Theme.textDim());
+            none.setGravity(Gravity.RIGHT);
+            box.addView(none);
         }
 
         // personal tags

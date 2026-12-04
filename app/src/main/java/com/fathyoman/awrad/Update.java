@@ -359,13 +359,83 @@ public final class Update {
         }).start();
     }
 
+    /** SHA-256 of every certificate in an array of signatures, as hex strings. */
+    private static java.util.Set<String> certHashes(android.content.pm.Signature[] sigs) throws Exception {
+        java.util.Set<String> out = new java.util.HashSet<String>();
+        if (sigs == null) {
+            return out;
+        }
+        for (android.content.pm.Signature sg : sigs) {
+            java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+            StringBuilder sb = new StringBuilder();
+            for (byte x : md.digest(sg.toByteArray())) {
+                sb.append(String.format("%02x", x));
+            }
+            out.add(sb.toString());
+        }
+        return out;
+    }
+
+    /**
+     * True only when the downloaded APK is signed by the same certificate as the app that is running
+     * now (so a swapped file with a matching hash from the same release is still refused).
+     */
+    @SuppressWarnings("deprecation")
+    static boolean sameSigner(Context c, File apk) {
+        try {
+            android.content.pm.PackageManager pm = c.getPackageManager();
+            android.content.pm.PackageInfo mine;
+            android.content.pm.PackageInfo theirs;
+            if (Build.VERSION.SDK_INT >= 28) {
+                mine = pm.getPackageInfo(c.getPackageName(), android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES);
+                theirs = pm.getPackageArchiveInfo(apk.getAbsolutePath(), android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES);
+                if (mine == null || theirs == null || mine.signingInfo == null || theirs.signingInfo == null) {
+                    return false;
+                }
+                java.util.Set<String> have = certHashes(mine.signingInfo.getApkContentsSigners());
+                java.util.Set<String> got = certHashes(theirs.signingInfo.getApkContentsSigners());
+                if (!have.isEmpty() && have.equals(got)) {
+                    return true;
+                }
+                // a rotated key: the new APK's lineage must still include the installed certificate
+                java.util.Set<String> hist = certHashes(theirs.signingInfo.getSigningCertificateHistory());
+                return !have.isEmpty() && hist.containsAll(have);
+            }
+            mine = pm.getPackageInfo(c.getPackageName(), android.content.pm.PackageManager.GET_SIGNATURES);
+            theirs = pm.getPackageArchiveInfo(apk.getAbsolutePath(), android.content.pm.PackageManager.GET_SIGNATURES);
+            if (mine == null || theirs == null) {
+                return false;
+            }
+            java.util.Set<String> have = certHashes(mine.signatures);
+            return !have.isEmpty() && have.equals(certHashes(theirs.signatures));
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     public static void install(Activity activity, File apk) {
         Data.safetyBackup();
         if (Build.VERSION.SDK_INT >= 26 && !activity.getPackageManager().canRequestPackageInstalls()) {
-            Toast.makeText(activity, "اسمح بتثبيت التطبيقات من هذا المصدر", Toast.LENGTH_LONG).show();
-            Intent s = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                    Uri.parse("package:" + activity.getPackageName()));
-            activity.startActivity(s);
+            final Activity act = activity;
+            new ImgBuilder(act)
+                    .setMessage("عشان نكمل التحديث لازم تسمح للتطبيق بالتثبيت مرة واحدة. هتفتح لك شاشة الإعدادات: فعّل الخيار وارجع، وبعدين اضغط تحديث تاني.")
+                    .setPositiveButton("موافق", new android.content.DialogInterface.OnClickListener() {
+                        @Override
+                        public void onClick(android.content.DialogInterface d, int w) {
+                            Intent s = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                    Uri.parse("package:" + act.getPackageName()));
+                            act.startActivity(s);
+                        }
+                    })
+                    .setNegativeButton("إلغاء", null)
+                    .show();
+            return;
+        }
+        if (!sameSigner(activity, apk)) {
+            //noinspection ResultOfMethodCallIgnored
+            apk.delete();
+            Toast.makeText(activity, "الملف ده مش موقّع بنفس شهادة التطبيق، اتلغى التثبيت", Toast.LENGTH_LONG).show();
+            Data.log("update refused: signing certificate differs from the installed app");
             return;
         }
         Uri uri = Uri.parse("content://" + ApkProvider.AUTHORITY + "/" + apk.getName());

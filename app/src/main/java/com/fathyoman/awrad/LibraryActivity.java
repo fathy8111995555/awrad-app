@@ -142,6 +142,13 @@ public class LibraryActivity extends Activity {
                 BookCatalog.fetchIndex(this, new BookCatalog.IndexCb() {
                     @Override
                     public void on(java.util.List<JSONObject> items, String err) {
+                        if (err != null && (items == null || items.isEmpty())) {
+                            android.widget.Toast.makeText(LibraryActivity.this,
+                                    "تعذر تحميل قائمة الكتب، تأكد من الاتصال بالإنترنت", android.widget.Toast.LENGTH_LONG).show();
+                            if (items == null) {
+                                return;
+                            }
+                        }
                         if (remote == null) {
                             remote = new java.util.ArrayList<JSONObject>();
                         }
