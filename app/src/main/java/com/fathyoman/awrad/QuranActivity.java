@@ -40,6 +40,7 @@ public class QuranActivity extends Activity {
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(0xFF0B3D3A);
         web = new WebView(this);
+        WebDialogs.install(this, web);
         web.setBackgroundColor(0xFFF7F4EF);
         WebSettings ws = web.getSettings();
         ws.setJavaScriptEnabled(true);

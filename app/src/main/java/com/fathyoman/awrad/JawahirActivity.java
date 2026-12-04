@@ -47,6 +47,7 @@ public class JawahirActivity extends Activity {
 
         // no app title bar here (Fathy 46729574): the page has its own header; system back/gesture still works
         web = new WebView(this);
+        WebDialogs.install(this, web);
         web.setBackgroundColor(Color.parseColor("#0f1a14"));
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);

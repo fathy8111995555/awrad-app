@@ -23,6 +23,7 @@ public class AwliyaActivity extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         w = new WebView(this);
+        WebDialogs.install(this, w);
         w.setBackgroundColor(Color.parseColor("#06201a"));
         WebSettings s = w.getSettings();
         s.setJavaScriptEnabled(true);
