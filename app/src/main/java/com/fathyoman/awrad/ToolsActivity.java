@@ -36,6 +36,57 @@ import org.json.JSONObject;
  * no flash. The jump is a function in the page itself, called once the page said it is ready.
  */
 public class ToolsActivity extends Activity {
+    /** Fathy 56404193: the name-scale boxes live inside the wird card as the same capsules as
+     *  السنة/الشهر/هدف/العمر (class mchip, small label + bold value). Java sets window.__awNames first. */
+    static final String NAMES_JS =
+            "(function(){var d=window.__awNames;if(!d||!d.length)return;"
+            + "var chips=document.querySelectorAll('[data-mchip]');if(!chips.length)return;"
+            + "var row=null;for(var i=0;i<chips.length;i++){var p=chips[i].parentNode;"
+            + "if(p&&p.offsetParent!==null){row=p;break}}if(!row)return;"
+            + "var old=row.querySelectorAll('[data-awname]');for(var j=0;j<old.length;j++)old[j].parentNode.removeChild(old[j]);"
+            + "for(var k=0;k<d.length;k++){var s=document.createElement('span');s.className='mchip mp-green';"
+            + "s.setAttribute('data-awname','1');var sm=document.createElement('small');sm.textContent=d[k].n;"
+            + "var b=document.createElement('b');b.textContent=String(d[k].v);s.appendChild(sm);s.appendChild(b);"
+            + "row.appendChild(s)}})();";
+
+    /** Pushes the user's name-scale match into the wird card capsules, computing it if needed. */
+    static void pushNames(final WebView v) {
+        try {
+            final String user = Data.username();
+            if (user == null || user.length() == 0) {
+                return;
+            }
+            NameScale.Match m = NameScale.cached(user);
+            if (m == null) {
+                NameScale.ensure(user, new Runnable() {
+                    @Override
+                    public void run() {
+                        if (sWeb != null) {
+                            sWeb.post(new Runnable() {
+                                @Override
+                                public void run() {
+                                    pushNames(sWeb);
+                                }
+                            });
+                        }
+                    }
+                });
+                return;
+            }
+            StringBuilder sb = new StringBuilder("window.__awNames=[");
+            for (int i = 0; i < m.names.length; i++) {
+                if (i > 0) {
+                    sb.append(',');
+                }
+                sb.append("{\"n\":").append(JSONObject.quote(m.names[i]))
+                        .append(",\"v\":").append(m.values[i]).append('}');
+            }
+            sb.append("];");
+            v.evaluateJavascript(sb.toString() + NAMES_JS, null);
+        } catch (Throwable ignored) {
+        }
+    }
+
     static final String TIP_FIX = "(function(){var t=document.getElementById('daySurahTip');if(!t||t.__awFix)return;t.__awFix=1;\nfunction adm(){try{return !!(window.AwBridge&&AwBridge.isAdmin&&AwBridge.isAdmin())}catch(e){return false}}\nfunction nz(s){return String(s).replace(/\\s+/g,' ').trim()}\nfunction fix(){\n if(!adm()){if(t.style.display!=='none')t.style.display='none';return}\n if(t.style.display==='none')t.style.display='block';\n var l=t.querySelectorAll('li');\n for(var i=0;i<l.length;i++){var li=l[i],b=li.firstElementChild;if(!b||b.tagName!=='B')continue;var br=b.nextSibling;if(!br||br.nodeName!=='BR')continue;\n  var n=br.nextSibling,rest='',ns=[];while(n){rest+=n.textContent;ns.push(n);n=n.nextSibling}\n  if(rest&&nz(rest)===nz(b.textContent)){br.parentNode.removeChild(br);for(var k=0;k<ns.length;k++)ns[k].parentNode.removeChild(ns[k])}}\n}\nfix();try{new MutationObserver(fix).observe(t,{childList:true,subtree:true})}catch(e){}\nsetInterval(fix,2500);\n})();";
     static final String EXTRA_JS = "js";
     private static final int BG = 0xFF04140E;
@@ -220,6 +271,7 @@ public class ToolsActivity extends Activity {
         String code = sPending;
         sPending = null;
         sWeb.evaluateJavascript("window.__awGo(" + JSONObject.quote(code) + ");", null);
+        sWeb.postDelayed(new Runnable() { public void run() { pushNames(sWeb); } }, 600);
     }
 
     /** Saves whatever box is being edited on the open tools page (star menu: حفظ التعديل). */
@@ -392,7 +444,8 @@ public class ToolsActivity extends Activity {
             public void onPageFinished(WebView v, String url) {
                 logMetrics("finished", v);
                 Skin.applyWeb(v);
-                v.evaluateJavascript(TIP_FIX, null); // Fathy 46630690: day-wird box admin only, duplicate line removed
+                v.evaluateJavascript(TIP_FIX, null);
+                pushNames(v); // Fathy 46630690: day-wird box admin only, duplicate line removed
             }
 
             @Override
@@ -892,6 +945,7 @@ public class ToolsActivity extends Activity {
         String code = pending;
         pending = null;
         sWeb.evaluateJavascript("window.__awGo(" + JSONObject.quote(code) + ");", null);
+        sWeb.postDelayed(new Runnable() { public void run() { pushNames(sWeb); } }, 600);
     }
 
     private void reveal() {
