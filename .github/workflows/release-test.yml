@@ -96,10 +96,10 @@ jobs:
       - name: no test hook in this tree
         run: |
           test ! -e app/src/main/java/com/fathyoman/awrad/TestFlag.java
-          if grep -rn "TEST_HOOKS\|getStringExtra(\"js\")" app/src/main/java/com/fathyoman/awrad; then
+          if grep -rn "TEST_HOOKS\|awJs" app/src/main/java/com/fathyoman/awrad; then
             echo "test hook found in the source tree"; exit 1
           fi
-          echo "source tree has no test hook"
+          echo "source tree has no test hook (no TestFlag file, no TEST_HOOKS, no awJs)"
 
       - name: signing key
         env:
