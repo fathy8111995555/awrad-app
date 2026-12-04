@@ -1,0 +1,79 @@
+name: emu-prefs
+
+on:
+  push:
+    branches: [emu-prefs]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  prefs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: kvm
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: published apk
+        run: |
+          mkdir -p apk out
+          curl -sSL --retry 3 -o apk/awrad.apk "https://github.com/fathyoman/awrad-updates/releases/download/app-latest/awrad.apk"
+          sha256sum apk/awrad.apk | tee out/apk_sha.txt
+          curl -sSL "https://github.com/fathyoman/awrad-updates/releases/download/content-latest/content.json" | tee out/manifest.txt
+      - name: script
+        run: |
+          cat > /tmp/p.sh <<'EOF'
+          set -u
+          P=com.fathyoman.awrad
+          O=out
+          adb root >/dev/null 2>&1 || true
+          sleep 3
+          adb install -r -g apk/awrad.apk > $O/install.txt 2>&1
+          adb shell dumpsys package $P | grep -E "versionCode|versionName" > $O/version.txt
+          adb shell dumpsys connectivity | grep -iE "NetworkAgentInfo.*(WIFI|CELL|VPN)" | head -5 > $O/net_wifi.txt || true
+          run_once() {
+            TAG=$1
+            adb shell am force-stop $P
+            adb shell rm -f /data/data/$P/shared_prefs/awrad.xml
+            adb shell rm -rf /data/data/$P/files/content
+            adb shell am start -n $P/.MenuActivity >/dev/null 2>&1
+            sleep 25
+            adb shell cat /data/data/$P/shared_prefs/awrad.xml > $O/awrad_$TAG.xml 2>&1
+            adb shell ls -laR /data/data/$P/files > $O/files_$TAG.txt 2>&1
+            adb shell dumpsys connectivity | grep -iE "Active default network|NetworkAgentInfo" | head -6 > $O/net_$TAG.txt
+            adb logcat -d | grep -iE "ContentUpdater|awrad" | tail -40 > $O/log_$TAG.txt
+          }
+          run_once wifi
+          adb shell svc wifi disable
+          adb shell svc data enable
+          sleep 12
+          run_once cell
+          adb shell svc wifi enable
+          sleep 8
+          run_once wifi_again
+          for t in wifi cell wifi_again; do echo "== $t"; grep -E "contentCheck|contentVersion|contentBase|applied" $O/awrad_$t.xml; done
+          EOF
+      - name: run
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: default
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          script: bash /tmp/p.sh
+      - name: publish results
+        if: always()
+        run: |
+          cd out
+          git init -q
+          git checkout -q -b prefs-results
+          git add -A
+          git -c user.email=ci@example.com -c user.name=ci commit -qm "prefs results [skip ci]"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" prefs-results
