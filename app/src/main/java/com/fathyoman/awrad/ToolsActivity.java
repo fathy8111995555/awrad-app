@@ -101,6 +101,22 @@ public class ToolsActivity extends Activity {
         }
     }
 
+
+    /** Diagnostics for the 1.405 page-scale regression: what the WebView really renders at. */
+    static void logMetrics(String where, WebView w) {
+        try {
+            android.util.DisplayMetrics dm = w.getResources().getDisplayMetrics();
+            float fs = w.getResources().getConfiguration().fontScale;
+            String m = "AWTOOLS " + where + " densityDpi=" + dm.densityDpi
+                    + " density=" + dm.density + " scaled=" + dm.scaledDensity
+                    + " fontScale=" + fs + " textZoom=" + w.getSettings().getTextZoom();
+            android.util.Log.i("AWRTOOLS", m);
+            Data.log(m);
+        } catch (Throwable e) {
+            android.util.Log.i("AWRTOOLS", "logMetrics failed " + e);
+        }
+    }
+
     private static MutableContextWrapper sCtx;
     private static boolean sReady;
     private static ToolsActivity sCur;
@@ -138,6 +154,7 @@ public class ToolsActivity extends Activity {
         sLayer = layer;
         sCtx.setBaseContext(a);
         keepTextSize(a);
+        logMetrics("host", sWeb);
         if (sWeb.getParent() != layer) {
             if (sWeb.getParent() instanceof ViewGroup) {
                 ((ViewGroup) sWeb.getParent()).removeView(sWeb);
@@ -184,6 +201,7 @@ public class ToolsActivity extends Activity {
         sLayer = layer;
         sCtx.setBaseContext(a);
         keepTextSize(a);
+        logMetrics("host", sWeb);
         if (sWeb.getParent() != layer) {
             if (sWeb.getParent() instanceof ViewGroup) {
                 ((ViewGroup) sWeb.getParent()).removeView(sWeb);
@@ -359,6 +377,7 @@ public class ToolsActivity extends Activity {
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
         s.setTextZoom(100);
+        logMetrics("warm", w);
         s.setSupportZoom(false);
         s.setBuiltInZoomControls(false);
         s.setDisplayZoomControls(false);
@@ -371,6 +390,7 @@ public class ToolsActivity extends Activity {
 
             @Override
             public void onPageFinished(WebView v, String url) {
+                logMetrics("finished", v);
                 Skin.applyWeb(v);
                 v.evaluateJavascript(TIP_FIX, null); // Fathy 46630690: day-wird box admin only, duplicate line removed
             }
@@ -842,6 +862,7 @@ public class ToolsActivity extends Activity {
         }
         sCtx.setBaseContext(this);
         keepTextSize(this);
+        logMetrics("activity", sWeb);
         root.addView(sWeb, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         // Same colour as the page: hides the page for the instant the section switches.
