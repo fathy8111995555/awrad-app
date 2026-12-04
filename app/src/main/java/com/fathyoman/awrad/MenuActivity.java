@@ -341,7 +341,8 @@ public class MenuActivity extends Activity {
         super.onCreate(state);
         // TEST ONLY (CI screenshots): open the inline tools layer from an intent extra so the
         // screenshot run exercises the same path a real tap does, not the separate activity.
-        final String awJs = getIntent() == null ? null : getIntent().getStringExtra("js");
+        final String awJs = TestFlag.TEST_HOOKS && getIntent() != null
+                ? getIntent().getStringExtra("js") : null;
         if (awJs != null) {
             getWindow().getDecorView().postDelayed(new Runnable() {
                 @Override
