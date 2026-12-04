@@ -86,6 +86,7 @@ public class AdminHubActivity extends Activity {
         add(card, R.drawable.ic_sort, "إدارة الأقسام والقوائم", "إخفاء وإعادة تسمية وترتيب", MenuAdminActivity.class);
         add(card, R.drawable.ic_forward, "بلاغات ومقترحات", "ما يرسله المستخدمون من داخل التطبيق", FeedbackActivity.class);
         add(card, R.drawable.ic_history, "سجل المشرف والتشخيص", "سجل العمليات وآخر الأخطاء", LogActivity.class);
+        add(card, R.drawable.ic_scroll_down, "محتوى الصفحات", "النسخة المنزّلة، فحص القناة، الرجوع للأصول", ContentAdminActivity.class);
 
         LinearLayout shr = row(card, R.drawable.ic_forward, "مشاركة التطبيق", "آخر نسخة منشورة عبر المشاركة، بلا توكنات");
         shr.setOnClickListener(new View.OnClickListener() {

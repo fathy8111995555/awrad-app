@@ -275,7 +275,10 @@ public class MyAwradActivity extends Activity {
         body.setHint("نص الورد");
         body.setGravity(Gravity.RIGHT | Gravity.TOP);
         body.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
-        body.setMinLines(5);
+        body.setMinLines(10);
+        body.setTextSize(18f);
+        body.setLineSpacing(0f, 1.3f);
+        title.setTextSize(18f);
         final EditText target = new EditText(this);
         target.setHint("عدد التكرار المطلوب (اختياري)");
         target.setInputType(InputType.TYPE_CLASS_NUMBER);
@@ -290,6 +293,46 @@ public class MyAwradActivity extends Activity {
         form.addView(title);
         form.addView(body);
         form.addView(target);
+        /* مرة واحدة أو كل يوم */
+        final android.widget.CheckBox daily = new android.widget.CheckBox(this);
+        daily.setText("يتجدد كل يوم (العدّاد يبدأ من صفر كل يوم)");
+        daily.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        daily.setChecked(ex == null || ex.optBoolean("daily", false));
+        form.addView(daily);
+        /* تذكير بوقت (اختياري) عبر نظام التنبيهات الموجود */
+        final int[] rt = new int[]{ex == null ? -1 : ex.optInt("remindH", -1), ex == null ? 0 : ex.optInt("remindM", 0)};
+        final android.widget.CheckBox remind = new android.widget.CheckBox(this);
+        remind.setText("ذكّرني بإشعار");
+        remind.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        remind.setChecked(rt[0] >= 0);
+        form.addView(remind);
+        final android.widget.Button timeBtn = new android.widget.Button(this);
+        if (rt[0] < 0) {
+            rt[0] = 7;
+            rt[1] = 0;
+        }
+        timeBtn.setText(String.format(java.util.Locale.US, "%02d:%02d", rt[0], rt[1]));
+        timeBtn.setEnabled(remind.isChecked());
+        remind.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
+            @Override
+            public void onCheckedChanged(android.widget.CompoundButton b, boolean on) {
+                timeBtn.setEnabled(on);
+            }
+        });
+        timeBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                new android.app.TimePickerDialog(MyAwradActivity.this, new android.app.TimePickerDialog.OnTimeSetListener() {
+                    @Override
+                    public void onTimeSet(android.widget.TimePicker tp, int h, int m) {
+                        rt[0] = h;
+                        rt[1] = m;
+                        timeBtn.setText(String.format(java.util.Locale.US, "%02d:%02d", h, m));
+                    }
+                }, rt[0], rt[1], true).show();
+            }
+        });
+        form.addView(timeBtn);
         new ImgBuilder(this).setTitle(ex == null ? "ورد جديد" : "تعديل الورد").setView(form)
                 .setNegativeButton("إلغاء", null)
                 .setPositiveButton("حفظ", new DialogInterface.OnClickListener() {
@@ -305,12 +348,15 @@ public class MyAwradActivity extends Activity {
                         if (ti.trim().length() == 0 && bo.trim().length() == 0) {
                             return;
                         }
+                        int rh = remind.isChecked() ? rt[0] : -1;
                         if (ex == null) {
-                            MyAwrad.create(ti, bo, tg);
+                            String nid = MyAwrad.create(ti, bo, tg);
+                            MyAwrad.setSchedule(nid, daily.isChecked(), rh, rt[1]);
                             showList();
                         } else {
                             String id = ex.optString("id");
                             MyAwrad.update(id, ti, bo, tg);
+                            MyAwrad.setSchedule(id, daily.isChecked(), rh, rt[1]);
                             showReader(id);
                         }
                     }

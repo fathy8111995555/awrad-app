@@ -88,6 +88,8 @@ public class SettingsActivity extends Activity {
                 FrameLayout.LayoutParams.MATCH_PARENT, 0, 1f));
         column.addView(saveBar());
 
+        /* 1.411: الأقسام تُبنى لاحقًا؛ قبل ذلك كان adminShown=false فيرى onResume أن الجلسة (فعالة) تختلف فيعيد الإنشاء بلا نهاية */
+        adminShown = Data.adminSessionActive();
         hero();
         // الأقسام تُبنى على دفعات بعد أول إطار بدل 161 صفًا مرة واحدة،
         // والترتيب كما هو (Fathy 42847110: الإشعارات أولًا).
@@ -2247,8 +2249,22 @@ public class SettingsActivity extends Activity {
         if (System.currentTimeMillis() - Update.lastCheckAt(this) > 60000) {
             checkUpdate(0);
         }
+        if (Data.adminSessionActive()) {
+            Data.startAdminSession(); // 1.412: الجلسة تتجدد ما دام فاتحًا الإعدادات
+        }
         if (box != null && Data.adminSessionActive() != adminShown) {
             recreate();
+        }
+    }
+
+    private long lastRenew;
+
+    @Override
+    public void onUserInteraction() {
+        super.onUserInteraction();
+        if (Data.adminSessionActive() && System.currentTimeMillis() - lastRenew > 30000) {
+            lastRenew = System.currentTimeMillis();
+            Data.startAdminSession();
         }
     }
 
@@ -2428,6 +2444,20 @@ public class SettingsActivity extends Activity {
             v.setTextSize(10);
             v.setGravity(android.view.Gravity.CENTER);
             card.addView(v, new LinearLayout.LayoutParams(-1, -2));
+        }
+        /* سطر تشخيص صغير بلا أي زر: آخر فحص لقناة المحتوى ونتيجته */
+        try {
+            int vc2 = getPackageManager().getPackageInfo(getPackageName(), 0).versionCode;
+            TextView d = new TextView(this);
+            d.setText("نسخة " + vc2 + " · محتوى " + Data.appliedContentVersion() + "\nآخر فحص للمحتوى: "
+                    + ContentUpdater.lastCheckLabel(this));
+            d.setTextColor(Skin.c(0x66F5F0E1));
+            d.setTextSize(10);
+            d.setGravity(android.view.Gravity.CENTER);
+            LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(-1, -2);
+            dl.topMargin = Ui.dp(this, 12);
+            card.addView(d, dl);
+        } catch (Throwable ignored) {
         }
     }
 

@@ -164,13 +164,18 @@ final class PrayerNotif {
 
     // ---- daily scene background (batch G): 10 scenes in order, one per local day, restart after 10
 
-    /** per scene: text colour (ivory / deep teal / deep plum), scrim colour, scrim alpha out of 255 */
+    /** per scene 1..10: text colour (ivory / deep plum), scrim colour, scrim alpha out of 255 */
     private static final int[][] LOOK = {
-            {0xFFFFF7E6, 0x000000, 115}, // 6
-            {0xFF3E2233, 0xFFFFFF, 140}, // 7
-            {0xFFFFF7E6, 0x000000, 115}, // 8
-            {0xFFFFF7E6, 0x000000, 128}, // 9
-            {0xFFFFF7E6, 0x000000, 90},  // 10
+            {0xFFFFF7E6, 0x000000, 115}, // 1 mountain lake
+            {0xFFFFF7E6, 0x000000, 100}, // 2 misty lake
+            {0xFF3E2233, 0xFFFFFF, 140}, // 3 golden dunes
+            {0xFFFFF7E6, 0x000000, 80},  // 4 misty forest at dawn
+            {0xFFFFF7E6, 0x000000, 100}, // 5 saharan dunes
+            {0xFF3E2233, 0xFFFFFF, 130}, // 6 calm sea at twilight
+            {0xFFFFF7E6, 0x000000, 90},  // 7 sunset over the ocean
+            {0xFFFFF7E6, 0x000000, 100}, // 8 misty forest at sunrise
+            {0xFFFFF7E6, 0x000000, 110}, // 9 mountain valley
+            {0xFF3E2233, 0xFFFFFF, 120}, // 10 hills and fields in the morning
     };
 
     static long nextMidnight(long now) {
@@ -203,11 +208,10 @@ final class PrayerNotif {
         try {
             int n = sceneOfToday(c, now);
             int res = c.getResources().getIdentifier("scene_" + n, "drawable", c.getPackageName());
-            // scenes 1-5 (photographs) are not shipped yet: those days keep the cream card
-            if (res == 0 || n < 6) {
+            if (res == 0) {
                 return;
             }
-            int[] look = LOOK[n - 6];
+            int[] look = LOOK[n - 1];
             int scrim = (look[2] << 24) | look[1];
             for (android.widget.RemoteViews rv : new android.widget.RemoteViews[]{small, big}) {
                 rv.setViewVisibility(R.id.bg, android.view.View.VISIBLE);

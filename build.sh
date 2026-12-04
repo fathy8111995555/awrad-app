@@ -50,6 +50,7 @@ echo "== aapt2 link"
 # aapt2 keeps the manifest's own android:versionCode, so the version is written into a
 # temporary copy of the manifest before linking (otherwise every build is versionCode 1,
 # which also stops Data.init from dropping a content pack from an older build)
+if [ -z "${VERSION_CODE:-}" ]; then echo "WARNING: VERSION_CODE not set, building as versionCode 1 (a test build, cannot update a real install)"; fi
 VC="${VERSION_CODE:-1}"
 VN="${VERSION_NAME:-1.0}"
 sed -e "s/android:versionCode=\"[0-9]*\"/android:versionCode=\"$VC\"/" \

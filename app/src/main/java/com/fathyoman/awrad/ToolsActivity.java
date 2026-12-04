@@ -36,6 +36,57 @@ import org.json.JSONObject;
  * no flash. The jump is a function in the page itself, called once the page said it is ready.
  */
 public class ToolsActivity extends Activity {
+    /** Fathy 56404193: the name-scale boxes live inside the wird card as the same capsules as
+     *  السنة/الشهر/هدف/العمر (class mchip, small label + bold value). Java sets window.__awNames first. */
+    static final String NAMES_JS =
+            "(function(){var d=window.__awNames;if(!d||!d.length)return;"
+            + "var chips=document.querySelectorAll('[data-mchip]');if(!chips.length)return;"
+            + "var row=null;for(var i=0;i<chips.length;i++){var p=chips[i].parentNode;"
+            + "if(p&&p.offsetParent!==null){row=p;break}}if(!row)return;"
+            + "var old=row.querySelectorAll('[data-awname]');for(var j=0;j<old.length;j++)old[j].parentNode.removeChild(old[j]);"
+            + "for(var k=0;k<d.length;k++){var s=document.createElement('span');s.className='mchip mp-green';"
+            + "s.setAttribute('data-awname','1');var sm=document.createElement('small');sm.textContent=d[k].n;"
+            + "var b=document.createElement('b');b.textContent=String(d[k].v);s.appendChild(sm);s.appendChild(b);"
+            + "row.appendChild(s)}})();";
+
+    /** Pushes the user's name-scale match into the wird card capsules, computing it if needed. */
+    static void pushNames(final WebView v) {
+        try {
+            final String user = Data.username();
+            if (user == null || user.length() == 0) {
+                return;
+            }
+            NameScale.Match m = NameScale.cached(user);
+            if (m == null) {
+                NameScale.ensure(user, new Runnable() {
+                    @Override
+                    public void run() {
+                        if (sWeb != null) {
+                            sWeb.post(new Runnable() {
+                                @Override
+                                public void run() {
+                                    pushNames(sWeb);
+                                }
+                            });
+                        }
+                    }
+                });
+                return;
+            }
+            StringBuilder sb = new StringBuilder("window.__awNames=[");
+            for (int i = 0; i < m.names.length; i++) {
+                if (i > 0) {
+                    sb.append(',');
+                }
+                sb.append("{\"n\":").append(JSONObject.quote(m.names[i]))
+                        .append(",\"v\":").append(m.values[i]).append('}');
+            }
+            sb.append("];");
+            v.evaluateJavascript(sb.toString() + NAMES_JS, null);
+        } catch (Throwable ignored) {
+        }
+    }
+
     static final String TIP_FIX = "(function(){var t=document.getElementById('daySurahTip');if(!t||t.__awFix)return;t.__awFix=1;\nfunction adm(){try{return !!(window.AwBridge&&AwBridge.isAdmin&&AwBridge.isAdmin())}catch(e){return false}}\nfunction nz(s){return String(s).replace(/\\s+/g,' ').trim()}\nfunction fix(){\n if(!adm()){if(t.style.display!=='none')t.style.display='none';return}\n if(t.style.display==='none')t.style.display='block';\n var l=t.querySelectorAll('li');\n for(var i=0;i<l.length;i++){var li=l[i],b=li.firstElementChild;if(!b||b.tagName!=='B')continue;var br=b.nextSibling;if(!br||br.nodeName!=='BR')continue;\n  var n=br.nextSibling,rest='',ns=[];while(n){rest+=n.textContent;ns.push(n);n=n.nextSibling}\n  if(rest&&nz(rest)===nz(b.textContent)){br.parentNode.removeChild(br);for(var k=0;k<ns.length;k++)ns[k].parentNode.removeChild(ns[k])}}\n}\nfix();try{new MutationObserver(fix).observe(t,{childList:true,subtree:true})}catch(e){}\nsetInterval(fix,2500);\n})();";
     static final String EXTRA_JS = "js";
     private static final int BG = 0xFF04140E;
@@ -46,11 +97,82 @@ public class ToolsActivity extends Activity {
     /** The home screen runs at a smaller density; tools text must keep its size, so zoom the text back up. */
     private static void keepTextSize(android.app.Activity a) {
         try {
-            float r = a.getResources().getDisplayMetrics().densityDpi
+            // Read the ratio from the WebView's own pinned context, not the host Activity.
+            // The host screen runs at 0.66 density, and reading it set textZoom 152 on the
+            // inline path, which is not the 1.404 state (measured: dpi 420, fontScale 1.0,
+            // textZoom 100). The pinned context reports the device density, so r = 1 -> 100.
+            android.content.Context c = sWeb != null ? sWeb.getContext() : a;
+            float r = c.getResources().getDisplayMetrics().densityDpi
                     / (float) android.util.DisplayMetrics.DENSITY_DEVICE_STABLE;
             sWeb.getSettings().setTextZoom(r < .99f ? Math.round(100f / r) : 100);
         } catch (Throwable ignored) { }
     }
+
+    /** The tools page must render at the phone's own density and font scale, whatever screen hosts it.
+     *  MenuActivity pins density to 0.66 and fontScale to 1.18 for its chrome; without this pin the
+     *  page text comes out ~1.8x and overlaps (Fathy 56430292 / prayer page in 1.405).
+     *  Central: every host screen goes through this wrapper, so a new screen cannot forget the pin. */
+    private static final class PinnedCtx extends MutableContextWrapper {
+        private Context pinned;
+
+        PinnedCtx(Context base) {
+            super(base);
+        }
+
+        @Override
+        public void setBaseContext(Context base) {
+            super.setBaseContext(base);
+            pinned = null;
+        }
+
+        private Context pin() {
+            Context b = getBaseContext();
+            if (b == null) {
+                return null;
+            }
+            if (pinned == null) {
+                try {
+                    android.content.res.Configuration cfg = new android.content.res.Configuration(
+                            b.getResources().getConfiguration());
+                    cfg.fontScale = 1f;
+                    cfg.densityDpi = android.util.DisplayMetrics.DENSITY_DEVICE_STABLE;
+                    pinned = b.createConfigurationContext(cfg);
+                } catch (Throwable e) {
+                    pinned = b;
+                }
+            }
+            return pinned;
+        }
+
+        @Override
+        public android.content.res.Resources getResources() {
+            Context p = pin();
+            return p == null ? super.getResources() : p.getResources();
+        }
+
+        @Override
+        public android.content.res.AssetManager getAssets() {
+            Context p = pin();
+            return p == null ? super.getAssets() : p.getAssets();
+        }
+    }
+
+
+    /** Diagnostics for the 1.405 page-scale regression: what the WebView really renders at. */
+    static void logMetrics(String where, WebView w) {
+        try {
+            android.util.DisplayMetrics dm = w.getResources().getDisplayMetrics();
+            float fs = w.getResources().getConfiguration().fontScale;
+            String m = "AWTOOLS " + where + " densityDpi=" + dm.densityDpi
+                    + " density=" + dm.density + " scaled=" + dm.scaledDensity
+                    + " fontScale=" + fs + " textZoom=" + w.getSettings().getTextZoom();
+            android.util.Log.i("AWRTOOLS", m);
+            Data.log(m);
+        } catch (Throwable e) {
+            android.util.Log.i("AWRTOOLS", "logMetrics failed " + e);
+        }
+    }
+
     private static MutableContextWrapper sCtx;
     private static boolean sReady;
     private static ToolsActivity sCur;
@@ -88,6 +210,7 @@ public class ToolsActivity extends Activity {
         sLayer = layer;
         sCtx.setBaseContext(a);
         keepTextSize(a);
+        logMetrics("host", sWeb);
         if (sWeb.getParent() != layer) {
             if (sWeb.getParent() instanceof ViewGroup) {
                 ((ViewGroup) sWeb.getParent()).removeView(sWeb);
@@ -134,6 +257,7 @@ public class ToolsActivity extends Activity {
         sLayer = layer;
         sCtx.setBaseContext(a);
         keepTextSize(a);
+        logMetrics("host", sWeb);
         if (sWeb.getParent() != layer) {
             if (sWeb.getParent() instanceof ViewGroup) {
                 ((ViewGroup) sWeb.getParent()).removeView(sWeb);
@@ -152,6 +276,7 @@ public class ToolsActivity extends Activity {
         String code = sPending;
         sPending = null;
         sWeb.evaluateJavascript("window.__awGo(" + JSONObject.quote(code) + ");", null);
+        sWeb.postDelayed(new Runnable() { public void run() { pushNames(sWeb); } }, 600);
     }
 
     /** Saves whatever box is being edited on the open tools page (star menu: حفظ التعديل). */
@@ -298,7 +423,7 @@ public class ToolsActivity extends Activity {
         if (sWeb != null) {
             return;
         }
-        sCtx = new MutableContextWrapper(app.getApplicationContext());
+        sCtx = new PinnedCtx(app.getApplicationContext());
         sReady = false;
         WebView w = new WebView(sCtx);
         w.setBackgroundColor(BG);
@@ -309,6 +434,7 @@ public class ToolsActivity extends Activity {
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
         s.setTextZoom(100);
+        logMetrics("warm", w);
         s.setSupportZoom(false);
         s.setBuiltInZoomControls(false);
         s.setDisplayZoomControls(false);
@@ -321,8 +447,14 @@ public class ToolsActivity extends Activity {
 
             @Override
             public void onPageFinished(WebView v, String url) {
+                android.util.Log.i("AWRTOOLS", "AWRTOOLS page=" + url + " title=" + v.getTitle()
+                        + " dpi=" + v.getResources().getDisplayMetrics().densityDpi
+                        + " fontScale=" + v.getResources().getConfiguration().fontScale
+                        + " textZoom=" + v.getSettings().getTextZoom() + " scrollY=" + v.getScrollY());
+                logMetrics("finished", v);
                 Skin.applyWeb(v);
-                v.evaluateJavascript(TIP_FIX, null); // Fathy 46630690: day-wird box admin only, duplicate line removed
+                v.evaluateJavascript(TIP_FIX, null);
+                pushNames(v); // Fathy 46630690: day-wird box admin only, duplicate line removed
             }
 
             @Override
@@ -437,7 +569,44 @@ public class ToolsActivity extends Activity {
             }
         });
         sWeb = w;
-        w.loadUrl("file:///android_asset/tools/index.html");
+        loadWhenReady(w);
+    }
+
+    /** يحمّل الصفحة بعد انتهاء فحص المحتوى الجاري (بحد أقصى 8 ثوانٍ)، فتُفتح دائمًا
+     *  بالحزمة المثبّتة بدل حزمة قديمة تحتاج إعادة تشغيل العملية. */
+    private static void loadWhenReady(final WebView w) {
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                ContentUpdater.waitForCheck(8000);
+                w.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        try {
+                            w.loadUrl("file:///android_asset/tools/index.html");
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                });
+            }
+        }, "aw-page-load").start();
+    }
+
+    /** بعد تثبيت حزمة محتوى جديدة: الصفحة المحمّلة تُحدَّث في مكانها. */
+    static void contentInstalled() {
+        final WebView w = sWeb;
+        if (w == null) {
+            return;
+        }
+        w.post(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    w.reload();
+                } catch (Throwable ignored) {
+                }
+            }
+        });
     }
 
     private static boolean sPre;
@@ -792,6 +961,7 @@ public class ToolsActivity extends Activity {
         }
         sCtx.setBaseContext(this);
         keepTextSize(this);
+        logMetrics("activity", sWeb);
         root.addView(sWeb, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         // Same colour as the page: hides the page for the instant the section switches.
@@ -821,6 +991,7 @@ public class ToolsActivity extends Activity {
         String code = pending;
         pending = null;
         sWeb.evaluateJavascript("window.__awGo(" + JSONObject.quote(code) + ");", null);
+        sWeb.postDelayed(new Runnable() { public void run() { pushNames(sWeb); } }, 600);
     }
 
     private void reveal() {

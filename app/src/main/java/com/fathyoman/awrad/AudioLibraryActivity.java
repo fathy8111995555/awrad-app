@@ -246,6 +246,23 @@ public class AudioLibraryActivity extends Activity implements Player.Listener {
             empty.setGravity(Gravity.CENTER);
             empty.setPadding(0, Ui.dp(this, 30), 0, 0);
             box.addView(empty);
+            TextView open = Ui.text(this, "افتح الإعدادات", 16f, 0xFF1A1405);
+            open.setGravity(Gravity.CENTER);
+            open.setTypeface(Data.typeface(), Typeface.BOLD);
+            android.graphics.drawable.GradientDrawable og = new android.graphics.drawable.GradientDrawable();
+            og.setColor(0xFFEBCB6B);
+            og.setCornerRadius(Ui.dp(this, 16));
+            open.setBackground(og);
+            open.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    startActivity(new Intent(AudioLibraryActivity.this, SettingsActivity.class));
+                }
+            });
+            LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, Ui.dp(this, 48));
+            olp.setMargins(Ui.dp(this, 40), Ui.dp(this, 16), Ui.dp(this, 40), 0);
+            box.addView(open, olp);
             return;
         }
         if (!all.isEmpty()) {
