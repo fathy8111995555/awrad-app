@@ -82,9 +82,18 @@ jobs:
           shot(){ adb exec-out screencap -p > "$O/$1.png"; }
           dump(){ adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb exec-out cat /sdcard/u.xml > "$O/$1.xml" 2>/dev/null; }
           chk(){ n=$(adb logcat -d | grep -cE "FATAL EXCEPTION|ANR in $P"); echo "$1 crashes=$n" >> $O/crashes.txt; adb logcat -c; }
-          adb shell am start -n $P/.MenuActivity; sleep 1; shot 001_launch_1s
+          adb shell pm grant $P android.permission.ACCESS_FINE_LOCATION
+          adb shell pm grant $P android.permission.POST_NOTIFICATIONS
+          adb root >/dev/null 2>&1; sleep 3
+          adb logcat -c
+          adb shell am start -n $P/.MainActivity > $O/start_main.txt 2>&1; cat $O/start_main.txt
+          sleep 1; shot 001_launch_1s
           sleep 1; shot 002_launch_2s
-          sleep 9; shot 003_launch_11s; dump 003_launch_11s; chk launch
+          sleep 2; shot 002b_launch_4s
+          sleep 8; shot 003_launch_12s
+          sleep 15; shot 003b_launch_27s; dump 003b_launch_27s; chk launch
+          adb shell dumpsys activity activities | grep -iE "topResumedActivity" > $O/top.txt
+          adb logcat -d | grep -iE "awrad|AndroidRuntime|FATAL" | head -80 > $O/launch_log.txt
           adb shell am force-stop $P
           adb shell am start -n $P/.JawahirActivity > $O/jawahir_external_start.txt 2>&1; cat $O/jawahir_external_start.txt
           adb shell am force-stop $P
