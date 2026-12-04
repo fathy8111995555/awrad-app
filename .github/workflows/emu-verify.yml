@@ -111,14 +111,16 @@ jobs:
           adb shell am start -n $P/.MainActivity > $O/start.txt 2>&1 || { echo "AM START FAILED" >> $O/fail.txt; }
           # wait until the app is foreground (max 90s)
           FG=0
-          for i in $(seq 1 100); do
-            adb shell dumpsys window windows 2>/dev/null | grep -E 'mCurrentFocus|mFocusedApp' | grep -q "$P" && { FG=1; break; }
-            sleep 3
+          for i in $(seq 1 120); do
+            adb shell uiautomator dump /sdcard/ready.xml >/dev/null 2>&1
+            if adb shell cat /sdcard/ready.xml 2>/dev/null | grep -q 'text="المكتبة"'; then FG=1; break; fi
+            sleep 5
           done
           T1=$(date +%s%3N)
-          echo "cold_start_ms=$((T1-T0)) foreground=$FG" | tee $O/timing.txt
-          [ "$FG" = 1 ] || echo "APP NOT FOREGROUND" >> $O/fail.txt
-          sleep 15
+          echo "home_ready_ms=$((T1-T0)) ready=$FG" | tee $O/timing.txt
+          adb shell cat /sdcard/ready.xml > $O/ready.xml 2>/dev/null
+          [ "$FG" = 1 ] || echo "HOME NOT READY" >> $O/fail.txt
+          sleep 10
           shot(){ adb shell screencap -p /sdcard/$1.png >/dev/null 2>&1; adb pull /sdcard/$1.png $O/$1.png >/dev/null 2>&1; ls -l $O/$1.png; }
           crash(){ adb logcat -d | grep -E "FATAL EXCEPTION|ANR in $P|Process $P \(pid [0-9]+\) has died" | tail -20 > $O/crash.txt; test ! -s $O/crash.txt; }
           inapp(){ adb shell uiautomator dump /sdcard/uic.xml >/dev/null 2>&1; adb shell cat /sdcard/uic.xml 2>/dev/null | grep -q "package=\"$P\""; }
@@ -145,7 +147,7 @@ jobs:
               RECPID=$!
               sleep 2
               adb shell input tap $1 $2 >/dev/null 2>&1
-              sleep 8
+              sleep 14
               adb shell "kill -INT $(pidof screenrecord)" >/dev/null 2>&1
               wait $RECPID 2>/dev/null
               adb pull /sdcard/rec_$TAG.mp4 $O/rec_$TAG.mp4 >/dev/null 2>&1
@@ -154,7 +156,12 @@ jobs:
             else
               echo "tap_${TAG}_ms=UNMEASURED" | tee -a $O/timing.txt
             fi
-            shot "$TAG" || true
+            for tr in 1 2 3; do
+              SZ=$(adb shell screencap -p /sdcard/$TAG.png >/dev/null 2>&1 && adb pull /sdcard/$TAG.png $O/$TAG.png >/dev/null 2>&1 && stat -c%s $O/$TAG.png 2>/dev/null || echo 0)
+              [ "${SZ:-0}" -ge 20000 ] && break
+              sleep 12
+            done
+            ls -l $O/$TAG.png 2>/dev/null
             inapp || echo "WRONG APP at $TAG" >> $O/fail.txt
             crash || echo "CRASH at $TAG" >> $O/fail.txt
             adb shell input keyevent 4 >/dev/null 2>&1; sleep 3
