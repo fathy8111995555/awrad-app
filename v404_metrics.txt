@@ -1,0 +1,6 @@
+12-04 05:28:25.356  2361  2361 I AWRTOOLS: AWRTOOLS page=file:///android_asset/tools/index.html title=أوراد وروحانيات — الإصدار الملكي 5.4 dpi=420 fontScale=1.0 textZoom=100 scrollY=0
+12-04 05:28:28.760  2361  2361 I AWRTOOLS: AWRTOOLS page=file:///android_asset/tools/index.html title=أوراد وروحانيات — الإصدار الملكي 5.4 dpi=420 fontScale=1.0 textZoom=100 scrollY=0
+12-04 05:28:28.760  2361  2361 I AWRTOOLS: AWRTOOLS js awOpenTool('awShowPrayerTimes') -> null
+12-04 05:29:06.802  2515  2515 I AWRTOOLS: AWRTOOLS page=file:///android_asset/tools/index.html title=أوراد وروحانيات — الإصدار الملكي 5.4 dpi=420 fontScale=1.0 textZoom=100 scrollY=0
+12-04 05:29:10.308  2515  2515 I AWRTOOLS: AWRTOOLS page=file:///android_asset/tools/index.html title=أوراد وروحانيات — الإصدار الملكي 5.4 dpi=420 fontScale=1.0 textZoom=100 scrollY=0
+12-04 05:29:10.309  2515  2515 I AWRTOOLS: AWRTOOLS js sidebarGo('wird') -> null

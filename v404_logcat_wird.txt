@@ -1,0 +1,314 @@
+--------- beginning of system
+12-04 05:29:04.199   533  2505 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.fathyoman.awrad/.MainActivity (has extras)} from uid 2000
+12-04 05:29:04.200   533  2505 W ActivityTaskManager: Can't find TaskDisplayArea to determine support for multi window. Task id=15 attached=false
+12-04 05:29:04.201   533  2505 D CompatibilityChangeReporter: Compat change id reported: 168419799; UID 10105; state: DISABLED
+12-04 05:29:04.202   753   788 D PhoneStartingWindowTypeAlgorithm: preferredStartingWindowType newTask:true taskSwitch:true processRunning:false allowTaskSnapshot:true activityCreated:false useEmptySplashScreen:true legacySplashScreen:false topIsHome:false
+12-04 05:29:04.202   753   788 D StartingSurfaceDrawer: addSplashScreen com.fathyoman.awrad theme=7f090000 task=15 suggestType=3
+12-04 05:29:04.203   533   566 D CompatibilityChangeReporter: Compat change id reported: 135634846; UID 10105; state: DISABLED
+12-04 05:29:04.203   533   566 D CompatibilityChangeReporter: Compat change id reported: 177438394; UID 10105; state: DISABLED
+12-04 05:29:04.203   533   566 D CompatibilityChangeReporter: Compat change id reported: 135772972; UID 10105; state: DISABLED
+12-04 05:29:04.203   533   566 D CompatibilityChangeReporter: Compat change id reported: 135754954; UID 10105; state: ENABLED
+12-04 05:29:04.205   533   575 D CompatibilityChangeReporter: Compat change id reported: 143937733; UID 10105; state: ENABLED
+12-04 05:29:04.213   753   790 D StartingSurfaceDrawer: window attributes color: 0 icon null duration 0 brandImage null
+--------- beginning of main
+12-04 05:29:04.215   753   790 D SplashScreenView: Build android.window.SplashScreenView{e81bc11 V.E...... ......ID 0,0-0,0}
+12-04 05:29:04.215   753   790 D SplashScreenView: Icon: view: null drawable: null size: 0
+12-04 05:29:04.215   753   790 D SplashScreenView: Branding: view: android.view.View{ab07176 G.ED..... ......I. 0,0-0,0 #10204a6 android:id/splashscreen_branding_view} drawable: null size w: 0 h: 0
+12-04 05:29:04.215   753   790 D StartingSurfaceDrawer: fillViewWithIcon surfaceWindowView android.window.SplashScreenView{e81bc11 V.E...... ......ID 0,0-0,0}
+12-04 05:29:04.224   348   348 D Zygote  : Forked child process 2515
+12-04 05:29:04.232   533   575 I ActivityManager: Start proc 2515:com.fathyoman.awrad/u0a105 for pre-top-activity {com.fathyoman.awrad/com.fathyoman.awrad.MainActivity}
+12-04 05:29:04.235  2515  2515 W fathyoman.awra: Unexpected CPU variant for X86 using defaults: x86_64
+12-04 05:29:04.240   364   364 D goldfish-address-space: claimShared: Ask to claim region [0x3f5400000 0x3f5e00000]
+12-04 05:29:04.255   433   442 I adbd    : jdwp connection from 2515
+12-04 05:29:04.261  2515  2515 D CompatibilityChangeReporter: Compat change id reported: 171979766; UID 10105; state: ENABLED
+12-04 05:29:04.346   989  1570 D EGL_emulation: app_time_stats: avg=1054.95ms min=75.08ms max=2034.82ms count=2
+12-04 05:29:04.358   364   364 D goldfish-address-space: claimShared: Ask to claim region [0x3f5e00000 0x3f6800000]
+12-04 05:29:04.369  2515  2515 V GraphicsEnvironment: ANGLE Developer option for 'com.fathyoman.awrad' set to: 'default'
+12-04 05:29:04.369  2515  2515 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+12-04 05:29:04.369  2515  2515 D NetworkSecurityConfig: No Network Security Config specified, using platform default
+12-04 05:29:04.371   364   364 D goldfish-address-space: claimShared: Ask to claim region [0x3f6800000 0x3f7200000]
+12-04 05:29:04.374  2515  2515 D NetworkSecurityConfig: No Network Security Config specified, using platform default
+12-04 05:29:04.377  2515  2515 D CompatibilityChangeReporter: Compat change id reported: 160794467; UID 10105; state: ENABLED
+12-04 05:29:04.404   989  1321 I OpenGLRenderer: Davey! duration=41489ms; Flags=0, FrameTimelineVsyncId=1574, IntendedVsync=53465820794, Vsync=53465820794, InputEventId=0, HandleInputStart=53466349984, AnimationStart=53466350164, PerformTraversalsStart=53466350334, DrawStart=53466388696, FrameDeadline=53499154126, FrameInterval=53466348511, FrameStartTime=16666666, SyncQueued=53466461442, SyncStart=53466600581, IssueDrawCommandsStart=53466640055, SwapBuffers=53555852638, FrameCompleted=94955266158, DequeueBufferDuration=3637, QueueBufferDuration=1094213, GpuCompleted=94955266158, SwapBuffersCompleted=53589721986, DisplayPresentTime=0, 
+12-04 05:29:04.483   533   561 I ActivityTaskManager: START u0 {cmp=com.fathyoman.awrad/.MenuActivity (has extras)} from uid 10105
+12-04 05:29:04.490   533   561 W ActivityTaskManager: Tried to set launchTime (0) < mLastActivityLaunchTime (94867)
+12-04 05:29:04.525  2515  2515 D CompatibilityChangeReporter: Compat change id reported: 171228096; UID 10105; state: ENABLED
+12-04 05:29:04.533  2515  2539 D libEGL  : loaded /vendor/lib64/egl/libEGL_emulation.so
+12-04 05:29:04.534  2515  2539 D libEGL  : loaded /vendor/lib64/egl/libGLESv1_CM_emulation.so
+12-04 05:29:04.536  2515  2539 D libEGL  : loaded /vendor/lib64/egl/libGLESv2_emulation.so
+12-04 05:29:04.549   533   561 D CompatibilityChangeReporter: Compat change id reported: 171306433; UID 10105; state: ENABLED
+12-04 05:29:04.574   344  2551 D resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10105 0}
+12-04 05:29:04.575   344  2551 D resolv  : resolv_getaddrinfo: explore_fqdn(): ai_family=0 ai_socktype=1 ai_protocol=6
+12-04 05:29:04.575   344  2550 D resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10105 0}
+12-04 05:29:04.576   344  2550 D resolv  : resolv_getaddrinfo: explore_fqdn(): ai_family=0 ai_socktype=1 ai_protocol=6
+12-04 05:29:04.576   344  2553 D resolv  : doQuery: (1, 28)
+12-04 05:29:04.576   344  2553 D resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-04 05:29:04.576   344  2553 D resolv  : res_nsend
+12-04 05:29:04.576   344  2553 I resolv  : resolv_cache_lookup: lookup
+12-04 05:29:04.576   344  2553 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7284cb0241d0
+12-04 05:29:04.576   344  2553 D resolv  : doQuery: rcode=0, ancount=0
+12-04 05:29:04.576   344  2556 D resolv  : doQuery: (1, 1)
+12-04 05:29:04.576   344  2556 D resolv  : res_nmkquery: (QUERY, IN, A)
+12-04 05:29:04.576   344  2556 D resolv  : res_nsend
+12-04 05:29:04.576   344  2556 I resolv  : resolv_cache_lookup: lookup
+12-04 05:29:04.577   344  2556 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7284db02f190
+12-04 05:29:04.577   344  2556 D resolv  : doQuery: rcode=0, ancount=4
+12-04 05:29:04.577   344  2555 D resolv  : doQuery: (1, 28)
+12-04 05:29:04.577   344  2555 D resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-04 05:29:04.577   344  2555 D resolv  : res_nsend
+12-04 05:29:04.577   344  2555 I resolv  : resolv_cache_lookup: lookup
+12-04 05:29:04.577   344  2555 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7284eb02f3d0
+12-04 05:29:04.577   344  2555 D resolv  : doQuery: rcode=0, ancount=4
+12-04 05:29:04.579   344  2552 D resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10105 0}
+12-04 05:29:04.579   344  2552 D resolv  : resolv_getaddrinfo: explore_fqdn(): ai_family=0 ai_socktype=1 ai_protocol=6
+12-04 05:29:04.579   344  2554 D resolv  : doQuery: (1, 1)
+12-04 05:29:04.579   344  2554 D resolv  : res_nmkquery: (QUERY, IN, A)
+12-04 05:29:04.579   344  2554 D resolv  : res_nsend
+12-04 05:29:04.579   344  2554 I resolv  : resolv_cache_lookup: lookup
+12-04 05:29:04.579   344  2554 I resolv  : resolv_cache_lookup: NOT IN CACHE (STALE ENTRY 0x7284ab02c870DISCARDED)
+12-04 05:29:04.579   344  2554 I resolv  : _cache_remove_p: entry 7 removed (count=12)
+12-04 05:29:04.579   344  2554 I resolv  : resolv_populate_res_for_net: netid=100
+12-04 05:29:04.581   344  2559 D resolv  : doQuery: (1, 28)
+12-04 05:29:04.581   344  2560 D resolv  : doQuery: (1, 1)
+12-04 05:29:04.582   344  2560 D resolv  : res_nmkquery: (QUERY, IN, A)
+12-04 05:29:04.582   344  2554 I resolv  : res_stats_usable_server: NS stats: S 14 + E 0 + T 0 + I 0 = 14, rtt = 11, min_samples = 8
+12-04 05:29:04.582   344  2554 I resolv  : res_stats_usable_server: success rate 100
+12-04 05:29:04.582   344  2554 D resolv  : res_nsend: Querying server (# 1) address = 10.0.2.3:53
+12-04 05:29:04.582   344  2559 D resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-04 05:29:04.582   344  2560 D resolv  : res_nsend
+12-04 05:29:04.582   344  2559 D resolv  : res_nsend
+12-04 05:29:04.582   344  2560 I resolv  : resolv_cache_lookup: lookup
+12-04 05:29:04.582   344  2554 D resolv  : send_dg: new DG socket
+12-04 05:29:04.582   344  2554 I resolv  : get_timeout: using timeout of 5000 msec
+12-04 05:29:04.582   344  2554 I resolv  : retrying_poll: 57 retrying_poll
+12-04 05:29:04.582   344  2559 I resolv  : resolv_cache_lookup: lookup
+12-04 05:29:04.582   344  2560 I resolv  : resolv_cache_lookup: NOT IN CACHE
+12-04 05:29:04.582   344  2560 I resolv  : resolv_populate_res_for_net: netid=100
+12-04 05:29:04.584   344  2559 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7284cb0241d0
+12-04 05:29:04.584   344  2559 D resolv  : doQuery: rcode=0, ancount=0
+12-04 05:29:04.586   344  2560 I resolv  : res_stats_usable_server: NS stats: S 14 + E 0 + T 0 + I 0 = 14, rtt = 11, min_samples = 8
+12-04 05:29:04.586   344  2560 I resolv  : res_stats_usable_server: success rate 100
+12-04 05:29:04.586   344  2560 D resolv  : res_nsend: Querying server (# 1) address = 10.0.2.3:53
+12-04 05:29:04.586   344  2560 D resolv  : send_dg: new DG socket
+12-04 05:29:04.586   344  2560 I resolv  : get_timeout: using timeout of 5000 msec
+12-04 05:29:04.587   344  2560 I resolv  : retrying_poll: 60 retrying_poll
+12-04 05:29:04.588   344  2560 I resolv  : retrying_poll: 60 retrying_poll returning 1
+12-04 05:29:04.588   344  2560 I resolv  : res_nsend: used send_dg 44 terrno: 0
+12-04 05:29:04.588   344  2560 I resolv  : res_stats_set_sample: rcode = 0, sec = 2
+12-04 05:29:04.588   344  2560 I resolv  : res_cache_add_stats_sample_locked: adding sample to stats, next = 14, count = 14
+12-04 05:29:04.588   344  2560 D resolv  : res_nsend: got answer:
+12-04 05:29:04.588   344  2560 I resolv  : answer_getTTL: TTL = 15
+12-04 05:29:04.588   344  2560 I resolv  : _cache_add_p: entry 15 added (count=13)
+12-04 05:29:04.588   344  2560 I resolv  : cache_dump_mru_locked: MRU LIST (13):  15 4 5 6 11 14 8 9 13 12 2 3 1
+12-04 05:29:04.589   344  2560 D resolv  : doQuery: rcode=0, ancount=1
+12-04 05:29:04.589   344  2552 I ResolverController: No valid NAT64 prefix (100, <unspecified>/0)
+12-04 05:29:04.589   344  2554 I resolv  : retrying_poll: 57 retrying_poll returning 1
+12-04 05:29:04.589   344  2554 I resolv  : res_nsend: used send_dg 44 terrno: 0
+12-04 05:29:04.589   344  2554 I resolv  : res_stats_set_sample: rcode = 0, sec = 7
+12-04 05:29:04.589   344  2554 I resolv  : res_cache_add_stats_sample_locked: adding sample to stats, next = 15, count = 15
+12-04 05:29:04.589   344  2554 D resolv  : res_nsend: got answer:
+12-04 05:29:04.589   344  2554 I resolv  : resolv_cache_add: ALREADY IN CACHE (0x7284ab02c870) ? IGNORING ADD
+12-04 05:29:04.589   344  2554 D resolv  : doQuery: rcode=0, ancount=1
+12-04 05:29:04.589   344  2551 I ResolverController: No valid NAT64 prefix (100, <unspecified>/0)
+12-04 05:29:04.609   533   567 D CompatibilityChangeReporter: Compat change id reported: 158002302; UID 10105; state: ENABLED
+12-04 05:29:04.610  2515  2536 D HostConnection: createUnique: call
+12-04 05:29:04.614  2515  2536 D HostConnection: HostConnection::get() New Host Connection established 0x715549458590, tid 2536
+12-04 05:29:04.617  2515  2536 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+12-04 05:29:04.622   173   173 I hwservicemanager: getTransport: Cannot find entry android.hardware.configstore@1.0::ISurfaceFlingerConfigs/default in either framework or device VINTF manifest.
+12-04 05:29:04.625  2515  2536 W OpenGLRenderer: Failed to initialize 101010-2 format, error = EGL_SUCCESS
+12-04 05:29:04.641  2515  2536 D EGL_emulation: eglCreateContext: 0x715549471910: maj 3 min 0 rcv 3
+12-04 05:29:04.668  2515  2536 D EGL_emulation: eglMakeCurrent: 0x715549471910: ver 3 0 (tinfo 0x71575d852100) (first time)
+12-04 05:29:04.713   411   592 E HWComposer: getSupportedContentTypes: getSupportedContentTypes failed for display 4619827259835644672: Unsupported (8)
+12-04 05:29:04.713   173   173 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-04 05:29:04.713  2515  2536 I Gralloc4: mapper 4.x is not supported
+12-04 05:29:04.714  2515  2536 D HostConnection: createUnique: call
+12-04 05:29:04.728  2515  2536 D HostConnection: HostConnection::get() New Host Connection established 0x715549473e90, tid 2536
+12-04 05:29:04.729  2515  2536 D goldfish-address-space: allocate: Ask for block of size 0x100
+12-04 05:29:04.729  2515  2536 D goldfish-address-space: allocate: ioctl allocate returned offset 0x3f3ffe000 size 0x2000
+12-04 05:29:04.743   173   173 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.allocator@4.0::IAllocator/default in either framework or device VINTF manifest.
+12-04 05:29:04.743  2515  2536 W Gralloc4: allocator 4.x is not supported
+12-04 05:29:04.747   364   364 D goldfish-address-space: claimShared: Ask to claim region [0x3f4000000 0x3f4a00000]
+12-04 05:29:04.750  2515  2536 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+12-04 05:29:04.751   364   364 D goldfish-address-space: claimShared: Ask to claim region [0x3f7200000 0x3f7c00000]
+12-04 05:29:04.752   364   364 D goldfish-address-space: claimShared: Ask to claim region [0x3f9c1c000 0x3fa61c000]
+12-04 05:29:04.800   533   533 W NotificationHistory: Attempted to add notif for locked/gone/disabled user 0
+12-04 05:29:04.802   344  2566 D resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10105 0}
+12-04 05:29:04.802   344  2566 D resolv  : resolv_getaddrinfo: explore_fqdn(): ai_family=0 ai_socktype=1 ai_protocol=6
+12-04 05:29:04.803   344  2567 D resolv  : doQuery: (1, 28)
+12-04 05:29:04.803   344  2567 D resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-04 05:29:04.803   344  2567 D resolv  : res_nsend
+12-04 05:29:04.803   344  2567 I resolv  : resolv_cache_lookup: lookup
+12-04 05:29:04.803   344  2567 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7284db02c490
+12-04 05:29:04.803   344  2567 D resolv  : doQuery: rcode=0, ancount=0
+12-04 05:29:04.804   344  2568 D resolv  : doQuery: (1, 1)
+12-04 05:29:04.804   344  2568 D resolv  : res_nmkquery: (QUERY, IN, A)
+12-04 05:29:04.804   344  2568 D resolv  : res_nsend
+12-04 05:29:04.804   344  2568 I resolv  : resolv_cache_lookup: lookup
+12-04 05:29:04.804   344  2568 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7284db02d8d0
+12-04 05:29:04.804   344  2568 D resolv  : doQuery: rcode=0, ancount=4
+12-04 05:29:04.804   344  2566 I ResolverController: No valid NAT64 prefix (100, <unspecified>/0)
+12-04 05:29:04.805   344  2569 D resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10105 0}
+12-04 05:29:04.805   344  2569 D resolv  : resolv_getaddrinfo: explore_fqdn(): ai_family=0 ai_socktype=1 ai_protocol=6
+12-04 05:29:04.805   344  2570 D resolv  : doQuery: (1, 28)
+12-04 05:29:04.805   344  2570 D resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-04 05:29:04.806   344  2570 D resolv  : res_nsend
+12-04 05:29:04.806   344  2570 I resolv  : resolv_cache_lookup: lookup
+12-04 05:29:04.806   344  2570 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7284db02c490
+12-04 05:29:04.806   344  2570 D resolv  : doQuery: rcode=0, ancount=0
+12-04 05:29:04.806   344  2571 D resolv  : doQuery: (1, 1)
+12-04 05:29:04.806   344  2571 D resolv  : res_nmkquery: (QUERY, IN, A)
+12-04 05:29:04.806   344  2571 D resolv  : res_nsend
+12-04 05:29:04.806   344  2571 I resolv  : resolv_cache_lookup: lookup
+12-04 05:29:04.806   344  2571 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7284db02d8d0
+12-04 05:29:04.806   344  2571 D resolv  : doQuery: rcode=0, ancount=4
+12-04 05:29:04.808   753   753 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.fathyoman.awrad|7210|null|10105
+12-04 05:29:04.808   753   753 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.fathyoman.awrad|7210|null|10105
+12-04 05:29:04.808   753   794 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.fathyoman.awrad
+12-04 05:29:04.809   344  2569 I ResolverController: No valid NAT64 prefix (100, <unspecified>/0)
+12-04 05:29:04.870   753   873 D EGL_emulation: app_time_stats: avg=2633.01ms min=2633.01ms max=2633.01ms count=1
+12-04 05:29:04.970   533   561 D WifiNl80211Manager: Scan result ready event
+12-04 05:29:04.970   533   561 D WifiNative: Scan result ready event
+12-04 05:29:05.604  2515  2515 I Choreographer: Skipped 59 frames!  The application may be doing too much work on its main thread.
+12-04 05:29:05.612   753   788 D StartingSurfaceDrawer: Task start finish, remove starting surface for task 15
+12-04 05:29:05.612   753   788 V StartingSurfaceDrawer: Removing splash screen window for task: 15
+12-04 05:29:05.613  2515  2515 I WebViewFactory: Loading com.android.webview version 91.0.4472.114 (code 447211456)
+12-04 05:29:05.615  2515  2515 D nativeloader: classloader namespace configured for unbundled product apk. library_path=/product/app/webview/lib/x86_64:/product/app/webview/webview.apk!/lib/x86_64:/product/lib64:/system/product/lib64
+12-04 05:29:05.616   533   563 I ActivityTaskManager: Displayed com.fathyoman.awrad/.MenuActivity: +1s412ms
+12-04 05:29:05.672  2515  2526 I OpenGLRenderer: Davey! duration=1020ms; Flags=1, FrameTimelineVsyncId=3696, IntendedVsync=95199152458, Vsync=95199152458, InputEventId=0, HandleInputStart=95207778729, AnimationStart=95207779481, PerformTraversalsStart=95207779671, DrawStart=95378952302, FrameDeadline=95215819124, FrameInterval=95207776535, FrameStartTime=16666666, SyncQueued=95382244096, SyncStart=95382475247, IssueDrawCommandsStart=95385102320, SwapBuffers=96098361103, FrameCompleted=96220234077, DequeueBufferDuration=3025, QueueBufferDuration=509000, GpuCompleted=96220234077, SwapBuffersCompleted=96209903681, DisplayPresentTime=0, 
+12-04 05:29:05.673   533  1150 W InputManager-JNI: Input channel object '4e3d8ae Splash Screen com.fathyoman.awrad (client)' was disposed without first being removed with the input manager!
+12-04 05:29:05.681  2515  2515 I cr_LibraryLoader: Loaded native library version number "91.0.4472.114"
+12-04 05:29:05.682  2515  2515 W fathyoman.awra: Accessing hidden field Ljava/util/Collections$SynchronizedCollection;->mutex:Ljava/lang/Object; (max-target-o, reflection, denied)
+12-04 05:29:05.682  2515  2515 W fathyoman.awra: Accessing hidden method Ljava/util/Collections$SynchronizedSet;-><init>(Ljava/util/Set;Ljava/lang/Object;)V (max-target-o, reflection, denied)
+12-04 05:29:05.682  2515  2515 W fathyoman.awra: Accessing hidden method Ljava/util/Collections$SynchronizedCollection;-><init>(Ljava/util/Collection;Ljava/lang/Object;)V (max-target-o, reflection, denied)
+12-04 05:29:05.682  2515  2515 I cr_CachingUmaRecorder: Flushed 5 samples from 5 histograms.
+12-04 05:29:05.685  2515  2578 I cr_VariationsUtils: Failed reading seed file "/data/user/0/com.fathyoman.awrad/app_webview/variations_seed_new"
+12-04 05:29:05.685  2515  2578 I cr_VariationsUtils: Failed reading seed file "/data/user/0/com.fathyoman.awrad/app_webview/variations_seed"
+12-04 05:29:05.685   344  2576 D resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10105 0}
+12-04 05:29:05.685   344  2576 D resolv  : resolv_getaddrinfo: explore_fqdn(): ai_family=0 ai_socktype=1 ai_protocol=6
+12-04 05:29:05.686   344  2579 D resolv  : doQuery: (1, 28)
+12-04 05:29:05.686   344  2579 D resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-04 05:29:05.686   344  2579 D resolv  : res_nsend
+12-04 05:29:05.686   344  2579 I resolv  : resolv_cache_lookup: lookup
+12-04 05:29:05.686   344  2579 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7284db02df90
+12-04 05:29:05.686   344  2579 D resolv  : doQuery: rcode=0, ancount=0
+12-04 05:29:05.691   533   852 D CompatibilityChangeReporter: Compat change id reported: 135634846; UID 10105; state: DISABLED
+12-04 05:29:05.691   533   575 D CompatibilityChangeReporter: Compat change id reported: 143937733; UID 10105; state: ENABLED
+12-04 05:29:05.711   884   884 D Zygote  : Forked child process 2587
+12-04 05:29:05.713   533   575 I ActivityManager: Start proc 2587:com.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i2 for  {com.fathyoman.awrad/org.chromium.content.app.SandboxedProcessService0:0}
+12-04 05:29:05.716  2587  2587 W ocessService0:: Unexpected CPU variant for X86 using defaults: x86_64
+12-04 05:29:05.724  2587  2587 D CompatibilityChangeReporter: Compat change id reported: 171979766; UID 99002; state: ENABLED
+12-04 05:29:05.729  2587  2587 D NetworkSecurityConfig: No Network Security Config specified, using platform default
+12-04 05:29:05.729  2587  2587 D NetworkSecurityConfig: No Network Security Config specified, using platform default
+12-04 05:29:05.730  2587  2587 I cr_ChildProcessService: Creating new ChildProcessService pid=2587
+12-04 05:29:05.732   171   171 E SELinux : avc:  denied  { find } for pid=2587 uid=99002 name=content_capture scontext=u:r:isolated_app:s0:c512,c768 tcontext=u:object_r:content_capture_service:s0 tclass=service_manager permissive=0
+12-04 05:29:05.733   433   442 I adbd    : jdwp connection from 2587
+12-04 05:29:05.734   344  2580 D resolv  : doQuery: (1, 1)
+12-04 05:29:05.734   344  2580 D resolv  : res_nmkquery: (QUERY, IN, A)
+12-04 05:29:05.734   344  2580 D resolv  : res_nsend
+12-04 05:29:05.734   344  2580 I resolv  : resolv_cache_lookup: lookup
+12-04 05:29:05.734   344  2580 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7284ab02d4d0
+12-04 05:29:05.734   344  2580 D resolv  : doQuery: rcode=0, ancount=1
+12-04 05:29:05.734   344  2576 I ResolverController: No valid NAT64 prefix (100, <unspecified>/0)
+12-04 05:29:05.757  2515  2577 I OpenGLRenderer: Davey! duration=1066ms; Flags=0, FrameTimelineVsyncId=3699, IntendedVsync=95215819124, Vsync=96199152418, InputEventId=0, HandleInputStart=96213141004, AnimationStart=96213141494, PerformTraversalsStart=96213189143, DrawStart=96217456729, FrameDeadline=95249152456, FrameInterval=96212780380, FrameStartTime=16666666, SyncQueued=96218741898, SyncStart=96218774588, IssueDrawCommandsStart=96224877206, SwapBuffers=96227208397, FrameCompleted=96282308333, DequeueBufferDuration=68929, QueueBufferDuration=323123, GpuCompleted=96282308333, SwapBuffersCompleted=96280099038, DisplayPresentTime=0, 
+12-04 05:29:05.784   533  2188 D ConnectivityService: requestNetwork for uid/pid:10105/2515 activeRequest: null callbackRequest: 51 [NetworkRequest [ REQUEST id=52, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10105 RequestorUid: 10105 RequestorPkg: com.fathyoman.awrad] ]] callback flags: 0 priority: 2147483647
+12-04 05:29:05.784   533   694 D ConnectivityService: NetReassign [52 : null → 100]
+12-04 05:29:05.785   533   687 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=52, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10105 RequestorUid: 10105 RequestorPkg: com.fathyoman.awrad] ]
+12-04 05:29:05.785   533   687 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=52, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10105 RequestorUid: 10105 RequestorPkg: com.fathyoman.awrad] ]
+12-04 05:29:05.785   533   687 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=52, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10105 RequestorUid: 10105 RequestorPkg: com.fathyoman.awrad] ]
+12-04 05:29:05.786   533   694 D ConnectivityService: NetReassign [no changes]
+12-04 05:29:05.802  2515  2601 W cr_media: Requires BLUETOOTH permission
+12-04 05:29:05.809  2515  2614 D HostConnection: createUnique: call
+12-04 05:29:05.809  2515  2614 D HostConnection: HostConnection::get() New Host Connection established 0x7155494584d0, tid 2614
+12-04 05:29:05.830  2515  2614 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+12-04 05:29:05.832  2515  2614 D EGL_emulation: eglCreateContext: 0x715549457d50: maj 3 min 0 rcv 3
+12-04 05:29:05.832  2515  2614 D EGL_emulation: eglMakeCurrent: 0x715549457d50: ver 3 0 (tinfo 0x71575d852080) (first time)
+12-04 05:29:05.887  2587  2599 I cr_LibraryLoader: Loaded native library version number "91.0.4472.114"
+12-04 05:29:05.887  2587  2599 W ocessService0:: Accessing hidden field Ljava/util/Collections$SynchronizedCollection;->mutex:Ljava/lang/Object; (max-target-o, reflection, denied)
+12-04 05:29:05.887  2587  2599 W ocessService0:: Accessing hidden method Ljava/util/Collections$SynchronizedSet;-><init>(Ljava/util/Set;Ljava/lang/Object;)V (max-target-o, reflection, denied)
+12-04 05:29:05.887  2587  2599 W ocessService0:: Accessing hidden method Ljava/util/Collections$SynchronizedCollection;-><init>(Ljava/util/Collection;Ljava/lang/Object;)V (max-target-o, reflection, denied)
+12-04 05:29:05.887  2587  2599 I cr_CachingUmaRecorder: Flushed 1 samples from 1 histograms.
+12-04 05:29:05.923  2587  2599 W SystemServiceRegistry: No service published for: uimode
+12-04 05:29:05.942  2515  2614 D EGL_emulation: eglCreateContext: 0x715549457d50: maj 3 min 0 rcv 3
+12-04 05:29:05.983  2515  2614 D EGL_emulation: eglCreateContext: 0x715549488dd0: maj 3 min 0 rcv 3
+12-04 05:29:06.388  2515  2584 E AndroidProtocolHandler: Unable to open asset URL: file:///android_asset/tools/istikhara_data.js
+12-04 05:29:06.392  2515  2583 E AndroidProtocolHandler: Unable to open asset URL: file:///android_asset/tools/tahajjud_data.js
+12-04 05:29:06.463   533  2188 W ServiceManager: Permission failure: android.permission.HIGH_SAMPLING_RATE_SENSORS from uid=10105 pid=2515
+12-04 05:29:06.545   533  2188 W ServiceManager: Permission failure: android.permission.HIGH_SAMPLING_RATE_SENSORS from uid=10105 pid=2515
+12-04 05:29:06.802  2515  2515 I AWRTOOLS: AWRTOOLS page=file:///android_asset/tools/index.html title=أوراد وروحانيات — الإصدار الملكي 5.4 dpi=420 fontScale=1.0 textZoom=100 scrollY=0
+12-04 05:29:06.814   533  1825 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+12-04 05:29:07.127  2587  2623 E chromium: [ERROR:tile_manager.cc(811)] WARNING: tile memory limits exceeded, some content may not draw
+12-04 05:29:07.130  2587  2623 E chromium: [ERROR:tile_manager.cc(811)] WARNING: tile memory limits exceeded, some content may not draw
+12-04 05:29:07.134  2515  2536 D EGL_emulation: app_time_stats: avg=383.18ms min=70.13ms max=1225.11ms count=4
+12-04 05:29:07.166  2587  2623 E chromium: [ERROR:tile_manager.cc(811)] WARNING: tile memory limits exceeded, some content may not draw
+12-04 05:29:07.169  2587  2623 E chromium: [ERROR:tile_manager.cc(811)] WARNING: tile memory limits exceeded, some content may not draw
+12-04 05:29:07.175  2587  2623 E chromium: [ERROR:tile_manager.cc(811)] WARNING: tile memory limits exceeded, some content may not draw
+12-04 05:29:07.175  2587  2623 E chromium: [ERROR:tile_manager.cc(811)] WARNING: tile memory limits exceeded, some content may not draw
+12-04 05:29:07.225  1201  1829 I Dialer  : VvmTaskExecutor - executing task com.android.voicemail.impl.ActivationTask@87a0456
+12-04 05:29:07.225  1201  1829 I Dialer  : PreOMigrationHandler - ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, ***, UserHandle{0} already migrated
+12-04 05:29:07.235  1618  2147 I VoicemailNotifier: receivers for android.intent.action.PROVIDER_CHANGED :[]
+12-04 05:29:07.235  1201  1829 I Dialer  : VvmActivationTask - VVM content provider configured - vvm_type_cvvm
+12-04 05:29:07.235  1201  1829 I Dialer  : OmtpVvmCarrierCfgHlpr - OmtpEvent:CONFIG_ACTIVATING
+12-04 05:29:07.238  1618  2147 I VoicemailNotifier: receivers for android.intent.action.PROVIDER_CHANGED :[]
+12-04 05:29:07.247   943  1225 D SmsNumberUtils: enter filterDestAddr. destAddr="[BajqU4K5_YhSYbs-7QUn0dOwcmI]"
+12-04 05:29:07.248   943  1225 D SmsNumberUtils: destAddr is not formatted.
+12-04 05:29:07.248   943  1225 D SmsNumberUtils: leave filterDestAddr, new destAddr="[BajqU4K5_YhSYbs-7QUn0dOwcmI]"
+12-04 05:29:07.253   533   574 W BroadcastQueue: Permission Denial: broadcasting Intent { act=com.android.voicemailomtp.sms.REQUEST_SENT flg=0x10 pkg=com.android.dialer } from com.android.dialer (pid=-1, uid=10073) requires com.android.dialer.permission.DIALER_ORIGIN due to registered receiver BroadcastFilter{c36bb92 10073/u0 ReceiverList{4c0ad1d 1201 com.android.dialer/10073/u0 remote:b5a91f4}}
+12-04 05:29:07.425  2587  2623 E chromium: [ERROR:tile_manager.cc(811)] WARNING: tile memory limits exceeded, some content may not draw
+12-04 05:29:07.425  2587  2623 E chromium: [ERROR:tile_manager.cc(811)] WARNING: tile memory limits exceeded, some content may not draw
+12-04 05:29:07.458  2587  2623 E chromium: [ERROR:tile_manager.cc(811)] WARNING: tile memory limits exceeded, some content may not draw
+12-04 05:29:07.458  2587  2623 E chromium: [ERROR:tile_manager.cc(811)] WARNING: tile memory limits exceeded, some content may not draw
+12-04 05:29:07.637  2587  2623 E chromium: [ERROR:tile_manager.cc(811)] WARNING: tile memory limits exceeded, some content may not draw
+12-04 05:29:07.637  2587  2623 E chromium: [ERROR:tile_manager.cc(811)] WARNING: tile memory limits exceeded, some content may not draw
+12-04 05:29:07.650  2587  2623 E chromium: [ERROR:tile_manager.cc(811)] WARNING: tile memory limits exceeded, some content may not draw
+12-04 05:29:07.651  2587  2623 E chromium: [ERROR:tile_manager.cc(811)] WARNING: tile memory limits exceeded, some content may not draw
+12-04 05:29:07.675  2587  2623 E chromium: [ERROR:tile_manager.cc(811)] WARNING: tile memory limits exceeded, some content may not draw
+12-04 05:29:07.675  2587  2623 E chromium: [ERROR:tile_manager.cc(811)] WARNING: tile memory limits exceeded, some content may not draw
+12-04 05:29:07.712  2587  2623 E chromium: [ERROR:tile_manager.cc(811)] WARNING: tile memory limits exceeded, some content may not draw
+12-04 05:29:07.712  2587  2623 E chromium: [ERROR:tile_manager.cc(811)] WARNING: tile memory limits exceeded, some content may not draw
+12-04 05:29:07.724  2587  2623 E chromium: [ERROR:tile_manager.cc(811)] WARNING: tile memory limits exceeded, some content may not draw
+12-04 05:29:07.725  2587  2623 E chromium: [ERROR:tile_manager.cc(811)] WARNING: tile memory limits exceeded, some content may not draw
+12-04 05:29:07.962  2587  2623 E chromium: [ERROR:tile_manager.cc(811)] WARNING: tile memory limits exceeded, some content may not draw
+12-04 05:29:07.963  2587  2623 E chromium: [ERROR:tile_manager.cc(811)] WARNING: tile memory limits exceeded, some content may not draw
+12-04 05:29:07.991  2587  2623 E chromium: [ERROR:tile_manager.cc(811)] WARNING: tile memory limits exceeded, some content may not draw
+12-04 05:29:07.992  2587  2623 E chromium: [ERROR:tile_manager.cc(811)] WARNING: tile memory limits exceeded, some content may not draw
+12-04 05:29:08.005  2587  2623 E chromium: [ERROR:tile_manager.cc(811)] WARNING: tile memory limits exceeded, some content may not draw
+12-04 05:29:08.006  2587  2623 E chromium: [ERROR:tile_manager.cc(811)] WARNING: tile memory limits exceeded, some content may not draw
+12-04 05:29:08.023  2587  2623 E chromium: [ERROR:tile_manager.cc(811)] WARNING: tile memory limits exceeded, some content may not draw
+12-04 05:29:08.023  2587  2623 E chromium: [ERROR:tile_manager.cc(811)] WARNING: tile memory limits exceeded, some content may not draw
+12-04 05:29:08.041  2587  2623 E chromium: [ERROR:tile_manager.cc(811)] WARNING: tile memory limits exceeded, some content may not draw
+12-04 05:29:08.042  2587  2623 E chromium: [ERROR:tile_manager.cc(811)] WARNING: tile memory limits exceeded, some content may not draw
+12-04 05:29:08.187  2587  2623 E chromium: [ERROR:tile_manager.cc(811)] WARNING: tile memory limits exceeded, some content may not draw
+12-04 05:29:08.187  2587  2623 E chromium: [ERROR:tile_manager.cc(811)] WARNING: tile memory limits exceeded, some content may not draw
+12-04 05:29:08.208  2587  2623 E chromium: [ERROR:tile_manager.cc(811)] WARNING: tile memory limits exceeded, some content may not draw
+12-04 05:29:08.208  2587  2623 E chromium: [ERROR:tile_manager.cc(811)] WARNING: tile memory limits exceeded, some content may not draw
+12-04 05:29:08.786  2587  2623 E chromium: [ERROR:tile_manager.cc(811)] WARNING: tile memory limits exceeded, some content may not draw
+12-04 05:29:08.786  2587  2623 E chromium: [ERROR:tile_manager.cc(811)] WARNING: tile memory limits exceeded, some content may not draw
+12-04 05:29:10.217  2515  2536 D EGL_emulation: app_time_stats: avg=1541.56ms min=358.78ms max=2724.33ms count=2
+12-04 05:29:10.219  2515  2515 I Choreographer: Skipped 94 frames!  The application may be doing too much work on its main thread.
+12-04 05:29:10.242  2515  2577 I OpenGLRenderer: Davey! duration=1616ms; Flags=0, FrameTimelineVsyncId=3879, IntendedVsync=99215818964, Vsync=99215818964, InputEventId=0, HandleInputStart=99216056136, AnimationStart=99216056466, PerformTraversalsStart=99216249367, DrawStart=99216323736, FrameDeadline=99232485630, FrameInterval=99216054844, FrameStartTime=16666666, SyncQueued=99216387524, SyncStart=99216442652, IssueDrawCommandsStart=99216590969, SwapBuffers=100742623487, FrameCompleted=100832618574, DequeueBufferDuration=3005, QueueBufferDuration=257580, GpuCompleted=100832618574, SwapBuffersCompleted=100825985343, DisplayPresentTime=0, 
+12-04 05:29:10.308  2515  2515 I AWRTOOLS: AWRTOOLS page=file:///android_asset/tools/index.html title=أوراد وروحانيات — الإصدار الملكي 5.4 dpi=420 fontScale=1.0 textZoom=100 scrollY=0
+12-04 05:29:10.309  2515  2515 I AWRTOOLS: AWRTOOLS js sidebarGo('wird') -> null
+12-04 05:29:10.556  2515  2577 I OpenGLRenderer: Davey! duration=1836ms; Flags=0, FrameTimelineVsyncId=3881, IntendedVsync=99249152296, Vsync=100815818900, InputEventId=0, HandleInputStart=100827779151, AnimationStart=100827779492, PerformTraversalsStart=100833476947, DrawStart=100833503687, FrameDeadline=99282485628, FrameInterval=100827752671, FrameStartTime=16666666, SyncQueued=100833700735, SyncStart=100897611375, IssueDrawCommandsStart=100897752258, SwapBuffers=101032115573, FrameCompleted=101149289935, DequeueBufferDuration=2775, QueueBufferDuration=289891, GpuCompleted=101149289935, SwapBuffersCompleted=101146820686, DisplayPresentTime=0, 
+12-04 05:29:12.254  2515  2536 D EGL_emulation: app_time_stats: avg=678.95ms min=71.60ms max=1716.05ms count=3
+12-04 05:29:12.255  2515  2515 I Choreographer: Skipped 100 frames!  The application may be doing too much work on its main thread.
+12-04 05:29:12.285  2515  2577 I OpenGLRenderer: Davey! duration=1769ms; Flags=0, FrameTimelineVsyncId=3884, IntendedVsync=100865818898, Vsync=100915818896, InputEventId=0, HandleInputStart=100918506948, AnimationStart=100918507469, PerformTraversalsStart=100918859887, DrawStart=100918956858, FrameDeadline=100899152230, FrameInterval=100918505095, FrameStartTime=16666666, SyncQueued=100919140341, SyncStart=101146846414, IssueDrawCommandsStart=101147015039, SwapBuffers=102832133911, FrameCompleted=102862940172, DequeueBufferDuration=2664, QueueBufferDuration=269012, GpuCompleted=102862812454, SwapBuffersCompleted=102862940172, DisplayPresentTime=0, 
+12-04 05:29:12.615  2515  2577 I OpenGLRenderer: Davey! duration=2035ms; Flags=0, FrameTimelineVsyncId=3890, IntendedVsync=101182485552, Vsync=102849152152, InputEventId=0, HandleInputStart=102864208319, AnimationStart=102864208730, PerformTraversalsStart=102865253310, DrawStart=102865279198, FrameDeadline=101215818884, FrameInterval=102864066374, FrameStartTime=16666666, SyncQueued=102865437123, SyncStart=102866033516, IssueDrawCommandsStart=102866620552, SwapBuffers=103194201696, FrameCompleted=103218305326, DequeueBufferDuration=2675, QueueBufferDuration=356807, GpuCompleted=103218305326, SwapBuffersCompleted=103200146151, DisplayPresentTime=0, 
+12-04 05:29:15.291   344  1566 D resolv  :  Calling SSL_connect with mark 0xf0064
+12-04 05:29:15.291   344  1566 D resolv  :  SSL_connect returned -1 with mark 0xf0064
+12-04 05:29:15.291   344  1566 W resolv  : SSL_connect ssl error =5, mark 0xf0064: Connection refused
+12-04 05:29:15.291   344  1566 W resolv  : TLS Handshake failed
+12-04 05:29:15.291   344  1566 D resolv  : Initialization failed.
+12-04 05:29:15.291   344  1566 D resolv  : Destructor
+12-04 05:29:15.291   344  1566 D resolv  : Destructor completed
+12-04 05:29:15.291   344  1566 D resolv  : Failing all pending queries.
+12-04 05:29:15.291   344  1566 W resolv  : query failed
+12-04 05:29:15.291   344  1566 D resolv  : Destructor
+12-04 05:29:15.291   344  1566 D resolv  : Locked destruction procedure
+12-04 05:29:15.291   344  1566 D resolv  : Destructor completed
+12-04 05:29:15.291   344  1566 W resolv  : validateDnsTlsServer returned 0 for 10.0.2.3
+12-04 05:29:15.291   344  1566 D resolv  : Sending validation failure event on netId 100 for 10.0.2.3 with hostname {}
+12-04 05:29:15.291   344  1566 W resolv  : Validation failed
+12-04 05:29:17.044   753   873 D EGL_emulation: app_time_stats: avg=6087.22ms min=66.34ms max=12108.09ms count=2
+12-04 05:29:25.661  2515  2536 D EGL_emulation: app_time_stats: avg=4468.95ms min=90.21ms max=12979.41ms count=3
+--------- beginning of kernel
+12-04 05:29:36.445     0     0 I logd    : logdr: UID=2000 GID=2000 PID=2631 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns

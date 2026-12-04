@@ -1,0 +1,263 @@
+--------- beginning of system
+12-04 05:32:29.950   533   842 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.fathyoman.awrad/.MainActivity (has extras)} from uid 2000
+12-04 05:32:29.951   533   842 W ActivityTaskManager: Can't find TaskDisplayArea to determine support for multi window. Task id=21 attached=false
+12-04 05:32:29.952   533   842 D CompatibilityChangeReporter: Compat change id reported: 168419799; UID 10107; state: DISABLED
+12-04 05:32:29.952   753   788 D PhoneStartingWindowTypeAlgorithm: preferredStartingWindowType newTask:true taskSwitch:true processRunning:false allowTaskSnapshot:true activityCreated:false useEmptySplashScreen:true legacySplashScreen:false topIsHome:false
+12-04 05:32:29.952   753   788 D StartingSurfaceDrawer: addSplashScreen com.fathyoman.awrad theme=7f090000 task=21 suggestType=3
+12-04 05:32:29.953   753   790 D StartingSurfaceDrawer: window attributes color: 0 icon null duration 0 brandImage null
+12-04 05:32:29.954   533   566 D CompatibilityChangeReporter: Compat change id reported: 135634846; UID 10107; state: DISABLED
+12-04 05:32:29.954   533   566 D CompatibilityChangeReporter: Compat change id reported: 177438394; UID 10107; state: DISABLED
+12-04 05:32:29.954   533   566 D CompatibilityChangeReporter: Compat change id reported: 135772972; UID 10107; state: DISABLED
+12-04 05:32:29.954   533   566 D CompatibilityChangeReporter: Compat change id reported: 135754954; UID 10107; state: ENABLED
+--------- beginning of main
+12-04 05:32:29.954   753   790 D SplashScreenView: Build android.window.SplashScreenView{2e8354a V.E...... ......ID 0,0-0,0}
+12-04 05:32:29.954   753   790 D SplashScreenView: Icon: view: null drawable: null size: 0
+12-04 05:32:29.954   753   790 D SplashScreenView: Branding: view: android.view.View{e576cbb G.ED..... ......I. 0,0-0,0 #10204a6 android:id/splashscreen_branding_view} drawable: null size w: 0 h: 0
+12-04 05:32:29.954   533   575 D CompatibilityChangeReporter: Compat change id reported: 143937733; UID 10107; state: ENABLED
+12-04 05:32:29.957   753   790 D StartingSurfaceDrawer: fillViewWithIcon surfaceWindowView android.window.SplashScreenView{2e8354a V.E...... ......ID 0,0-0,0}
+12-04 05:32:29.958   348   348 D Zygote  : Forked child process 3244
+12-04 05:32:29.958   533   575 I ActivityManager: Start proc 3244:com.fathyoman.awrad/u0a107 for pre-top-activity {com.fathyoman.awrad/com.fathyoman.awrad.MainActivity}
+12-04 05:32:29.969  3244  3244 W fathyoman.awra: Unexpected CPU variant for X86 using defaults: x86_64
+12-04 05:32:29.971   433   442 I adbd    : jdwp connection from 3244
+12-04 05:32:29.986   364   364 D goldfish-address-space: claimShared: Ask to claim region [0x3f5e00000 0x3f6800000]
+12-04 05:32:30.070   364   364 D goldfish-address-space: claimShared: Ask to claim region [0x3f6800000 0x3f7200000]
+12-04 05:32:30.135   364   364 D goldfish-address-space: claimShared: Ask to claim region [0x3f7200000 0x3f7c00000]
+12-04 05:32:30.136  3244  3244 D CompatibilityChangeReporter: Compat change id reported: 171979766; UID 10107; state: ENABLED
+12-04 05:32:30.140   989  1570 D EGL_emulation: app_time_stats: avg=1085.47ms min=64.09ms max=2106.86ms count=2
+12-04 05:32:30.149  3244  3244 V GraphicsEnvironment: ANGLE Developer option for 'com.fathyoman.awrad' set to: 'default'
+12-04 05:32:30.149  3244  3244 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+12-04 05:32:30.150  3244  3244 D NetworkSecurityConfig: No Network Security Config specified, using platform default
+12-04 05:32:30.150  3244  3244 D NetworkSecurityConfig: No Network Security Config specified, using platform default
+12-04 05:32:30.152  3244  3244 D CompatibilityChangeReporter: Compat change id reported: 160794467; UID 10107; state: ENABLED
+12-04 05:32:30.187   533   842 I ActivityTaskManager: START u0 {cmp=com.fathyoman.awrad/.MenuActivity (has extras)} from uid 10107
+12-04 05:32:30.187   989  1004 I OpenGLRenderer: Davey! duration=42360ms; Flags=0, FrameTimelineVsyncId=4685, IntendedVsync=258382479264, Vsync=258382479264, InputEventId=0, HandleInputStart=258384507846, AnimationStart=258384508217, PerformTraversalsStart=258384508457, DrawStart=258384549143, FrameDeadline=258415812596, FrameInterval=258384506053, FrameStartTime=16666666, SyncQueued=258384631628, SyncStart=258391411111, IssueDrawCommandsStart=258391525545, SwapBuffers=258423342392, FrameCompleted=300749738888, DequeueBufferDuration=3306, QueueBufferDuration=646466, GpuCompleted=300749738888, SwapBuffersCompleted=258441009999, DisplayPresentTime=0, 
+12-04 05:32:30.193   533   842 W ActivityTaskManager: Tried to set launchTime (0) < mLastActivityLaunchTime (300584)
+12-04 05:32:30.206  3244  3244 D CompatibilityChangeReporter: Compat change id reported: 171228096; UID 10107; state: ENABLED
+12-04 05:32:30.235   533   842 D CompatibilityChangeReporter: Compat change id reported: 171306433; UID 10107; state: ENABLED
+12-04 05:32:30.268  3244  3272 D libEGL  : loaded /vendor/lib64/egl/libEGL_emulation.so
+12-04 05:32:30.282  3244  3272 D libEGL  : loaded /vendor/lib64/egl/libGLESv1_CM_emulation.so
+12-04 05:32:30.284  3244  3272 D libEGL  : loaded /vendor/lib64/egl/libGLESv2_emulation.so
+12-04 05:32:30.313   344  3282 D resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10107 0}
+12-04 05:32:30.314   344  3283 D resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10107 0}
+12-04 05:32:30.314   344  3282 D resolv  : resolv_getaddrinfo: explore_fqdn(): ai_family=0 ai_socktype=1 ai_protocol=6
+12-04 05:32:30.314   344  3284 D resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10107 0}
+12-04 05:32:30.314   344  3283 D resolv  : resolv_getaddrinfo: explore_fqdn(): ai_family=0 ai_socktype=1 ai_protocol=6
+12-04 05:32:30.314   344  3284 D resolv  : resolv_getaddrinfo: explore_fqdn(): ai_family=0 ai_socktype=1 ai_protocol=6
+12-04 05:32:30.321   344  3288 D resolv  : doQuery: (1, 1)
+12-04 05:32:30.321   344  3288 D resolv  : res_nmkquery: (QUERY, IN, A)
+12-04 05:32:30.321   344  3288 D resolv  : res_nsend
+12-04 05:32:30.321   344  3288 I resolv  : resolv_cache_lookup: lookup
+12-04 05:32:30.321   344  3288 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7284db02f190
+12-04 05:32:30.321   344  3288 D resolv  : doQuery: rcode=0, ancount=4
+12-04 05:32:30.322   344  3289 D resolv  : doQuery: (1, 28)
+12-04 05:32:30.322   344  3289 D resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-04 05:32:30.322   344  3289 D resolv  : res_nsend
+12-04 05:32:30.322   344  3289 I resolv  : resolv_cache_lookup: lookup
+12-04 05:32:30.322   344  3289 I resolv  : resolv_cache_lookup: NOT IN CACHE (STALE ENTRY 0x7284cb0241d0DISCARDED)
+12-04 05:32:30.322   344  3289 I resolv  : _cache_remove_p: entry 4 removed (count=12)
+12-04 05:32:30.322   344  3289 I resolv  : resolv_populate_res_for_net: netid=100
+12-04 05:32:30.322   344  3289 I resolv  : res_stats_usable_server: NS stats: S 24 + E 0 + T 0 + I 0 = 24, rtt = 13, min_samples = 8
+12-04 05:32:30.322   344  3289 I resolv  : res_stats_usable_server: success rate 100
+12-04 05:32:30.322   344  3289 D resolv  : res_nsend: Querying server (# 1) address = 10.0.2.3:53
+12-04 05:32:30.322   344  3289 D resolv  : send_dg: new DG socket
+12-04 05:32:30.323   344  3289 I resolv  : get_timeout: using timeout of 5000 msec
+12-04 05:32:30.323   344  3289 I resolv  : retrying_poll: 57 retrying_poll
+12-04 05:32:30.323   344  3290 D resolv  : doQuery: (1, 1)
+12-04 05:32:30.323   344  3290 D resolv  : res_nmkquery: (QUERY, IN, A)
+12-04 05:32:30.323   344  3290 D resolv  : res_nsend
+12-04 05:32:30.323   344  3290 I resolv  : resolv_cache_lookup: lookup
+12-04 05:32:30.323   344  3290 I resolv  : resolv_cache_lookup: NOT IN CACHE (STALE ENTRY 0x7284ab02a090DISCARDED)
+12-04 05:32:30.323   344  3290 I resolv  : _cache_remove_p: entry 21 removed (count=11)
+12-04 05:32:30.323   344  3290 I resolv  : resolv_populate_res_for_net: netid=100
+12-04 05:32:30.323   344  3286 D resolv  : doQuery: (1, 1)
+12-04 05:32:30.324   344  3287 D resolv  : doQuery: (1, 28)
+12-04 05:32:30.324   344  3286 D resolv  : res_nmkquery: (QUERY, IN, A)
+12-04 05:32:30.324   344  3286 D resolv  : res_nsend
+12-04 05:32:30.324   344  3287 D resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-04 05:32:30.324   344  3287 D resolv  : res_nsend
+12-04 05:32:30.324   344  3286 I resolv  : resolv_cache_lookup: lookup
+12-04 05:32:30.324   344  3286 I resolv  : resolv_cache_lookup: NOT IN CACHE
+12-04 05:32:30.324   344  3287 I resolv  : resolv_cache_lookup: lookup
+12-04 05:32:30.324   344  3286 I resolv  : resolv_populate_res_for_net: netid=100
+12-04 05:32:30.324   344  3287 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7284eb02f3d0
+12-04 05:32:30.324   344  3287 D resolv  : doQuery: rcode=0, ancount=4
+12-04 05:32:30.327   344  3290 I resolv  : res_stats_usable_server: NS stats: S 24 + E 0 + T 0 + I 0 = 24, rtt = 13, min_samples = 8
+12-04 05:32:30.327   344  3290 I resolv  : res_stats_usable_server: success rate 100
+12-04 05:32:30.327   344  3290 D resolv  : res_nsend: Querying server (# 1) address = 10.0.2.3:53
+12-04 05:32:30.327   344  3286 I resolv  : res_stats_usable_server: NS stats: S 24 + E 0 + T 0 + I 0 = 24, rtt = 13, min_samples = 8
+12-04 05:32:30.327   344  3286 I resolv  : res_stats_usable_server: success rate 100
+12-04 05:32:30.328   344  3290 D resolv  : send_dg: new DG socket
+12-04 05:32:30.328   344  3286 D resolv  : res_nsend: Querying server (# 1) address = 10.0.2.3:53
+12-04 05:32:30.328   344  3286 D resolv  : send_dg: new DG socket
+12-04 05:32:30.328   344  3285 D resolv  : doQuery: (1, 28)
+12-04 05:32:30.329   344  3286 I resolv  : get_timeout: using timeout of 5000 msec
+12-04 05:32:30.329   344  3286 I resolv  : retrying_poll: 59 retrying_poll
+12-04 05:32:30.330   344  3285 D resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-04 05:32:30.330   344  3285 D resolv  : res_nsend
+12-04 05:32:30.330   344  3285 I resolv  : resolv_cache_lookup: lookup
+12-04 05:32:30.330   344  3285 I resolv  : resolv_cache_lookup: NOT IN CACHE
+12-04 05:32:30.330   344  3285 I resolv  : resolv_populate_res_for_net: netid=100
+12-04 05:32:30.330   344  3285 I resolv  : res_stats_usable_server: NS stats: S 24 + E 0 + T 0 + I 0 = 24, rtt = 13, min_samples = 8
+12-04 05:32:30.330   344  3285 I resolv  : res_stats_usable_server: success rate 100
+12-04 05:32:30.330   344  3285 D resolv  : res_nsend: Querying server (# 1) address = 10.0.2.3:53
+12-04 05:32:30.331   344  3285 D resolv  : send_dg: new DG socket
+12-04 05:32:30.331   344  3289 I resolv  : retrying_poll: 57 retrying_poll returning 1
+12-04 05:32:30.331   344  3285 I resolv  : get_timeout: using timeout of 5000 msec
+12-04 05:32:30.331   344  3289 I resolv  : res_nsend: used send_dg 112 terrno: 0
+12-04 05:32:30.331   344  3289 I resolv  : res_stats_set_sample: rcode = 0, sec = 8
+12-04 05:32:30.331   344  3289 I resolv  : res_cache_add_stats_sample_locked: adding sample to stats, next = 24, count = 24
+12-04 05:32:30.331   344  3289 D resolv  : res_nsend: got answer:
+12-04 05:32:30.331   344  3289 I resolv  : answer_getTTL: TTL = 24
+12-04 05:32:30.331   344  3289 I resolv  : _cache_add_p: entry 23 added (count=12)
+12-04 05:32:30.331   344  3289 I resolv  : cache_dump_mru_locked: MRU LIST (12):  23 5 6 22 11 8 9 13 12 2 3 1
+12-04 05:32:30.331   344  3289 D resolv  : doQuery: rcode=0, ancount=0
+12-04 05:32:30.332   344  3290 I resolv  : get_timeout: using timeout of 5000 msec
+12-04 05:32:30.332   344  3290 I resolv  : retrying_poll: 58 retrying_poll
+12-04 05:32:30.331   344  3285 I resolv  : retrying_poll: 60 retrying_poll
+12-04 05:32:30.335   344  3286 I resolv  : retrying_poll: 59 retrying_poll returning 1
+12-04 05:32:30.335   344  3286 I resolv  : res_nsend: used send_dg 44 terrno: 0
+12-04 05:32:30.335   344  3286 I resolv  : res_stats_set_sample: rcode = 0, sec = 6
+12-04 05:32:30.335   344  3286 I resolv  : res_cache_add_stats_sample_locked: adding sample to stats, next = 25, count = 25
+12-04 05:32:30.335   344  3286 D resolv  : res_nsend: got answer:
+12-04 05:32:30.335   344  3286 I resolv  : answer_getTTL: TTL = 11
+12-04 05:32:30.335   344  3286 I resolv  : _cache_add_p: entry 24 added (count=13)
+12-04 05:32:30.335   344  3286 I resolv  : cache_dump_mru_locked: MRU LIST (13):  24 23 5 6 22 11 8 9 13 12 2 3 1
+12-04 05:32:30.335   344  3286 D resolv  : doQuery: rcode=0, ancount=1
+12-04 05:32:30.335   344  3290 I resolv  : retrying_poll: 58 retrying_poll returning 1
+12-04 05:32:30.335   344  3290 I resolv  : res_nsend: used send_dg 44 terrno: 0
+12-04 05:32:30.335   344  3290 I resolv  : res_stats_set_sample: rcode = 0, sec = 3
+12-04 05:32:30.335   344  3290 I resolv  : res_cache_add_stats_sample_locked: adding sample to stats, next = 26, count = 26
+12-04 05:32:30.335   344  3290 D resolv  : res_nsend: got answer:
+12-04 05:32:30.335   344  3290 I resolv  : resolv_cache_add: ALREADY IN CACHE (0x7284ab02c870) ? IGNORING ADD
+12-04 05:32:30.335   344  3290 D resolv  : doQuery: rcode=0, ancount=1
+12-04 05:32:30.335   344  3283 I ResolverController: No valid NAT64 prefix (100, <unspecified>/0)
+12-04 05:32:30.349   344  3285 I resolv  : retrying_poll: 60 retrying_poll returning 1
+12-04 05:32:30.349   344  3285 I resolv  : res_nsend: used send_dg 112 terrno: 0
+12-04 05:32:30.349   344  3285 I resolv  : res_stats_set_sample: rcode = 0, sec = 18
+12-04 05:32:30.349   344  3285 I resolv  : res_cache_add_stats_sample_locked: adding sample to stats, next = 27, count = 27
+12-04 05:32:30.349   344  3285 D resolv  : res_nsend: got answer:
+12-04 05:32:30.349   344  3285 I resolv  : resolv_cache_add: ALREADY IN CACHE (0x7284db02c130) ? IGNORING ADD
+12-04 05:32:30.349   344  3285 D resolv  : doQuery: rcode=0, ancount=0
+12-04 05:32:30.349   344  3282 I ResolverController: No valid NAT64 prefix (100, <unspecified>/0)
+12-04 05:32:30.364   533   567 D CompatibilityChangeReporter: Compat change id reported: 158002302; UID 10107; state: ENABLED
+12-04 05:32:30.371  3244  3267 D HostConnection: createUnique: call
+12-04 05:32:30.378  3244  3267 D HostConnection: HostConnection::get() New Host Connection established 0x715549472210, tid 3267
+12-04 05:32:30.381  3244  3267 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+12-04 05:32:30.382   173   173 I hwservicemanager: getTransport: Cannot find entry android.hardware.configstore@1.0::ISurfaceFlingerConfigs/default in either framework or device VINTF manifest.
+12-04 05:32:30.383  3244  3267 W OpenGLRenderer: Failed to initialize 101010-2 format, error = EGL_SUCCESS
+12-04 05:32:30.383  3244  3267 D EGL_emulation: eglCreateContext: 0x715549473350: maj 3 min 0 rcv 3
+12-04 05:32:30.384  3244  3267 D EGL_emulation: eglMakeCurrent: 0x715549473350: ver 3 0 (tinfo 0x71575d7fd180) (first time)
+12-04 05:32:30.420   411   975 E HWComposer: getSupportedContentTypes: getSupportedContentTypes failed for display 4619827259835644672: Unsupported (8)
+12-04 05:32:30.423   173   173 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-04 05:32:30.423  3244  3267 I Gralloc4: mapper 4.x is not supported
+12-04 05:32:30.424  3244  3267 D HostConnection: createUnique: call
+12-04 05:32:30.424  3244  3267 D HostConnection: HostConnection::get() New Host Connection established 0x715549474610, tid 3267
+12-04 05:32:30.425  3244  3267 D goldfish-address-space: allocate: Ask for block of size 0x100
+12-04 05:32:30.425  3244  3267 D goldfish-address-space: allocate: ioctl allocate returned offset 0x3f3ffe000 size 0x2000
+12-04 05:32:30.433   173   173 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.allocator@4.0::IAllocator/default in either framework or device VINTF manifest.
+12-04 05:32:30.434  3244  3267 W Gralloc4: allocator 4.x is not supported
+12-04 05:32:30.435   364   364 D goldfish-address-space: claimShared: Ask to claim region [0x3f4000000 0x3f4a00000]
+12-04 05:32:30.438  3244  3267 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+12-04 05:32:30.439   364   364 D goldfish-address-space: claimShared: Ask to claim region [0x3f5400000 0x3f5e00000]
+12-04 05:32:30.440   364   364 D goldfish-address-space: claimShared: Ask to claim region [0x3f9c1c000 0x3fa61c000]
+12-04 05:32:30.508   344  3297 D resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10107 0}
+12-04 05:32:30.509   344  3297 D resolv  : resolv_getaddrinfo: explore_fqdn(): ai_family=0 ai_socktype=1 ai_protocol=6
+12-04 05:32:30.509   344  3299 D resolv  : doQuery: (1, 1)
+12-04 05:32:30.509   344  3299 D resolv  : res_nmkquery: (QUERY, IN, A)
+12-04 05:32:30.509   344  3299 D resolv  : res_nsend
+12-04 05:32:30.509   344  3299 I resolv  : resolv_cache_lookup: lookup
+12-04 05:32:30.509   344  3299 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0x7284db02d8d0
+12-04 05:32:30.509   344  3299 D resolv  : doQuery: rcode=0, ancount=4
+12-04 05:32:30.509   344  3298 D resolv  : doQuery: (1, 28)
+12-04 05:32:30.509   344  3298 D resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-04 05:32:30.509   344  3298 D resolv  : res_nsend
+12-04 05:32:30.509   344  3298 I resolv  : resolv_cache_lookup: lookup
+12-04 05:32:30.509   344  3298 I resolv  : resolv_cache_lookup: NOT IN CACHE (STALE ENTRY 0x7284db02c490DISCARDED)
+12-04 05:32:30.509   344  3298 I resolv  : _cache_remove_p: entry 8 removed (count=12)
+12-04 05:32:30.509   344  3298 I resolv  : resolv_populate_res_for_net: netid=100
+12-04 05:32:30.509   344  3298 I resolv  : res_stats_usable_server: NS stats: S 28 + E 0 + T 0 + I 0 = 28, rtt = 12, min_samples = 8
+12-04 05:32:30.509   344  3298 I resolv  : res_stats_usable_server: success rate 100
+12-04 05:32:30.509   344  3298 D resolv  : res_nsend: Querying server (# 1) address = 10.0.2.3:53
+12-04 05:32:30.510   344  3298 D resolv  : send_dg: new DG socket
+12-04 05:32:30.510   344  3298 I resolv  : get_timeout: using timeout of 5000 msec
+12-04 05:32:30.510   344  3298 I resolv  : retrying_poll: 55 retrying_poll
+12-04 05:32:30.513   344  3298 I resolv  : retrying_poll: 55 retrying_poll returning 1
+12-04 05:32:30.513   344  3298 I resolv  : res_nsend: used send_dg 119 terrno: 0
+12-04 05:32:30.514   344  3298 I resolv  : res_stats_set_sample: rcode = 0, sec = 3
+12-04 05:32:30.514   344  3298 I resolv  : res_cache_add_stats_sample_locked: adding sample to stats, next = 28, count = 28
+12-04 05:32:30.514   344  3298 D resolv  : res_nsend: got answer:
+12-04 05:32:30.514   344  3298 I resolv  : answer_getTTL: TTL = 141
+12-04 05:32:30.514   344  3298 I resolv  : _cache_add_p: entry 25 added (count=13)
+12-04 05:32:30.514   344  3298 I resolv  : cache_dump_mru_locked: MRU LIST (13):  25 9 24 23 5 6 22 11 13 12 2 3 1
+12-04 05:32:30.514   344  3298 D resolv  : doQuery: rcode=0, ancount=0
+12-04 05:32:30.514   344  3297 I ResolverController: No valid NAT64 prefix (100, <unspecified>/0)
+12-04 05:32:30.553   533   533 W NotificationHistory: Attempted to add notif for locked/gone/disabled user 0
+12-04 05:32:30.559   753   753 D InterruptionStateProvider: No bubble up: not allowed to bubble: 0|com.fathyoman.awrad|7210|null|10107
+12-04 05:32:30.560   753   753 D InterruptionStateProvider: No heads up: unimportant notification: 0|com.fathyoman.awrad|7210|null|10107
+12-04 05:32:30.561   753   794 D PeopleSpaceWidgetMgr: Sbn doesn't contain valid PeopleTileKey: null/0/com.fathyoman.awrad
+12-04 05:32:30.642   753   873 D EGL_emulation: app_time_stats: avg=2692.94ms min=2692.94ms max=2692.94ms count=1
+12-04 05:32:31.311  3244  3244 I Choreographer: Skipped 57 frames!  The application may be doing too much work on its main thread.
+12-04 05:32:31.315  3244  3256 I OpenGLRenderer: Davey! duration=1033ms; Flags=1, FrameTimelineVsyncId=4831, IntendedVsync=300882477564, Vsync=300949144228, InputEventId=0, HandleInputStart=300960968755, AnimationStart=300960969486, PerformTraversalsStart=300960969767, DrawStart=301085764730, FrameDeadline=300899144230, FrameInterval=300960965348, FrameStartTime=16666666, SyncQueued=301089060081, SyncStart=301089314106, IssueDrawCommandsStart=301092867748, SwapBuffers=301794752187, FrameCompleted=301915948828, DequeueBufferDuration=2715, QueueBufferDuration=495556, GpuCompleted=301915948828, SwapBuffersCompleted=301908115363, DisplayPresentTime=64, 
+12-04 05:32:31.318   753   788 D StartingSurfaceDrawer: Task start finish, remove starting surface for task 21
+12-04 05:32:31.318   753   788 V StartingSurfaceDrawer: Removing splash screen window for task: 21
+12-04 05:32:31.320   533   563 I ActivityTaskManager: Displayed com.fathyoman.awrad/.MenuActivity: +1s366ms
+12-04 05:32:31.331   533   560 W InputManager-JNI: Input channel object '2ab5576 Splash Screen com.fathyoman.awrad (client)' was disposed without first being removed with the input manager!
+12-04 05:32:31.414   344  3301 D resolv  : GetAddrInfoHandler::run: {100 100 100 983140 10107 0}
+12-04 05:32:31.415   344  3301 D resolv  : resolv_getaddrinfo: explore_fqdn(): ai_family=0 ai_socktype=1 ai_protocol=6
+12-04 05:32:31.419   344  3302 D resolv  : doQuery: (1, 28)
+12-04 05:32:31.420   344  3302 D resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-04 05:32:31.420   344  3302 D resolv  : res_nsend
+12-04 05:32:31.420   344  3302 I resolv  : resolv_cache_lookup: lookup
+12-04 05:32:31.420   344  3302 I resolv  : resolv_cache_lookup: NOT IN CACHE (STALE ENTRY 0x7284db02df90DISCARDED)
+12-04 05:32:31.420   344  3302 I resolv  : _cache_remove_p: entry 11 removed (count=12)
+12-04 05:32:31.420   344  3302 I resolv  : resolv_populate_res_for_net: netid=100
+12-04 05:32:31.420   344  3302 I resolv  : res_stats_usable_server: NS stats: S 29 + E 0 + T 0 + I 0 = 29, rtt = 12, min_samples = 8
+12-04 05:32:31.420   344  3302 I resolv  : res_stats_usable_server: success rate 100
+12-04 05:32:31.420   344  3302 D resolv  : res_nsend: Querying server (# 1) address = 10.0.2.3:53
+12-04 05:32:31.420   344  3302 D resolv  : send_dg: new DG socket
+12-04 05:32:31.421   344  3302 I resolv  : get_timeout: using timeout of 5000 msec
+12-04 05:32:31.421   344  3302 I resolv  : retrying_poll: 55 retrying_poll
+12-04 05:32:31.421   344  3303 D resolv  : doQuery: (1, 1)
+12-04 05:32:31.422   344  3303 D resolv  : res_nmkquery: (QUERY, IN, A)
+12-04 05:32:31.422   344  3303 D resolv  : res_nsend
+12-04 05:32:31.422   344  3303 I resolv  : resolv_cache_lookup: lookup
+12-04 05:32:31.422   344  3303 I resolv  : resolv_cache_lookup: NOT IN CACHE (STALE ENTRY 0x7284ab02d4d0DISCARDED)
+12-04 05:32:31.422   344  3303 I resolv  : _cache_remove_p: entry 22 removed (count=11)
+12-04 05:32:31.422   344  3303 I resolv  : resolv_populate_res_for_net: netid=100
+12-04 05:32:31.457   344  3302 I resolv  : retrying_poll: 55 retrying_poll returning 1
+12-04 05:32:31.457   344  3302 I resolv  : res_nsend: used send_dg 97 terrno: 0
+12-04 05:32:31.457   344  3302 I resolv  : res_stats_set_sample: rcode = 0, sec = 36
+12-04 05:32:31.457   344  3302 I resolv  : res_cache_add_stats_sample_locked: adding sample to stats, next = 29, count = 29
+12-04 05:32:31.457   344  3302 D resolv  : res_nsend: got answer:
+12-04 05:32:31.457   344  3302 I resolv  : answer_getTTL: TTL = 54
+12-04 05:32:31.457   344  3302 I resolv  : _cache_add_p: entry 26 added (count=12)
+12-04 05:32:31.457   344  3302 I resolv  : cache_dump_mru_locked: MRU LIST (12):  26 25 9 24 23 5 6 13 12 2 3 1
+12-04 05:32:31.457   344  3302 D resolv  : doQuery: rcode=0, ancount=0
+12-04 05:32:31.458   344  3303 I resolv  : res_stats_usable_server: NS stats: S 30 + E 0 + T 0 + I 0 = 30, rtt = 13, min_samples = 8
+12-04 05:32:31.458   344  3303 I resolv  : res_stats_usable_server: success rate 100
+12-04 05:32:31.458   344  3303 D resolv  : res_nsend: Querying server (# 1) address = 10.0.2.3:53
+12-04 05:32:31.458   344  3303 D resolv  : send_dg: new DG socket
+12-04 05:32:31.461  3244  3255 I OpenGLRenderer: Davey! duration=1065ms; Flags=0, FrameTimelineVsyncId=4835, IntendedVsync=300965816441, Vsync=301915816403, InputEventId=0, HandleInputStart=301920104340, AnimationStart=301920104701, PerformTraversalsStart=301920149515, DrawStart=301928601925, FrameDeadline=300999149773, FrameInterval=301919910399, FrameStartTime=16666666, SyncQueued=301929601611, SyncStart=301931683207, IssueDrawCommandsStart=301931892377, SwapBuffers=301954349009, FrameCompleted=302033786572, DequeueBufferDuration=2706, QueueBufferDuration=594960, GpuCompleted=302033786572, SwapBuffersCompleted=302019959287, DisplayPresentTime=64, 
+12-04 05:32:31.463   344  3303 I resolv  : get_timeout: using timeout of 5000 msec
+12-04 05:32:31.463   344  3303 I resolv  : retrying_poll: 55 retrying_poll
+12-04 05:32:31.504   344  3303 I resolv  : retrying_poll: 55 retrying_poll returning 1
+12-04 05:32:31.504   344  3303 I resolv  : res_nsend: used send_dg 48 terrno: 0
+12-04 05:32:31.504   344  3303 I resolv  : res_stats_set_sample: rcode = 0, sec = 41
+12-04 05:32:31.504   344  3303 I resolv  : res_cache_add_stats_sample_locked: adding sample to stats, next = 30, count = 30
+12-04 05:32:31.504   344  3303 D resolv  : res_nsend: got answer:
+12-04 05:32:31.504   344  3303 I resolv  : answer_getTTL: TTL = 38
+12-04 05:32:31.504   344  3303 I resolv  : _cache_add_p: entry 27 added (count=13)
+12-04 05:32:31.504   344  3303 I resolv  : cache_dump_mru_locked: MRU LIST (13):  27 26 25 9 24 23 5 6 13 12 2 3 1
+12-04 05:32:31.504   344  3303 D resolv  : doQuery: rcode=0, ancount=1
+12-04 05:32:31.505   344  3301 I ResolverController: No valid NAT64 prefix (100, <unspecified>/0)
+12-04 05:32:32.008   533  1825 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+12-04 05:32:34.961   533  1693 D WifiNl80211Manager: Scan result ready event
+12-04 05:32:34.961   533  1693 D WifiNative: Scan result ready event
+--------- beginning of kernel
+12-04 05:32:40.788     0     0 W healthd : battery l=100 v=5000 t=25.0 h=2 st=2 c=900000 fc=300000 cc=10 chg=a
+12-04 05:32:51.347  3244  3267 D EGL_emulation: app_time_stats: avg=5010.41ms min=40.05ms max=19842.46ms count=4
+12-04 05:32:52.643   533   565 I DropBoxManagerService: add tag=system_server_strictmode isTagEnabled=true flags=0x2
+12-04 05:32:52.643   533   565 I DropBoxManagerService: add tag=system_server_strictmode isTagEnabled=true flags=0x2
+12-04 05:32:52.643   533   565 I DropBoxManagerService: add tag=system_server_strictmode isTagEnabled=true flags=0x2
+12-04 05:32:52.643   533   565 I DropBoxManagerService: add tag=system_server_strictmode isTagEnabled=true flags=0x2
+12-04 05:33:00.012   753   873 D EGL_emulation: app_time_stats: avg=14654.03ms min=2.15ms max=29305.90ms count=2

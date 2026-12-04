@@ -1,0 +1,2 @@
+    mResumedActivity: ActivityRecord{639e70a u0 com.fathyoman.awrad/.MenuActivity t29}
+  ResumedActivity: ActivityRecord{639e70a u0 com.fathyoman.awrad/.MenuActivity t29}
