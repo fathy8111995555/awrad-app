@@ -17,23 +17,30 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: release-410
+          path: r410
       - name: kvm
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: fetch build and staged page
+      - name: fetch builds and staged pack
         run: |
           mkdir -p apk out
           curl -sSL --retry 3 -o apk/awrad.apk "https://github.com/fathyoman/awrad-app/releases/download/v1.410-test/awrad.apk"
           curl -sSL --retry 3 "https://github.com/fathyoman/awrad-app/releases/download/v1.410-test/apk.json" | tee out/apk_json.txt
-          # الحزمة المُعدّة للنشر = صفحة شجرة release-410، وليست content-latest الحيّة
-          curl -sSL --retry 3 -o /tmp/staged_index.html "https://raw.githubusercontent.com/fathyoman/awrad-app/release-410/app/src/main/assets/tools/index.html"
+          curl -sSL --retry 3 -o apk/awrad1409.apk "https://github.com/fathyoman/awrad-app/releases/download/v1.409-test/awrad.apk"
+          cd r410/app/src/main/assets
+          zip -9 -r -q /tmp/staged-tools.zip tools
+          cd "$GITHUB_WORKSPACE"
+          sha256sum /tmp/staged-tools.zip | tee out/staged_zip_sha.txt
       - name: gate - apk page equals staged page
         run: |
           set -euo pipefail
           APK_PAGE=$(unzip -p apk/awrad.apk assets/tools/index.html | sha256sum | cut -d' ' -f1)
-          STAGED_PAGE=$(sha256sum /tmp/staged_index.html | cut -d' ' -f1)
+          STAGED_PAGE=$(sha256sum r410/app/src/main/assets/tools/index.html | cut -d' ' -f1)
           echo "apk page    $APK_PAGE" | tee out/gate.txt
           echo "staged page $STAGED_PAGE" | tee -a out/gate.txt
           test "$APK_PAGE" = "$STAGED_PAGE" || { echo "GATE FAIL: page mismatch" | tee -a out/gate.txt; exit 1; }
@@ -127,8 +134,31 @@ jobs:
           shot 1_home || true
           inapp || echo "WRONG APP at home" >> $O/fail.txt
           crash || echo "CRASH at home" >> $O/fail.txt
+          # ── 1409 smoke: install, push staged pack, open tools page ──
+          adb uninstall $P >/dev/null 2>&1
+          adb install -r -g apk/awrad1409.apk | tee $O/install1409.txt
+          adb root >/dev/null 2>&1; sleep 3
+          rm -rf /tmp/stools && mkdir -p /tmp/stools && (cd /tmp/stools && unzip -q /tmp/staged-tools.zip)
+          adb shell "mkdir -p /data/data/$P/files/content" >/dev/null 2>&1
+          adb push /tmp/stools/tools /data/data/$P/files/content/tools >/dev/null 2>&1
+          adb shell "echo 6 > /data/data/$P/files/content/version; touch /data/data/$P/files/content/ok; chmod -R 755 /data/data/$P/files/content" >/dev/null 2>&1
+          adb logcat -c
+          adb shell am start -n $P/.MainActivity >/dev/null 2>&1
+          FG9=0
+          for i in $(seq 1 60); do
+            adb shell uiautomator dump /sdcard/r9.xml >/dev/null 2>&1
+            adb shell cat /sdcard/r9.xml 2>/dev/null | grep -q 'text="القائمة"' && { FG9=1; break; }
+            sleep 5
+          done
+          echo "v1409_home_ready=$FG9" | tee -a $O/timing.txt
+          [ "$FG9" = 1 ] || echo "1409 HOME NOT READY" >> $O/fail.txt
+          sleep 8
+          adb shell am start -n $P/.ToolsActivity >/dev/null 2>&1 || echo "TOOLS ACTIVITY START FAILED" >> $O/fail.txt
+          sleep 20
+          shot 6_v1409_tools || true
+          crash || echo "CRASH at 1409 tools" >> $O/fail.txt
           adb logcat -d | tail -120 > $O/logcat_tail.txt
-          for f in 1_home; do
+          for f in 1_home 6_v1409_tools; do
             test -s $O/$f.png || echo "MISSING SHOT $f" >> $O/fail.txt
             SZ=$(stat -c%s $O/$f.png 2>/dev/null || echo 0)
             [ "$SZ" -lt 20000 ] && echo "BLANK SHOT $f ($SZ)" >> $O/fail.txt
