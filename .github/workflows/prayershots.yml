@@ -126,8 +126,18 @@ jobs:
               "            getWindow().getDecorView().postDelayed(new Runnable() { public void run() { openToolInline(awJs); } }, 4000);\n"
               "        }\n")
           open(p, 'w').write(s[:j] + hook + s[j:])
-          print('patched MenuActivity')
+          open('app/src/main/java/com/fathyoman/awrad/TestFlag.java', 'w').write(
+              'package com.fathyoman.awrad;\n\n'
+              'final class TestFlag {\n'
+              '    static final boolean TEST_HOOKS = false;\n'
+              '\n'
+              '    private TestFlag() {\n'
+              '    }\n'
+              '}\n')
+          print('patched MenuActivity + TestFlag')
           PY2
+          sed -i 's/TEST_HOOKS = false/TEST_HOOKS = true/' app/src/main/java/com/fathyoman/awrad/TestFlag.java
+          grep -n TEST_HOOKS app/src/main/java/com/fathyoman/awrad/TestFlag.java
 
       - name: signing key
         env:
@@ -278,6 +288,11 @@ jobs:
           print(nb)
           PY2
 
+      - name: enable the screenshot hook in this test build only
+        run: |
+          sed -i 's/TEST_HOOKS = false/TEST_HOOKS = true/' app/src/main/java/com/fathyoman/awrad/TestFlag.java
+          grep -n TEST_HOOKS app/src/main/java/com/fathyoman/awrad/TestFlag.java
+
       - name: signing key
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -426,6 +441,11 @@ jobs:
           open(p, 'w').write(s)
           print(nb)
           PY2
+
+      - name: enable the screenshot hook in this test build only
+        run: |
+          sed -i 's/TEST_HOOKS = false/TEST_HOOKS = true/' app/src/main/java/com/fathyoman/awrad/TestFlag.java
+          grep -n TEST_HOOKS app/src/main/java/com/fathyoman/awrad/TestFlag.java
 
       - name: signing key
         env:
