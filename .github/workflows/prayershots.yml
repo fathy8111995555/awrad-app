@@ -151,7 +151,7 @@ jobs:
 
       - name: build
         env:
-          VERSION_CODE: ${{ github.run_number }}
+          VERSION_CODE: '9000'
           VERSION_NAME: "1.${{ github.run_number }}"
         run: |
           # local/manual builds reached 1375 (1.375); keep CI ahead of them
@@ -305,7 +305,7 @@ jobs:
 
       - name: build
         env:
-          VERSION_CODE: ${{ github.run_number }}
+          VERSION_CODE: '9000'
           VERSION_NAME: "1.${{ github.run_number }}"
         run: |
           # local/manual builds reached 1375 (1.375); keep CI ahead of them
@@ -459,7 +459,7 @@ jobs:
 
       - name: build
         env:
-          VERSION_CODE: ${{ github.run_number }}
+          VERSION_CODE: '9000'
           VERSION_NAME: "1.${{ github.run_number }}"
         run: |
           # local/manual builds reached 1375 (1.375); keep CI ahead of them
