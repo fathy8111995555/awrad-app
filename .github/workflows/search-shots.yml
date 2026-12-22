@@ -1,0 +1,63 @@
+name: search-shots
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: build run id
+        required: true
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: search-shots
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: kvm
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: apk
+        uses: actions/download-artifact@v4
+        with:
+          name: Awrad-apk
+          path: apk
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: ${{ inputs.run_id }}
+      - name: run
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: default
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          script: |
+            P=com.fathyoman.awrad
+            S=$GITHUB_WORKSPACE/shots
+            mkdir -p "$S"
+            shot() { adb exec-out screencap -p > "$S/$1.png"; }
+            adb install -r "$GITHUB_WORKSPACE/apk/awrad.apk"
+            adb shell pm grant $P android.permission.POST_NOTIFICATIONS || true
+            adb shell am start -n $P/.ToolsActivity --es search "الصلاه"
+            sleep 15
+            shot 50_search
+            adb shell uiautomator dump /sdcard/s.xml > /dev/null 2>&1 || true
+            adb exec-out cat /sdcard/s.xml > "$S/search_ui.xml" || true
+            adb shell input tap 540 780
+            sleep 12
+            shot 51_page_found
+            adb logcat -d | tail -300 > "$S/logcat.txt" || true
+      - name: publish
+        if: always()
+        run: |
+          cd shots
+          git init -q
+          git checkout -q -b shots
+          git add -A
+          git -c user.email=ci@example.com -c user.name=ci commit -qm shots
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" shots
