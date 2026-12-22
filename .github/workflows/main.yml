@@ -41,9 +41,15 @@ jobs:
         run: |
           mkdir -p app/src/main/assets
           for url in "$ASSETS_URL_1" "$ASSETS_URL_2" "$ASSETS_URL_3"; do
-            curl -sSL --retry 3 "$url" -o /tmp/part.zip
-            python3 -c "import zipfile; z=zipfile.ZipFile('/tmp/part.zip'); z.extractall('app/src/main/assets'); print(len(z.namelist()),'files')"
+            curl -sSL --retry 2 "$url" -o /tmp/part.zip || true
+            python3 -c "import zipfile; z=zipfile.ZipFile('/tmp/part.zip'); z.extractall('app/src/main/assets'); print(len(z.namelist()),'files')" || true
           done
+          if [ ! -f app/src/main/assets/pages.json ]; then
+            echo "asset links did not deliver - using the published release assets"
+            curl -sSL --retry 2 -o /tmp/rel.apk https://github.com/fathyoman/awrad-app/releases/download/v1.404/awrad.apk
+            unzip -q -o /tmp/rel.apk 'assets/*' -d /tmp/relassets
+            cp -r /tmp/relassets/assets/* app/src/main/assets/
+          fi
           test -f app/src/main/assets/pages.json
           test -f app/src/main/assets/manifest.json
 
