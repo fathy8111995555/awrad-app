@@ -112,9 +112,12 @@ jobs:
           KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
         run: |
           mkdir -p "$RUNNER_TEMP/keys"
-          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/keys/release.jks"
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/keys/release.jks"
+          fi
           echo "KS=$RUNNER_TEMP/keys/release.jks" >> "$GITHUB_ENV"
-          echo "KS_PASS=$KEYSTORE_PASS" >> "$GITHUB_ENV"
+          # هذا الريبو مفيهوش أسرار التوقيع؛ للمعاينة على الإيموليتور يكفي مفتاح مؤقت
+          echo "KS_PASS=${KEYSTORE_PASS:-emulator-test-pass}" >> "$GITHUB_ENV"
 
       - name: build
         env:
