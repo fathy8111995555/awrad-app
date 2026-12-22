@@ -95,6 +95,11 @@ jobs:
           test -f app/src/main/AndroidManifest.xml
           test -d app/src/main/java/com/fathyoman/awrad
 
+      - name: apply search patch
+        run: |
+          git apply --whitespace=nowarn awrad-search-v2.patch
+          grep -q 'SearchIndex' app/src/main/java/com/fathyoman/awrad/SearchUi.java
+
       - name: signing key
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -418,4 +423,3 @@ jobs:
           gh release upload app-latest /tmp/new/awrad.apk -R "$UPDATES_REPO" --clobber
           gh release upload app-latest /tmp/new/apk.json -R "$UPDATES_REPO" --clobber
           echo "published versionCode $VC sha $sha"
-
