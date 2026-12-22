@@ -1,0 +1,773 @@
+diff --git a/app/src/main/java/com/fathyoman/awrad/Ar.java b/app/src/main/java/com/fathyoman/awrad/Ar.java
+new file mode 100755
+index 0000000..01b69fc
+--- /dev/null
++++ b/app/src/main/java/com/fathyoman/awrad/Ar.java
+@@ -0,0 +1,108 @@
++package com.fathyoman.awrad;
++
++/**
++ * تطبيع عربي واحد يستخدمه البحث والتنوير داخل الصفحة.
++ * يشيل التشكيل والتطويل والرموز القرآنية، ويوحّد الهمزات والألف المقصورة
++ * والتاء المربوطة، ويحوّل كل ما ليس حرفًا أو رقمًا إلى مسافة واحدة،
++ * ومع كل حرف مطبّع يحتفظ بموضعه في النص الأصلي حتى يبقى التنوير على مكانه.
++ */
++final class Ar {
++
++    private Ar() {
++    }
++
++    static final class N {
++        final String s;
++        final int[] map; // فهرس الحرف المطبّع -> فهرسه في النص الأصلي
++
++        N(String s, int[] map) {
++            this.s = s;
++            this.map = map;
++        }
++    }
++
++    /** تشكيل وعلامات لا تُبحث ولا تُعرض في المطابقة. */
++    private static boolean mark(char c) {
++        return (c >= '\u064B' && c <= '\u065F')
++                || (c >= '\u0610' && c <= '\u061A')
++                || c == '\u0670' || c == '\u0640'
++                || (c >= '\u06D6' && c <= '\u06ED')
++                || (c >= '\u08D3' && c <= '\u08FF');
++    }
++
++    private static char fold(char c) {
++        switch (c) {
++            case '\u0623': // أ
++            case '\u0625': // إ
++            case '\u0622': // آ
++            case '\u0671': // ٱ
++                return '\u0627';
++            case '\u0649': // ى
++            case '\u0626': // ئ
++                return '\u064A';
++            case '\u0624': // ؤ
++                return '\u0648';
++            case '\u0629': // ة
++                return '\u0647';
++            default:
++                break;
++        }
++        if (c >= '\u0660' && c <= '\u0669') {
++            return (char) ('0' + (c - '\u0660'));
++        }
++        if (c >= '\u06F0' && c <= '\u06F9') {
++            return (char) ('0' + (c - '\u06F0'));
++        }
++        return Character.toLowerCase(c);
++    }
++
++    private static boolean letterOrDigit(char c) {
++        return (c >= '\u0621' && c <= '\u063A')
++                || (c >= '\u0641' && c <= '\u064A')
++                || (c >= '\u066E' && c <= '\u06D3')
++                || (c >= '\u06FA' && c <= '\u06FF')
++                || (c >= '0' && c <= '9')
++                || (c >= 'a' && c <= 'z')
++                || (c >= 'A' && c <= 'Z');
++    }
++
++    static N norm(String src) {
++        if (src == null) {
++            src = "";
++        }
++        StringBuilder sb = new StringBuilder(src.length());
++        int[] m = new int[src.length() + 1];
++        boolean space = true; // يمنع مسافة في البداية
++        for (int i = 0; i < src.length(); i++) {
++            char c = src.charAt(i);
++            if (mark(c)) {
++                continue;
++            }
++            c = fold(c);
++            if (!letterOrDigit(c)) {
++                if (!space) {
++                    m[sb.length()] = i;
++                    sb.append(' ');
++                    space = true;
++                }
++                continue;
++            }
++            m[sb.length()] = i;
++            sb.append(c);
++            space = false;
++        }
++        int end = sb.length();
++        while (end > 0 && sb.charAt(end - 1) == ' ') {
++            end--;
++        }
++        String s = sb.substring(0, end);
++        int[] map = new int[s.length() + 1];
++        System.arraycopy(m, 0, map, 0, s.length() + 1);
++        return new N(s, map);
++    }
++
++    /** النص المطبّع وحده، لمن يريد المطابقة فقط. */
++    static String flat(String src) {
++        return norm(src).s;
++    }
++}
+diff --git a/app/src/main/java/com/fathyoman/awrad/PageActivity.java b/app/src/main/java/com/fathyoman/awrad/PageActivity.java
+index 0cc1d7a..c8bdbea 100644
+--- a/app/src/main/java/com/fathyoman/awrad/PageActivity.java
++++ b/app/src/main/java/com/fathyoman/awrad/PageActivity.java
+@@ -3309,7 +3309,7 @@ public class PageActivity extends Activity {
+         if (q == null || q.length() == 0 || scrollView == null) {
+             return;
+         }
+-        final String ql = q.toLowerCase();
++        final String ql = q;
+         final TextView[] first = new TextView[1];
+         final int[] firstAt = new int[]{-1};
+         java.util.ArrayList<Integer> keys = new java.util.ArrayList<>(blockViews.keySet());
+@@ -3341,29 +3341,46 @@ public class PageActivity extends Activity {
+         }, 450);
+     }
+ 
+-    private void hlWalk(View v, String ql, int len, TextView[] first, int[] firstAt) {
++    private void hlWalk(View v, String q, int len, TextView[] first, int[] firstAt) {
+         if (v instanceof TextView && !(v instanceof android.widget.EditText)) {
+             TextView tv = (TextView) v;
+             CharSequence cs = tv.getText();
+-            String lo = cs == null ? "" : cs.toString().toLowerCase();
+-            int at = lo.indexOf(ql);
++            String raw = cs == null ? "" : cs.toString();
++            String nq = Ar.flat(q);
++            if (nq.length() == 0) {
++                return;
++            }
++            Ar.N n = Ar.norm(raw);
++            int at = n.s.indexOf(nq);
+             if (at >= 0) {
+                 android.text.SpannableStringBuilder sb = new android.text.SpannableStringBuilder(cs);
++                int firstPos = -1;
+                 while (at >= 0) {
+-                    sb.setSpan(new android.text.style.BackgroundColorSpan(0xFFE4C76B), at, at + len, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+-                    sb.setSpan(new android.text.style.ForegroundColorSpan(0xFF06182B), at, at + len, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+-                    at = lo.indexOf(ql, at + len);
++                    int from = n.map[at];
++                    int to = n.map[at + nq.length() - 1] + 1;
++                    if (from >= 0 && from < to && to <= sb.length()) {
++                        sb.setSpan(new android.text.style.BackgroundColorSpan(0xFFE4C76B), from, to,
++                                android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
++                        sb.setSpan(new android.text.style.ForegroundColorSpan(0xFF06182B), from, to,
++                                android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
++                        if (firstPos < 0) {
++                            firstPos = from;
++                        }
++                    }
++                    at = n.s.indexOf(nq, at + nq.length());
+                 }
+-                tv.setText(sb, TextView.BufferType.SPANNABLE);
+-                if (first[0] == null) {
+-                    first[0] = tv;
+-                    firstAt[0] = lo.indexOf(ql);
++                if (firstPos >= 0) {
++                    tv.setText(sb, TextView.BufferType.SPANNABLE);
++                    if (first[0] == null) {
++                        first[0] = tv;
++                        firstAt[0] = firstPos;
++                    }
+                 }
+             }
+         } else if (v instanceof ViewGroup) {
+             ViewGroup g = (ViewGroup) v;
+             for (int i = 0; i < g.getChildCount(); i++) {
+-                hlWalk(g.getChildAt(i), ql, len, first, firstAt);
++                hlWalk(g.getChildAt(i), q, len, first, firstAt);
+             }
+         }
+     }
+diff --git a/app/src/main/java/com/fathyoman/awrad/SearchIndex.java b/app/src/main/java/com/fathyoman/awrad/SearchIndex.java
+new file mode 100755
+index 0000000..a1679ec
+--- /dev/null
++++ b/app/src/main/java/com/fathyoman/awrad/SearchIndex.java
+@@ -0,0 +1,243 @@
++package com.fathyoman.awrad;
++
++import android.content.Context;
++import android.os.Handler;
++import android.os.Looper;
++
++import org.json.JSONArray;
++import org.json.JSONObject;
++
++import java.util.ArrayList;
++import java.util.Collections;
++import java.util.Comparator;
++import java.util.LinkedHashMap;
++import java.util.Map;
++
++/**
++ * بحث مباشر في نصوص الأوراد.
++ * يقرأ بلوكات الصفحات مرة واحدة في الرام ويطبّعها، وبعد كده كل بحث مسح خطّي
++ * على ~١٫٣ مليون حرف: أسرع من أي فهرس محفوظ، ومن غير قاعدة بيانات ولا ملفات.
++ * النتيجة نص الصفحة نفسه — لا صياغة ولا اختراع.
++ */
++final class SearchIndex {
++
++    private SearchIndex() {
++    }
++
++    static final class Block {
++        final String pageId;
++        final String title;
++        final String text;
++        final String norm;
++
++        Block(String pageId, String title, String text, String norm) {
++            this.pageId = pageId;
++            this.title = title;
++            this.text = text;
++            this.norm = norm;
++        }
++    }
++
++    static final class Hit {
++        final String pageId;
++        final String title;
++        final String snippet;
++        final int count;
++
++        Hit(String pageId, String title, String snippet, int count) {
++            this.pageId = pageId;
++            this.title = title;
++            this.snippet = snippet;
++            this.count = count;
++        }
++    }
++
++    private static final Object LOCK = new Object();
++    private static final ArrayList<Runnable> WAITING = new ArrayList<>();
++    private static final Handler MAIN = new Handler(Looper.getMainLooper());
++    private static volatile ArrayList<Block> snapshot;
++    private static boolean building;
++
++    static boolean ready() {
++        return snapshot != null;
++    }
++
++    /** يبني النسخة المطبّعة مرة واحدة في الخلفية، وينادي done على خيط الواجهة. */
++    static void build(final Context c, final Runnable done) {
++        if (snapshot != null) {
++            if (done != null) {
++                MAIN.post(done);
++            }
++            return;
++        }
++        synchronized (LOCK) {
++            if (done != null) {
++                WAITING.add(done);
++            }
++            if (building) {
++                return;
++            }
++            building = true;
++        }
++        final Context app = c.getApplicationContext();
++        new Thread(new Runnable() {
++            @Override
++            public void run() {
++                ArrayList<Block> list = new ArrayList<>();
++                try {
++                    Data.init(app);
++                    JSONArray ids = Data.pageIds();
++                    for (int i = 0; i < ids.length(); i++) {
++                        String pid = ids.optString(i);
++                        if (pid.length() == 0) {
++                            continue;
++                        }
++                        JSONObject pg = Data.page(pid);
++                        if (pg == null) {
++                            continue;
++                        }
++                        String title = pg.optString("name", "");
++                        if (title.length() == 0) {
++                            title = Data.pageTitle(pid);
++                        }
++                        if (Data.looksLikePath(title)) {
++                            title = "صفحة";
++                        }
++                        JSONArray texts = pg.optJSONArray("texts");
++                        int tn = texts == null ? 0 : texts.length();
++                        for (int t = 0; t < tn; t++) {
++                            String body;
++                            try {
++                                body = Data.text(pid, t);
++                            } catch (Throwable e) {
++                                body = "";
++                            }
++                            if (body == null || body.trim().length() < 3) {
++                                continue;
++                            }
++                            list.add(new Block(pid, title, body, Ar.flat(body)));
++                        }
++                    }
++                } catch (Throwable ignored) {
++                    // محتوى ناقص أو صفحة تالفة: نكمل بما قرأناه
++                }
++                ArrayList<Runnable> wake;
++                synchronized (LOCK) {
++                    snapshot = list;
++                    building = false;
++                    wake = new ArrayList<>(WAITING);
++                    WAITING.clear();
++                }
++                for (int i = 0; i < wake.size(); i++) {
++                    MAIN.post(wake.get(i));
++                }
++            }
++        }, "awrad-search-index").start();
++    }
++
++    /** مسح مباشر: كلمة أو أكثر، بعد التطبيع. بطاقة واحدة لكل صفحة. */
++    static ArrayList<Hit> search(String q, int limit) {
++        String nq = Ar.flat(q).trim();
++        if (snapshot == null || nq.length() < 2) {
++            return new ArrayList<>();
++        }
++        ArrayList<Hit> out = scan(nq, limit, false);
++        if (out.isEmpty() && nq.indexOf(' ') > 0) {
++            // العبارة الحرفية مش موجودة: نطلب كل الكلمات في نفس الصفحة بدل ما نرجّع صفر
++            out = scan(nq, limit, true);
++        }
++        return out;
++    }
++
++    private static ArrayList<Hit> scan(String nq, int limit, boolean allWords) {
++        ArrayList<Hit> out = new ArrayList<>();
++        ArrayList<Block> list = snapshot;
++        String[] words = allWords ? nq.split(" ") : null;
++        String needle = nq;
++        if (allWords) {
++            needle = words[0];
++            for (int i = 1; i < words.length; i++) {
++                if (words[i].length() > needle.length()) {
++                    needle = words[i];
++                }
++            }
++        }
++        Map<String, int[]> agg = new LinkedHashMap<>();   // pageId -> {عدد المرات}
++        Map<String, String> snippet = new LinkedHashMap<>();
++        Map<String, String> title = new LinkedHashMap<>();
++        for (int b = 0; b < list.size(); b++) {
++            Block blk = list.get(b);
++            if (allWords) {
++                boolean all = true;
++                for (int i = 0; i < words.length; i++) {
++                    if (blk.norm.indexOf(words[i]) < 0) {
++                        all = false;
++                        break;
++                    }
++                }
++                if (!all) {
++                    continue;
++                }
++            }
++            int at = blk.norm.indexOf(needle);
++            if (at < 0) {
++                continue;
++            }
++            int n = 0;
++            while (at >= 0) {
++                n++;
++                at = blk.norm.indexOf(needle, at + needle.length());
++            }
++            int[] cur = agg.get(blk.pageId);
++            if (cur == null) {
++                agg.put(blk.pageId, new int[]{n});
++                snippet.put(blk.pageId, snippet(blk, needle));
++                title.put(blk.pageId, blk.title);
++            } else {
++                cur[0] += n;
++            }
++        }
++        for (int b = 0; b < list.size(); b++) {
++            Block blk = list.get(b);
++            if (agg.containsKey(blk.pageId)) {
++                continue;
++            }
++            if (Ar.flat(blk.title).indexOf(nq) >= 0) {
++                agg.put(blk.pageId, new int[]{0});
++                snippet.put(blk.pageId, snippet(blk, null));
++                title.put(blk.pageId, blk.title);
++            }
++        }
++        for (Map.Entry<String, int[]> e : agg.entrySet()) {
++            String pid = e.getKey();
++            out.add(new Hit(pid, title.get(pid), snippet.get(pid), e.getValue()[0]));
++        }
++        Collections.sort(out, new Comparator<Hit>() {
++            @Override
++            public int compare(Hit a, Hit b) {
++                return b.count - a.count;
++            }
++        });
++        if (out.size() > limit) {
++            return new ArrayList<>(out.subList(0, limit));
++        }
++        return out;
++    }
++
++    private static String snippet(Block blk, String nq) {
++        String t = blk.text;
++        if (nq == null || nq.length() == 0) {
++            String s = t.replace('\n', ' ').trim();
++            return s.length() > 160 ? s.substring(0, 160) + "\u2026" : s;
++        }
++        Ar.N n = Ar.norm(t);
++        int at = n.s.indexOf(nq);
++        if (at < 0) {
++            return snippet(blk, null);
++        }
++        int from = n.map[Math.max(0, at - 60)];
++        int to = n.map[Math.min(n.s.length(), at + nq.length() + 80)];
++        String s = t.substring(from, to).replace('\n', ' ');
++        return (from > 0 ? "\u2026" : "") + s + (to < t.length() ? "\u2026" : "");
++    }
++}
+diff --git a/app/src/main/java/com/fathyoman/awrad/SearchUi.java b/app/src/main/java/com/fathyoman/awrad/SearchUi.java
+index bfb19e2..7d65fc2 100644
+--- a/app/src/main/java/com/fathyoman/awrad/SearchUi.java
++++ b/app/src/main/java/com/fathyoman/awrad/SearchUi.java
+@@ -36,52 +36,21 @@ final class SearchUi {
+ 
+     static final int GOLD = 0xFFE4C76B, GOLD2 = 0xFFC9A227;
+ 
+-    /** Search text with Arabic marks removed and letter variants merged; map[i] = index in the original. */
+-    static final class N {
+-        String s;
+-        int[] map;
+-    }
+-
+-    static N norm(String src) {
+-        N n = new N();
+-        StringBuilder sb = new StringBuilder(src.length());
+-        int[] m = new int[src.length() + 1];
+-        for (int i = 0; i < src.length(); i++) {
+-            char c = src.charAt(i);
+-            if ((c >= '\u064B' && c <= '\u065F') || c == '\u0670' || c == '\u0640'
+-                    || (c >= '\u06D6' && c <= '\u06ED')) {
+-                continue;
+-            }
+-            if (c == '\u0623' || c == '\u0625' || c == '\u0622' || c == '\u0671') {
+-                c = '\u0627';
+-            } else if (c == '\u0649') {
+-                c = '\u064A';
+-            } else if (c == '\u0629') {
+-                c = '\u0647';
+-            } else {
+-                c = Character.toLowerCase(c);
+-            }
+-            m[sb.length()] = i;
+-            sb.append(c);
+-        }
+-        m[sb.length()] = src.length();
+-        n.s = sb.toString();
+-        n.map = m;
+-        return n;
+-    }
+-
++    /** تلوين كل مواضع الكلمة داخل المقتطف، بنفس تطبيع البحث. */
+     static CharSequence hl(String text, String q) {
+         SpannableString s = new SpannableString(text);
+         if (q != null && q.length() > 0) {
+-            N n = norm(text);
+-            String nq = norm(q).s;
++            Ar.N n = Ar.norm(text);
++            String nq = Ar.flat(q);
+             if (nq.length() > 0) {
+                 int at = n.s.indexOf(nq);
+                 while (at >= 0) {
+                     int from = n.map[at];
+                     int to = n.map[at + nq.length() - 1] + 1;
+-                    s.setSpan(new BackgroundColorSpan(0xFFE4C76B), from, to, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+-                    s.setSpan(new ForegroundColorSpan(0xFF06182B), from, to, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
++                    if (from >= 0 && from < to && to <= s.length()) {
++                        s.setSpan(new BackgroundColorSpan(0xFFE4C76B), from, to, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
++                        s.setSpan(new ForegroundColorSpan(0xFF06182B), from, to, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
++                    }
+                     at = n.s.indexOf(nq, at + nq.length());
+                 }
+             }
+@@ -109,6 +78,10 @@ final class SearchUi {
+     }
+ 
+     static void open(final Activity a) {
++        open(a, null);
++    }
++
++    static void open(final Activity a, final String initial) {
+         final Dialog dlg = new Dialog(a, android.R.style.Theme_DeviceDefault_Dialog_NoActionBar);
+         Window w = dlg.getWindow();
+         w.setBackgroundDrawable(new ColorDrawable(0x00000000));
+@@ -205,51 +178,60 @@ final class SearchUi {
+         dlg.setContentView(root);
+ 
+         final int[] seq = new int[]{0};
++        final android.os.Handler ui = new android.os.Handler(android.os.Looper.getMainLooper());
+         final Runnable run = new Runnable() {
+             @Override
+             public void run() {
+                 final String q = input.getText().toString().trim();
+-                list.removeAllViews();
+                 final int my = ++seq[0];
++                list.removeAllViews();
+                 if (q.length() < 2) {
+                     note(a, list, "اكتب حرفين على الأقل");
+                     return;
+                 }
+-                int n = pages(a, dlg, list, q);
+-                if (n == 0) {
+-                    note(a, list, "لا نتائج في صفحات الأوراد");
+-                }
+-                final String q2 = norm(q).s;
+-                String js = "(function(){try{var n=function(s){return String(s||'').replace(/[\\u064B-\\u065F\\u0670\\u0640]/g,'').replace(/[\\u0623\\u0625\\u0622\\u0671]/g,'\\u0627').replace(/\\u0649/g,'\\u064A').replace(/\\u0629/g,'\\u0647').toLowerCase()};var q=" + JSONObject.quote(q2)
+-                        + ";return JSON.stringify(awAllCards().filter(function(x){return n(x.card.text).indexOf(q)>=0||n(x.sectionName).indexOf(q)>=0}).slice(0,60).map(function(x){return {t:String(x.card.text||'').slice(0,160),s:String(x.sectionName||''),i:String(x.sectionId),c:x.card.count||0,g:x.card.target||0}}))}catch(e){return '[]'}})()";
+-                ToolsActivity.evalJs(js, new android.webkit.ValueCallback<String>() {
++                note(a, list, "بيدور…");
++                SearchIndex.build(a.getApplicationContext(), null);
++                new Thread(new Runnable() {
+                     @Override
+-                    public void onReceiveValue(String r) {
+-                        try {
+-                            if (r == null || my != seq[0]) {
+-                                return;
+-                            }
+-                            Object v = new org.json.JSONTokener(r).nextValue();
+-                            JSONArray arr = new JSONArray(String.valueOf(v));
+-                            if (arr.length() == 0) {
+-                                return;
+-                            }
+-                            header(a, list, "من أذكاري (" + AwWidgets.ar(arr.length()) + ")");
+-                            for (int k = 0; k < arr.length(); k++) {
+-                                final JSONObject o = arr.optJSONObject(k);
+-                                card(a, list, o.optString("s") + " \u00b7 " + AwWidgets.ar(o.optInt("c")) + "/" + AwWidgets.ar(o.optInt("g")),
+-                                        o.optString("t"), q, k, new View.OnClickListener() {
++                    public void run() {
++                        final java.util.ArrayList<SearchIndex.Hit> hits = SearchIndex.search(q, 60);
++                        ui.post(new Runnable() {
++                            @Override
++                            public void run() {
++                                if (my != seq[0]) {
++                                    return;
++                                }
++                                list.removeAllViews();
++                                if (hits.isEmpty()) {
++                                    note(a, list, "لا نتائج في الأوراد");
++                                } else {
++                                    header(a, list, "في الأوراد (" + AwWidgets.ar(hits.size()) + ")");
++                                    for (int k = 0; k < hits.size(); k++) {
++                                        final SearchIndex.Hit h = hits.get(k);
++                                        String head = h.count > 0
++                                                ? h.title + " \u00b7 " + AwWidgets.ar(h.count)
++                                                : h.title;
++                                        card(a, list, head, h.snippet, q, k, new View.OnClickListener() {
+                                             @Override
+                                             public void onClick(View vv) {
+-                                                PairBar.openWeb(a, "try{awOpenFoundSection(" + JSONObject.quote(o.optString("i")) + ")}catch(e){}");
++                                                Intent it = new Intent(a, PageActivity.class);
++                                                it.putExtra("page", h.pageId);
++                                                String banner = StarFab.menuTitles().get(h.pageId);
++                                                if (banner != null) {
++                                                    it.putExtra("banner", banner);
++                                                }
++                                                it.putExtra("find", q);
++                                                a.startActivity(it);
+                                                 dlg.dismiss();
+                                             }
+                                         });
++                                    }
++                                }
++                                web(a, dlg, list, q, my, seq);
+                             }
+-                        } catch (Throwable ignored) {
+-                        }
++                        });
+                     }
+-                });
++                }).start();
+             }
+         };
+         input.setOnEditorActionListener(new TextView.OnEditorActionListener() {
+@@ -265,8 +247,8 @@ final class SearchUi {
+             public void onTextChanged(CharSequence c, int x, int y, int z) { }
+             public void afterTextChanged(android.text.Editable e) {
+                 hnd.removeCallbacks(run);
+-                if (e.toString().trim().length() >= 2) {
+-                    hnd.postDelayed(run, 400);
++                if (e.toString().trim().length() >= 3) {
++                    hnd.postDelayed(run, 350);
+                 }
+             }
+         });
+@@ -280,6 +262,10 @@ final class SearchUi {
+             ToolsActivity.warm(a.getApplicationContext());
+         } catch (Throwable ignored) {
+         }
++        try {
++            SearchIndex.build(a.getApplicationContext(), null);
++        } catch (Throwable ignored) {
++        }
+         root.setAlpha(0f);
+         root.setTranslationY(Ui.dp(a, 18));
+         android.util.DisplayMetrics dm = a.getResources().getDisplayMetrics();
+@@ -292,6 +278,12 @@ final class SearchUi {
+         w.setAttributes(wl);
+         root.animate().alpha(1f).translationY(0).setDuration(220).start();
+         input.requestFocus();
++        final String seed = initial == null ? "" : initial.trim();
++        if (seed.length() > 0) {
++            input.setText(seed);
++            input.setSelection(input.getText().length());
++            input.postDelayed(run, 400);
++        }
+     }
+ 
+     static void note(Activity a, LinearLayout list, String t) {
+@@ -349,78 +341,49 @@ final class SearchUi {
+         }
+     }
+ 
+-    /** Native pages. Returns number of result cards. */
+-    static int pages(final Activity a, final Dialog dlg, LinearLayout list, final String q) {
+-        Map<String, String> titles = StarFab.menuTitles();
+-        JSONArray ids = Data.pageIds();
+-        final String nq = norm(q).s;
+-        int shown = 0;
+-        for (int i = 0; i < ids.length() && shown < 300; i++) {
+-            final String pid = ids.optString(i);
+-            JSONObject pg = Data.page(pid);
+-            if (pg == null) {
+-                continue;
+-            }
+-            String name = pg.optString("name", "");
+-            String shownTitle = name.length() > 0 ? name : Data.pageTitle(pid);
+-            if (Data.looksLikePath(shownTitle)) {
+-                shownTitle = "صفحة";
+-            }
+-            boolean titleHit = norm(shownTitle).s.indexOf(nq) >= 0;
+-            JSONArray texts = pg.optJSONArray("texts");
+-            int tn = texts == null ? 0 : texts.length();
+-            int hits = 0;
+-            String snippet = "";
+-            String first = "";
+-            for (int t = 0; t < tn; t++) {
+-                String body;
++    /** نتائج «أذكاري» من صفحة الأدوات (WebView) — نفس المسار القديم. */
++    static void web(final Activity a, final Dialog dlg, final LinearLayout list, final String q,
++                    final int my, final int[] seq) {
++        final String q2 = Ar.flat(q);
++        if (q2.length() == 0) {
++            return;
++        }
++        String js = "(function(){try{var n=function(s){return String(s||'')"
++                + ".replace(/[\\u064B-\\u065F\\u0670\\u0640\\u06D6-\\u06ED\\u0610-\\u061A\\u08D3-\\u08FF]/g,'')"
++                + ".replace(/[\\u0623\\u0625\\u0622\\u0671]/g,'\\u0627')"
++                + ".replace(/[\\u0626\\u0649]/g,'\\u064A')"
++                + ".replace(/\\u0624/g,'\\u0648')"
++                + ".replace(/\\u0629/g,'\\u0647')"
++                + ".replace(/[^\\u0621-\\u063A\\u0641-\\u064A0-9a-zA-Z]+/g,' ')"
++                + ".trim().toLowerCase()};var q=" + JSONObject.quote(q2)
++                + ";return JSON.stringify(awAllCards().filter(function(x){return n(x.card.text).indexOf(q)>=0||n(x.sectionName).indexOf(q)>=0}).slice(0,60).map(function(x){return {t:String(x.card.text||'').slice(0,160),s:String(x.sectionName||''),i:String(x.sectionId),c:x.card.count||0,g:x.card.target||0}}))}catch(e){return '[]'}})()";
++        ToolsActivity.evalJs(js, new android.webkit.ValueCallback<String>() {
++            @Override
++            public void onReceiveValue(String r) {
+                 try {
+-                    body = Data.text(pid, t);
+-                } catch (Throwable e) {
+-                    body = "";
+-                }
+-                if (body == null) {
+-                    continue;
+-                }
+-                if (first.length() == 0 && body.trim().length() > 0) {
+-                    String bt = body.trim();
+-                    first = bt.substring(0, Math.min(bt.length(), 140)).replace('\n', ' ');
+-                }
+-                N nb = norm(body);
+-                int at = nb.s.indexOf(nq);
+-                while (at >= 0) {
+-                    hits++;
+-                    if (snippet.length() == 0) {
+-                        int from = nb.map[Math.max(0, at - 60)];
+-                        int to = nb.map[Math.min(nb.s.length(), at + nq.length() + 80)];
+-                        snippet = (from > 0 ? "\u2026" : "") + body.substring(from, to).replace('\n', ' ')
+-                                + (to < body.length() ? "\u2026" : "");
++                    if (r == null || my != seq[0]) {
++                        return;
+                     }
+-                    at = nb.s.indexOf(nq, at + nq.length());
+-                }
+-            }
+-            if (hits > 0 || titleHit) {
+-                if (shown == 0) {
+-                    header(a, list, "في الأوراد");
+-                }
+-                if (snippet.length() == 0) {
+-                    snippet = first;
+-                }
+-                final String banner = titles.get(pid) == null ? "" : titles.get(pid);
+-                card(a, list, shownTitle + (hits > 0 ? " \u00b7 " + AwWidgets.ar(hits) : ""), snippet, q, shown, new View.OnClickListener() {
+-                    @Override
+-                    public void onClick(View v) {
+-                        Intent it = new Intent(a, PageActivity.class);
+-                        it.putExtra("page", pid);
+-                        it.putExtra("banner", banner);
+-                        it.putExtra("find", q);
+-                        a.startActivity(it);
+-                        dlg.dismiss();
++                    Object v = new org.json.JSONTokener(r).nextValue();
++                    JSONArray arr = new JSONArray(String.valueOf(v));
++                    if (arr.length() == 0) {
++                        return;
+                     }
+-                });
+-                shown++;
++                    header(a, list, "من أذكاري (" + AwWidgets.ar(arr.length()) + ")");
++                    for (int k = 0; k < arr.length(); k++) {
++                        final JSONObject o = arr.optJSONObject(k);
++                        card(a, list, o.optString("s") + " \u00b7 " + AwWidgets.ar(o.optInt("c")) + "/" + AwWidgets.ar(o.optInt("g")),
++                                o.optString("t"), q, k, new View.OnClickListener() {
++                                    @Override
++                                    public void onClick(View vv) {
++                                        PairBar.openWeb(a, "try{awOpenFoundSection(" + JSONObject.quote(o.optString("i")) + ")}catch(e){}");
++                                        dlg.dismiss();
++                                    }
++                                });
++                    }
++                } catch (Throwable ignored) {
++                }
+             }
+-        }
+-        return shown;
++        });
+     }
+ }
+diff --git a/app/src/main/java/com/fathyoman/awrad/ToolsActivity.java b/app/src/main/java/com/fathyoman/awrad/ToolsActivity.java
+index 7662804..b26fc0b 100644
+--- a/app/src/main/java/com/fathyoman/awrad/ToolsActivity.java
++++ b/app/src/main/java/com/fathyoman/awrad/ToolsActivity.java
+@@ -784,6 +784,16 @@ public class ToolsActivity extends Activity {
+         getWindow().setNavigationBarColor(BG);
+         sCur = this;
+         pending = getIntent().getStringExtra(EXTRA_JS);
++        // دخول مباشر للبحث: am start ... --es search "كلمة" (بيستخدمه اختبار CI)
++        final String seed = getIntent().getStringExtra("search");
++        if (seed != null) {
++            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable() {
++                @Override
++                public void run() {
++                    SearchUi.open(ToolsActivity.this, seed);
++                }
++            }, 800);
++        }
+         FrameLayout root = new FrameLayout(this);
+         root.setBackgroundColor(BG);
+         warm(getApplicationContext());
